@@ -34,6 +34,7 @@ const message = process.argv.slice(2).join(' ').trim();
 
 // ── Where are we ────────────────────────────────────────────────────────────
 try { out('git rev-parse --is-inside-work-tree'); } catch { fail('Run this from the vanta-studio folder.'); }
+if (out('git rev-parse --abbrev-ref HEAD') === 'beta') fail('You are on the beta branch. Merge beta into main and release from main; beta is tested with `npm run dev:beta`.');
 if (!existsSync('.env.local')) fail('.env.local is missing. Copy it from the main vanta-studio folder first; the build needs it.');
 
 // ── 1. Commit ───────────────────────────────────────────────────────────────
