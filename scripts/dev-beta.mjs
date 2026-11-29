@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Run Studio locally against the beta backend and beta Supabase:
+// Run Studio locally against the beta backend (Supabase is shared with production):
 //   npm run dev:beta
 //
 // Settings come from .env.beta.local (copy .env.beta.example). They override
-// .env.local, which keeps pointing at production for normal `npm run dev`.
+// .env.local. Beta shares production's Supabase project; only the backend differs.
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -27,11 +27,10 @@ const required = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', '
 const missing = required.filter(k => !beta[k]);
 if (missing.length) fail(`.env.beta.local is missing ${missing.join(', ')}.`);
 
-// Never let "beta" quietly talk to production.
-for (const key of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_BACKEND_URL']) {
-  if (prod[key] && beta[key].replace(/\/$/, '') === prod[key].replace(/\/$/, '')) {
-    fail(`${key} in .env.beta.local is the production value. Use the beta one.`);
-  }
+// Beta must run against the beta backend, or it isn't testing beta code.
+const strip = url => url.replace(/\/$/, '');
+if (prod.NEXT_PUBLIC_BACKEND_URL && strip(beta.NEXT_PUBLIC_BACKEND_URL) === strip(prod.NEXT_PUBLIC_BACKEND_URL)) {
+  fail('NEXT_PUBLIC_BACKEND_URL in .env.beta.local is the production backend. Use the beta one.');
 }
 
 console.log(`▸ Beta Studio on http://localhost:3001\n  backend  ${beta.NEXT_PUBLIC_BACKEND_URL}\n  supabase ${beta.NEXT_PUBLIC_SUPABASE_URL}\n`);
