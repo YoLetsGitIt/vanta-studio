@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 import weekStyles from '@/components/ScheduleWeekView.module.css';
 import ScheduleScrollFrame, { ScheduleControls, CalendarHead, useCalendarHead } from '@/components/ScheduleScrollFrame';
 import { ScheduleCalendarSkeleton, ScheduleListSkeleton } from '@/components/ScheduleSkeleton';
-import { weekRangeLabel, localDateKey, weekStartFor, calendarDayAfter } from '@/lib/scheduleWeek.mjs';
+import { weekRangeLabel, localDateKey, weekStartFor, calendarDayAfter, layoutDayLanes } from '@/lib/scheduleWeek.mjs';
 import { usePhoneLayout } from '@/lib/usePhoneLayout';
 import { useSideScroll } from '@/lib/useSideScroll';
 import ps from './PhoneSchedule.module.css';
@@ -751,7 +751,12 @@ function DayView({ date, showAll, setShowAll }) {
                 );
               })}
               {HOURS.map(h => <div key={h} style={{ ...s.gridLine, top: (h - DAY_START) * hourPx, pointerEvents: 'none' }} />)}
-              {bookings.map(b => {
+              {/* Bookings that overlap (walk-ins can) sit side by side, like a calendar app,
+                  instead of on top of each other; the rest keep the column's full width. */}
+              {layoutDayLanes(bookings.filter(b => b.chosenTime).map(b => {
+                const displayStart = new Date(b.chosenTime);
+                return { ...b, displayStart, displayEnd: new Date(displayStart.getTime() + (b.durationMins ?? 60) * 60000) };
+              })).map(b => {
                 const startMin = minutesFromMidnight(b.chosenTime);
                 const durMin   = b.durationMins ?? 60;
                 const top      = (startMin - DAY_START * 60) * (hourPx / 60);
@@ -772,7 +777,9 @@ function DayView({ date, showAll, setShowAll }) {
                     data-booking-id={b.bookingId}
                     onClick={() => actions.openDetail(b)}
                     style={{
-                      ...s.block, top, height, left: 4, right: 4, width: undefined, zIndex: 1,
+                      ...s.block, top, height, zIndex: 1,
+                      left: `calc(4px + (100% - 8px) * ${b.lane} / ${b.lanes})`,
+                      width: `calc((100% - 8px) / ${b.lanes} - ${b.lanes > 1 ? 3 : 0}px)`,
                       // The tint over the column's own colour, so hour lines don't show through.
                       background: `linear-gradient(${blockBg}, ${blockBg}), var(--bg-card)`,
                       border: `1px ${unconfirmed ? 'dashed' : 'solid'} ${blockBorder}55`,
@@ -781,11 +788,16 @@ function DayView({ date, showAll, setShowAll }) {
                       ...(isSelected ? s.blockSelected : {}),
                     }}
                   >
-                    <span style={{ ...s.blockClient, color: nameColor }}>{b.clientName}</span>
+                    <span className="studio-day-block-name" style={{ ...s.blockClient, color: nameColor }}>{b.clientName}</span>
                     {height >= 28 && ss.tag && !unconfirmed && (
-                      <span style={{ fontSize: '0.6rem', fontWeight: 700, color: ss.tagColor, lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ss.tag}</span>
+                      <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: ss.tagColor, lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ss.tag}</span>
                     )}
                     {height >= 44 && <span className="studio-day-block-time" style={s.blockMeta}>{timeRange} · {fmtDuration(durMin)}</span>}
+                    {/* A narrow lane (overlapping bookings on a phone) shows just the start. */}
+                    <span className="studio-day-block-start" style={s.blockMeta}>{slotTime(startMin)}</span>
+                    {/* Narrower still (three side by side): the first name and the bare time. */}
+                    <span className="studio-day-block-first" style={{ ...s.blockClient, color: nameColor }}>{(b.clientName || '').split(' ')[0]}</span>
+                    <span className="studio-day-block-clock" style={s.blockMeta}>{slotTime(startMin).replace(/\s?[ap]m$/i, '')}</span>
                     {height >= 96 && b.sessionType && <span style={s.blockMeta}>{b.sessionType.charAt(0).toUpperCase()}{b.sessionType.slice(1).replace(/_/g, ' ')}</span>}
                   </div>
                 );
@@ -1118,7 +1130,12 @@ function StationView({ date }) {
           return (
             <div key={col.id} style={{ ...s.dayCol, height: gridH }}>
               {HOURS.map(h => <div key={h} style={{ ...s.gridLine, top: (h - DAY_START) * hourPx }} />)}
-              {bookings.map(b => {
+              {/* Bookings that overlap (walk-ins can) sit side by side, like a calendar app,
+                  instead of on top of each other; the rest keep the column's full width. */}
+              {layoutDayLanes(bookings.filter(b => b.chosenTime).map(b => {
+                const displayStart = new Date(b.chosenTime);
+                return { ...b, displayStart, displayEnd: new Date(displayStart.getTime() + (b.durationMins ?? 60) * 60000) };
+              })).map(b => {
                 const startMin = minutesFromMidnight(b.chosenTime);
                 const durMin   = b.durationMins ?? 60;
                 const top      = (startMin - DAY_START * 60) * (hourPx / 60);
