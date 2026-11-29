@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 3001",
-    "dev:beta": "node scripts/dev-beta.mjs",
+    "dev:staging": "node scripts/dev-staging.mjs",
     "build": "next build",
     "postbuild": "node scripts/prepare-static-routes.mjs",
     "start": "next start --port 3001",
