@@ -25,6 +25,7 @@ import {
   getFormConfig, updateFormConfig,
   startBillingCheckout, getBillingDetails, cancelBillingSubscription, reactivateBillingSubscription, openBillingPortal, getBookingLink, updateBookingLink, checkBookingLink } from '@/lib/api';
 import { getSupabase } from '@/lib/supabase';
+import { getStudioSession, getViewAs, endViewAs, ADMIN_URL } from '@/lib/viewAs';
 import { invalidate } from '@/lib/cache';
 import { getTheme, setTheme } from '@/lib/theme';
 import ThemePicker from '@/components/ThemePicker';
@@ -393,7 +394,7 @@ export default function SettingsPage() {
       try {
         const [account, { data: { session } }, hoursData, stationsData, templateData, stripeData, formConfigData, billingData] = await Promise.all([
           getMyStudioAccount(),
-          getSupabase().auth.getSession(),
+          getStudioSession(),
           getStudioHours().catch(() => ({ hours: [] })),
           getStations().catch(() => ({ stations: [] })),
           listConsentTemplates().catch(() => ({ templates: [] })),
@@ -805,6 +806,7 @@ export default function SettingsPage() {
   }
 
   async function handleSignOut() {
+    if (getViewAs()) { endViewAs(); window.location.replace(ADMIN_URL); return; }
     await getSupabase().auth.signOut();
     window.location.replace('/'); // full load; see dashboard/layout.js
   }

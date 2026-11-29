@@ -11,6 +11,7 @@ import BookingDetailPanel from '@/components/BookingDetailPanel';
 import { ATTENTION_CHANGED_EVENT } from '@/components/GlobalBookingPanel';
 import { loadBooking } from '@/lib/bookingCache';
 import { getSupabase } from '@/lib/supabase';
+import { getStudioSession } from '@/lib/viewAs';
 import { toISODate } from '@/lib/format';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
@@ -86,8 +87,10 @@ export default function FinancialPage() {
     if (typeof window !== 'undefined' && sessionStorage.getItem('financial_unlocked') === '1') {
       setUnlocked(true);
     }
-    getSupabase().auth.getSession().then(({ data: { session } }) => {
+    getStudioSession().then(({ data: { session } }) => {
       if (session?.user?.email) setUserEmail(session.user.email);
+      // The founder's view-only pass has no studio password to re-enter.
+      if (session?.viewAs) setUnlocked(true);
     });
   }, []);
 

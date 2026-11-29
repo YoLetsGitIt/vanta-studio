@@ -13,8 +13,8 @@ import { getCached, setCached, invalidatePrefix } from '@/lib/cache';
 import { APPROVAL_STATUS_COLORS } from '@/lib/status';
 import { initials } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
-import { getSupabase } from '@/lib/supabase';
 import { guideSeen, markGuideSeen } from '@/lib/guides';
+import { getStudioSession } from '@/lib/viewAs';
 import { showError } from '@/lib/feedback';
 
 const APP_STORE_URL = 'https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738';
@@ -103,9 +103,8 @@ function ArtistsInner() {
   useEffect(() => {
     let active = true;
     async function prepareArtistGuide() {
-      const supabase = getSupabase();
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!active || !session?.user) return;
+      const { data: { session } } = await getStudioSession();
+      if (!active || !session?.user || session.viewAs) return;
       // Once ever, after the dashboard tour (lib/guides), or when asked for.
       const mainTourActive = document.body.dataset.vantaTourActive === 'true';
       const firstTime = guideSeen(session.user, 'tour') && !guideSeen(session.user, 'artist-guide');
@@ -122,7 +121,7 @@ function ArtistsInner() {
   }, [onboardingRequested]);
 
   function dismissArtistGuide() {
-    getSupabase().auth.getSession().then(({ data: { session } }) => markGuideSeen(session?.user, 'artist-guide'));
+    getStudioSession().then(({ data: { session } }) => { if (!session?.viewAs) markGuideSeen(session?.user, 'artist-guide'); });
     setArtistGuideOpen(false);
     if (onboardingRequested) router.replace('/dashboard/artists');
   }

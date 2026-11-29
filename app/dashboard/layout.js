@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { getSupabase } from '@/lib/supabase';
+import { getStudioSession, getViewAs, endViewAs, ADMIN_URL } from '@/lib/viewAs';
 import { getMyStudioAccount, getStudioArtists, startBillingCheckout, openBillingPortal } from '@/lib/api';
 import { initTheme } from '@/lib/theme';
 import { useLanguage, LanguageProvider } from '@/lib/i18n';
@@ -140,6 +141,7 @@ function DashboardShell({ children }) {
   const [billingBlocked, setBillingBlocked] = useState(false);
   const [subscriptionStatus, setSubscriptionStatus] = useState('');
   const [ready, setReady] = useState(false);
+  const [viewAs, setViewAs] = useState(null);
   const [appointmentPanelOpen, setAppointmentPanelOpen] = useState(false);
   const [appointmentType, setAppointmentType] = useState('walkin');
   const [appointmentSlot, setAppointmentSlot] = useState(null);
@@ -214,17 +216,19 @@ function DashboardShell({ children }) {
     if (initializedRef.current) return;
     initializedRef.current = true;
     async function init() {
-      const supabase = getSupabase();
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session } } = await getStudioSession();
+      const view = session?.viewAs ? getViewAs() : null;
       // Full page loads: the auth pages may come from a different build, and a
       // client-side hop between builds fails and lands on the raw /signin.txt.
       if (!session) { window.location.replace('/signin'); return; }
       setUser(session.user);
+      setViewAs(view);
 
       let studioAccount;
       try {
         studioAccount = await getMyStudioAccount();
       } catch {
+        if (view) { endViewAs(); window.location.replace(ADMIN_URL); return; }
         await getSupabase().auth.signOut();
         window.location.replace('/signin');
         return;
@@ -235,7 +239,9 @@ function DashboardShell({ children }) {
       setStudioLogo(studioAccount.studio?.logo_url ?? '');
       setSubscriptionStatus(studioAccount.studio?.subscription_status ?? '');
 
-      setBillingBlocked(subscriptionInactive(studioAccount.studio));
+      // The founder sees an unpaid studio's dashboard as it is, without the billing wall.
+      setBillingBlocked(!view && subscriptionInactive(studioAccount.studio));
+      if (view) { setReady(true); return; }
       // The tour shows once ever (lib/guides), or when asked for with ?tour=1.
       const requestedByRoute = new URLSearchParams(window.location.search).get('tour') === '1';
       if (requestedByRoute) window.history.replaceState({}, '', '/dashboard/schedule');
@@ -248,6 +254,7 @@ function DashboardShell({ children }) {
   }, [router]);
 
   async function handleSignOut() {
+    if (getViewAs()) { endViewAs(); window.location.replace(ADMIN_URL); return; }
     await getSupabase().auth.signOut();
     window.location.replace('/signin');
   }
@@ -296,6 +303,12 @@ function DashboardShell({ children }) {
 
   return (
     <div ref={shellRef} className="studio-dashboard-shell" style={s.shell}>
+      {viewAs && (
+        <div role="status" className="studio-view-as" style={s.viewAs}>
+          <span style={s.viewAsText}>Viewing as <strong>{viewAs.studioName || displayName}</strong> · view only</span>
+          <button type="button" onClick={handleSignOut} style={s.viewAsExit}>Exit</button>
+        </div>
+      )}
       <header ref={headerRef} className="studio-mobile-header">
         <Link href="/dashboard/schedule" aria-label="Vanta Studio home" style={s.logo} className="studio-brand">
           <SpaceAccent />
@@ -607,6 +620,17 @@ const s = {
     borderRadius: '50%',
     background: 'var(--border)',
     animation: 'pulse 1.4s ease-in-out infinite',
+  },
+  viewAs: {
+    position: 'fixed', top: 'max(8px, env(safe-area-inset-top))', left: '50%', transform: 'translateX(-50%)',
+    zIndex: 60, display: 'flex', alignItems: 'center', gap: 10, maxWidth: 'calc(100vw - 32px)',
+    padding: '4px 4px 4px 12px', borderRadius: 999, background: 'var(--accent)', color: 'var(--accent-contrast)',
+    fontSize: 13, boxShadow: '0 4px 16px rgba(0,0,0,.25)',
+  },
+  viewAsText: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 },
+  viewAsExit: {
+    flexShrink: 0, minHeight: 32, padding: '0 12px', border: 0, borderRadius: 999, cursor: 'pointer',
+    background: 'rgba(0,0,0,.18)', color: 'inherit', font: 'inherit', fontWeight: 600,
   },
   shell: {
     display: 'flex',
