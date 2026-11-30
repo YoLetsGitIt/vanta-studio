@@ -63,9 +63,10 @@ export default function SidebarNeedsAction({ paymentRecording, onNavigate }) {
     }).catch(() => {});
     load();
     // Refresh when the studio comes back to the tab or changes something.
+    const timer = setInterval(load, 5 * 60000); // walk-ins stop as time passes
     const events = ['focus', 'booking-deposit-cancelled', 'booking-deposit-received', ATTENTION_CHANGED_EVENT];
     events.forEach(e => window.addEventListener(e, load));
-    return () => { live = false; events.forEach(e => window.removeEventListener(e, load)); };
+    return () => { live = false; clearInterval(timer); events.forEach(e => window.removeEventListener(e, load)); };
   }, [pathname]);
 
   if (!data) return null;
@@ -76,6 +77,10 @@ export default function SidebarNeedsAction({ paymentRecording, onNavigate }) {
   const awaitingClient = new Set(data.awaiting_availability ?? []);
   const now = Date.now();
   const claims = data.claims ?? {};
+  // Unfinished walk-ins: only the ones that have stopped need anything; the rest are in
+  // progress or waiting, so they aren't past sessions yet.
+  const walkIns = data.open_walkins ?? [];
+  const walkInIds = new Set(walkIns.map(w => w.booking_id));
   const recordsOutcomes = paymentRecording && paymentRecording !== 'none' && paymentRecording !== 'artist_only';
   const groups = [
     { key: 'pending', title: 'Pending requests', tone: 'warning', items: bookings.filter(b => b.status === 'pending' && !withArtist(b) && !awaitingClient.has(b.id)).map(b => bookingItem(b, [when(b)])) },
@@ -92,7 +97,9 @@ export default function SidebarNeedsAction({ paymentRecording, onNavigate }) {
     })) },
     { key: 'check', title: 'Deposits to check', tone: 'info', items: bookings.filter(b => needsDeposit(b) && claims[b.id]).map(b => bookingItem(b, [`Says paid by ${claims[b.id].method === 'payid' ? 'PayID' : 'bank transfer'}${claims[b.id].recorded_at ? ` · ${shortDate(claims[b.id].recorded_at)}` : ''}`, `Appointment: ${shortDate(b.chosen_time)}`])) },
     { key: 'deposit', title: 'Unpaid deposits', tone: 'danger', items: bookings.filter(b => needsDeposit(b) && !claims[b.id]).map(b => bookingItem(b, [`Appointment: ${shortDate(b.chosen_time)}`])) },
-    { key: 'overdue', title: 'Past sessions to finish', tone: 'warning', items: recordsOutcomes ? bookings.filter(b => isOverdue(b, now)).sort((a, b) => new Date(a.chosen_time) - new Date(b.chosen_time)).map(b => bookingItem(b, [`${b.artist_name ?? 'No artist'} · ${shortDate(b.chosen_time)}`])) : [] },
+    { key: 'walkins', title: 'Walk-ins to finish', tone: 'warning', items: walkIns.filter(w => w.stopped || (w.open_until && new Date(w.open_until) <= now)).map(w => bookingItem(
+      { id: w.booking_id, requester_name: w.requester_name || 'Client', chosen_time: w.chosen_time }, [`${w.artist_name || 'No artist'} · ${when(w)}`])) },
+    { key: 'overdue', title: 'Past sessions to finish', tone: 'warning', items: recordsOutcomes ? bookings.filter(b => isOverdue(b, now) && !walkInIds.has(b.id)).sort((a, b) => new Date(a.chosen_time) - new Date(b.chosen_time)).map(b => bookingItem(b, [`${b.artist_name ?? 'No artist'} · ${shortDate(b.chosen_time)}`])) : [] },
     { key: 'artists', title: 'Artist requests', tone: 'info', items: (data.pending_artists ?? []).map(a => ({ id: a.id, title: a.name ?? 'Artist', lines: [a.email || 'Wants to join'], href: '/dashboard/artists' })) },
     { key: 'reimburse', title: 'Reimbursements', tone: 'warning', items: (data.pending_reimbursements ?? []).map(r => ({ id: r.id, title: r.artist_name ?? 'Artist', lines: [`$${Number(r.amount ?? 0).toFixed(2)}${r.description ? ` · ${r.description}` : ''}`], href: '/dashboard/financial' })) },
   ].filter(g => g.items.length);
