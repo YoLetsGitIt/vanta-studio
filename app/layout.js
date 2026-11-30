@@ -17,7 +17,7 @@ export const viewport = { width: 'device-width', initialScale: 1, viewportFit: '
 export const metadata = {
   title: 'Vanta Studio',
   description: 'Studio management platform for Vanta artists.',
-  icons: { icon: '/favicon.ico', apple: '/app/apple-touch-icon.png' },
+  icons: { icon: '/favicon.ico?v=2', apple: '/app/apple-touch-icon.png?v=2' },
   // Installable from the browser (Add to Home Screen). On iPhone this is required
   // for new-booking notifications.
   manifest: '/manifest.webmanifest',
