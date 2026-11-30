@@ -19,7 +19,7 @@ import { getCached, setCached } from '@/lib/cache';
 import { useLanguage } from '@/lib/i18n';
 import { showError, showFeedback } from '@/lib/feedback';
 import { normalizeBookingSource } from '@/lib/bookingType';
-import { useAppointmentTypes, formatTypeLength, priceBasis } from '@/lib/appointmentTypes';
+import { useAppointmentTypes, formatTypeLength, offeredBy, priceBasis } from '@/lib/appointmentTypes';
 import { forgetBookings } from '@/lib/bookingCache';
 import Button, { IconButton } from '@/components/ui/Button';
 import BookingSMS from '@/components/BookingSMS';
@@ -693,7 +693,10 @@ export default function BookingDetailPanel({
             {bookingId && booking && (activeTypes.length > 0 || appointmentTypeId) && (() => {
               // The studio's appointment type, in its schedule colour; change it here.
               const current = appointmentTypeId ? typesById[appointmentTypeId] : null;
-              const options = current?.archived ? [current, ...activeTypes] : activeTypes;
+              // The booking's artist's types; its current one stays listed even if it's no
+              // longer one of theirs (removed, or the booking moved to another artist).
+              const offered = offeredBy(activeTypes, booking.artist_id);
+              const options = current && !offered.some(t => t.id === current.id) ? [current, ...offered] : offered;
               return (
                 <label className="studio-type-chip" style={{ ...p.typeTag, ...p.typeChip, ...(current ? { borderColor: current.color, background: `color-mix(in srgb, ${current.color} 12%, var(--bg-card))`, color: 'var(--text)' } : {}) }}>
                   <span aria-hidden="true" style={{ ...p.typeDot, background: current?.color ?? 'transparent', border: current ? 'none' : '1.5px dashed var(--text-muted)' }} />

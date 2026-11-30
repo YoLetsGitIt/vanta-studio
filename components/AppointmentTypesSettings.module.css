@@ -6,7 +6,36 @@
 .rowText { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1; }
 .rowName { font-size: 0.95rem; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rowMeta { font-size: 0.82rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.rowActions { display: flex; gap: 0.15rem; flex-shrink: 0; }
+.rowActions { display: flex; align-items: center; gap: 0.15rem; flex-shrink: 0; }
+.row[data-off] .rowText, .row[data-off] .swatch { opacity: 0.5; }
+
+/* Whose types: each artist, then Shared. Scrolls sideways when there are many. */
+.picker { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; margin: 0.25rem 0 1rem; padding-bottom: 2px; }
+.picker::-webkit-scrollbar { display: none; }
+.pick {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.75rem 0 0.35rem;
+  border-radius: 999px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-secondary);
+  font: inherit; font-size: 0.9rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.pick[data-everyone] { padding-left: 0.9rem; }
+.pick[aria-checked="true"] { border-color: var(--text); background: var(--text); color: var(--bg-base); }
+.pick[aria-checked="true"] .pickAvatar { background: color-mix(in srgb, var(--bg-base) 22%, transparent); color: var(--bg-base); }
+.pick:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.pickAvatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex-shrink: 0; display: inline-grid; place-items: center; background: var(--bg-chip); color: var(--text-muted); font-size: 0.7rem; font-weight: 700; }
+.pickCount { min-width: 1.4rem; padding: 0 0.35rem; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); font-size: 0.75rem; font-variant-numeric: tabular-nums; text-align: center; }
+
+.groupTitle { margin: 1.25rem 0 0.5rem; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
+.groupTitle:first-of-type { margin-top: 0.25rem; }
+.groupTitle:has(+ .groupHint) { margin-bottom: 0.15rem; }
+.groupHint { margin: 0 0 0.6rem; font-size: 0.82rem; color: var(--text-muted); }
+.offers { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.4rem; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+
+/* Artists can edit their own types */
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); cursor: pointer; }
+.settingText { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.settingTitle { font-weight: 650; color: var(--text); }
+.settingHint { font-size: 0.85rem; color: var(--text-muted); line-height: 1.45; }
 .removeBtn { color: var(--color-danger) !important; }
 
 .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 1.25rem; border: 1px dashed var(--border-strong); border-radius: 12px; }
@@ -19,7 +48,7 @@
 .fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .lengthRow, .moneyRow { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .colors { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.color { width: 34px; height: 34px; border-radius: 50%; background: var(--swatch); border: 2px solid transparent; box-shadow: inset 0 0 0 2px var(--bg-panel, var(--bg-card)); cursor: pointer; padding: 0; transition: transform 120ms var(--ease-out), border-color 0.12s; }
+.color { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--swatch); border: 2px solid transparent; box-shadow: inset 0 0 0 2px var(--bg-panel, var(--bg-card)); cursor: pointer; padding: 0; transition: transform 120ms var(--ease-out), border-color 0.12s; }
 .color[aria-checked="true"] { border-color: var(--swatch); }
 .color:active { transform: scale(0.92); }
 .color:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

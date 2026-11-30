@@ -6,7 +6,7 @@
 // length until it's typed over. Once sent, the booking keeps the type.
 import { useEffect, useState } from 'react';
 import { setBookingAppointmentType } from '@/lib/api';
-import { formatTypeLength, priceBasis, priceFor, useAppointmentTypes, useArtistRates } from '@/lib/appointmentTypes';
+import { formatTypeLength, offeredBy, priceBasis, priceFor, useAppointmentTypes, useArtistRates } from '@/lib/appointmentTypes';
 import styles from './TypePricing.module.css';
 
 const money = n => `$${Number(n).toLocaleString('en-AU', { maximumFractionDigits: 2 })}`;
@@ -24,6 +24,11 @@ export function useTypePricing({ booking, artistId, duration, setDuration, setQu
   const [typeId, setTypeId] = useState(initialId);
   const [follow, setFollow] = useState(false); // the price follows the rate
   useEffect(() => { setTypeId(booking?.appointment_type_id ?? null); setFollow(false); }, [booking?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Only the artist's types; switching to one who doesn't offer the picked type unpicks it.
+  const offered = offeredBy(active, artistId);
+  useEffect(() => {
+    if (typeId && typeId !== initialId && !offered.some(t => t.id === typeId)) { setTypeId(null); setFollow(false); }
+  }, [artistId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const type = typeId ? byId[typeId] : null;
   const basis = priceBasis(type?.price_basis);
@@ -48,7 +53,7 @@ export function useTypePricing({ booking, artistId, duration, setDuration, setQu
     : `${artistName}’s ${basis.label.toLowerCase()}.`;
 
   return {
-    types: active, typeId, pick, hint,
+    types: offered, typeId, pick, hint,
     priceOf: t => (artistId ? priceFor(t, rates, t.duration_minutes) : null),
     quoteTyped: () => setFollow(false),
     // After sending: give the booking the chosen type if it changed.

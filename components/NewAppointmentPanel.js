@@ -12,7 +12,7 @@ import { formatDob, ageFromDob } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { requestConfirmation, showError, showFeedback } from '@/lib/feedback';
 import { bookingActions } from '@/lib/bookingActions';
-import { formatTypeLength, priceBasis, priceFor, useAppointmentTypes, useArtistRates } from '@/lib/appointmentTypes';
+import { formatTypeLength, offeredBy, priceBasis, priceFor, useAppointmentTypes, useArtistRates } from '@/lib/appointmentTypes';
 import Button from '@/components/ui/Button';
 import styles from './NewAppointmentPanel.module.css';
 
@@ -214,11 +214,17 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
   const [sizeUnit, setSizeUnit] = useState(getDefaultSizeUnit);
   const [appointmentType, setAppointmentType] = useState(null); // 'tattoo' | 'piercing', chosen by the studio
   // One of the studio's own appointment types (Settings): fills in length, price and deposit.
-  const { active: presets } = useAppointmentTypes();
+  const { active: allPresets } = useAppointmentTypes();
+  // The chosen artist's types (their own and the shared ones they do).
+  const presets = offeredBy(allPresets, artistId);
   const { byArtist: artistRates } = useArtistRates();
   // While true, the price follows the type and the artist's rate; typing a price stops it.
   const [priceFromRate, setPriceFromRate] = useState(false);
   const [presetId, setPresetId] = useState(null);
+  // Another artist who doesn't offer the picked type: unpick it (what it filled in stays).
+  useEffect(() => {
+    if (presetId && !offeredBy(allPresets, artistId).some(type => type.id === presetId)) setPresetId(null);
+  }, [artistId]); // eslint-disable-line react-hooks/exhaustive-deps
   const isPiercing = appointmentType === 'piercing';
   const [retouch, setRetouch] = useState(false);
 
