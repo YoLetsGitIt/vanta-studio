@@ -27,7 +27,8 @@ import {
 import { getSupabase } from '@/lib/supabase';
 import { getStudioSession, getViewAs, endViewAs, ADMIN_URL } from '@/lib/viewAs';
 import { invalidate } from '@/lib/cache';
-import { getTheme, setTheme } from '@/lib/theme';
+import { getTheme } from '@/lib/theme';
+import { THEME_CHANGED, chooseAccountTheme } from '@/lib/accountTheme';
 import ThemePicker from '@/components/ThemePicker';
 import accountStyles from './AccountSettings.module.css';
 import { useLanguage, LANGUAGES } from '@/lib/i18n';
@@ -339,7 +340,12 @@ export default function SettingsPage() {
     router[isMobile ? 'push' : 'replace'](`/dashboard/settings?tab=${id}`, { scroll: false });
   };
 
-  useEffect(() => { setThemeState(getTheme()); }, []);
+  useEffect(() => {
+    const update = () => setThemeState(getTheme());
+    update();
+    window.addEventListener(THEME_CHANGED, update);
+    return () => window.removeEventListener(THEME_CHANGED, update);
+  }, []);
 
   useEffect(() => {
     const wanted = LEGACY_TABS[requestedTab] ?? requestedTab;
@@ -347,7 +353,7 @@ export default function SettingsPage() {
   }, [requestedTab]);
 
   function chooseTheme(next) {
-    setThemeState(setTheme(next));
+    setThemeState(chooseAccountTheme(next)); // kept on the account, for every device
   }
 
   // ── Consent templates ──────────────────────────────────────────────────────

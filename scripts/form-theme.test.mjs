@@ -26,7 +26,7 @@ test('client form pages start light; the dashboard keeps the saved theme', () =>
     const attrs = {};
     const root = { style: {}, setAttribute: (k, v) => { attrs[k] = v; } };
     const ls = { getItem: () => saved };
-    new Function('location', 'document', 'window', getThemeInitScript())({ pathname }, { documentElement: root }, { localStorage: ls });
+    new Function('location', 'document', 'window', getThemeInitScript())({ pathname }, { documentElement: root, querySelector: () => ({ setAttribute() {} }) }, { localStorage: ls });
     return attrs['data-theme'];
   };
   assert.equal(run('/consent', 'dark'), 'light');

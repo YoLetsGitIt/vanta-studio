@@ -20,6 +20,7 @@ import SidebarNeedsAction from '@/components/SidebarNeedsAction';
 import GlobalBookingPanel from '@/components/GlobalBookingPanel';
 import SpaceAccent from '@/components/SpaceAccent';
 import { ScheduleBootSkeleton } from '@/components/ScheduleSkeleton';
+import { syncAccountTheme } from '@/lib/accountTheme';
 import { guideSeen, markGuideSeen } from '@/lib/guides';
 
 const NAV = [
@@ -221,6 +222,7 @@ function DashboardShell({ children }) {
       // client-side hop between builds fails and lands on the raw /signin.txt.
       if (!session) { window.location.replace('/signin'); return; }
       setUser(session.user);
+      syncAccountTheme(session.user);
       setViewAs(view);
 
       let studioAccount;

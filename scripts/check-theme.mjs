@@ -11,9 +11,11 @@ function browser({ saved = null, applied, readBlocked = false, writeBlocked = fa
   const root = {
     style: {},
     getAttribute() { return state.applied; },
+    hasAttribute() { return false; },
+    removeAttribute(name) { assert.equal(name, 'data-public-form'); },
     setAttribute(name, value) { assert.equal(name, 'data-theme'); state.applied = value; },
   };
-  const document = { documentElement: root };
+  const document = { documentElement: root, querySelector: () => ({ setAttribute() {} }) };
   const window = {
     localStorage: {
       getItem(key) {
@@ -30,7 +32,7 @@ function browser({ saved = null, applied, readBlocked = false, writeBlocked = fa
   };
   globalThis.window = window;
   globalThis.document = document;
-  return { state, root, runPrepaint: () => vm.runInNewContext(getThemeInitScript(), { window, document }) };
+  return { state, root, runPrepaint: () => vm.runInNewContext(getThemeInitScript(), { window, document, location: { pathname: '/dashboard' } }) };
 }
 
 try {

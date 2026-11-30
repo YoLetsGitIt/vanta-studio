@@ -56,7 +56,7 @@ async function setup(browser, width, { ready = true, available = true, saveFailu
     }
     reads.push(path);
     if (path.endsWith('/marketing/recipients') && recipientFailures-- > 0) return route.fulfill({ status: 503, json: { error: 'Local recipients unavailable' } });
-    if (path === '/auth/v1/user') return route.fulfill({ json: user });
+    if (path === '/auth/v1/user') return route.fulfill({ json: { ...user, user_metadata: { ...user.user_metadata, studio_theme: theme } } });
     if (path === '/studio/me') return route.fulfill({ json: { status: 'approved', studio_id: 'local-studio', studio: { id: 'local-studio', name: 'Local Studio', timezone: 'Australia/Melbourne', subscription_status: 'active' } } });
     if (path.endsWith('/marketing')) return route.fulfill({ json: { available, ready, domain_available: true, settings, stats: { consented_clients: 2, sent_this_month: campaigns.length, unsubscribed: 0, failed_this_month: 0 } } });
     if (path.endsWith('/marketing/templates')) return route.fulfill({ json: { templates } });
