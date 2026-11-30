@@ -39,6 +39,7 @@ import { bookingActions } from '@/lib/bookingActions';
 import { canCollectDeposits } from '@/lib/deposits';
 import { statusColors } from '@/lib/status';
 import { dayHourRange } from '@/lib/off-hours.mjs';
+import { TAIL_MINS, walkInLength, withWalkInLength } from '@/lib/walkin-length.mjs';
 
 const HOUR_PX   = 64;
 const DAY_START = 8;
@@ -169,6 +170,7 @@ function useBookingActions(afterChange) {
     if (action === 'complete') {
       const price = detailBooking?.final_price ?? detailBooking?.estimated_quote ?? selectedEntry?.estimatedQuote;
       setCompleteTarget({
+        openSince: selectedEntry.lengthOpen ? selectedEntry.chosenTime : null,
         id: selectedEntry.bookingId,
         price,
         depositAmount: detailBooking?.deposit_amount ?? null,
@@ -200,9 +202,9 @@ function useBookingActions(afterChange) {
     if (action === 'accept')  run(() => bookingActions.accept(selectedEntry.bookingId, stationId), () => {});
   }
 
-  const confirmComplete = (finalPrice, paymentSplits, wantsFollowUp) =>
+  const confirmComplete = (finalPrice, paymentSplits, wantsFollowUp, durationMinutes) =>
     run(async () => {
-      await bookingActions.complete(completeTarget.id, { finalPrice, paymentSplits, createFollowUp: wantsFollowUp });
+      await bookingActions.complete(completeTarget.id, { finalPrice, paymentSplits, createFollowUp: wantsFollowUp, durationMinutes });
     }, () => setCompleteTarget(null));
   const confirmNoShow = () =>
     run(() => bookingActions.noShow(noShowTarget), () => setNoShowTarget(null));
@@ -280,6 +282,7 @@ function BookingOverlays({ actions: a }) {
           initialPrice={a.completeTarget.price}
           depositAmount={a.completeTarget.depositAmount}
           saving={a.actionLoading}
+          openSince={a.completeTarget.openSince}
           onConfirm={a.confirmComplete}
           onCancel={() => a.setCompleteTarget(null)}
         />
@@ -615,7 +618,9 @@ function DayView({ date, showAll, setShowAll }) {
   const nowMin = nowAt.getHours() * 60 + nowAt.getMinutes();
   const filterSlot = useScheduleFilterSlot();
   const [artists,        setArtists]        = useState([]);
-  const [entries,        setEntries]        = useState([]);
+  const [loadedEntries,  setEntries]        = useState([]);
+  // Walk-ins grow with the clock until the artist records how long they took.
+  const entries = loadedEntries.map(e => withWalkInLength(e, nowTick));
   const [loading,        setLoading]        = useState(true);
   const [error,          setError]          = useState('');
   const [showNewBooking, setShowNewBooking] = useState(false);
@@ -791,13 +796,15 @@ function DayView({ date, showAll, setShowAll }) {
                       borderLeft: `3px ${unconfirmed ? 'dashed' : 'solid'} ${blockBorder}`,
                       cursor: 'pointer',
                       ...(isSelected ? s.blockSelected : {}),
+                      ...(b.walkIn?.kind === 'running' ? { '--tail': `${TAIL_MINS * (hourPx / 60)}px` } : {}),
                     }}
+                    data-open-ended={b.walkIn?.kind}
                   >
                     <span className="studio-day-block-name" style={{ ...s.blockClient, color: nameColor }}>{b.clientName}</span>
                     {height >= 28 && ss.tag && !unconfirmed && (
                       <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: ss.tagColor, lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ss.tag}</span>
                     )}
-                    {height >= 44 && <span className="studio-day-block-time" style={s.blockMeta}>{timeRange} · {fmtDuration(durMin)}</span>}
+                    {height >= 44 && <span className="studio-day-block-time" style={s.blockMeta}>{b.walkIn ? `Since ${slotTime(startMin)} · ${b.walkIn.label}` : `${timeRange} · ${fmtDuration(durMin)}`}</span>}
                     {/* A narrow lane (overlapping bookings on a phone) shows just the start. */}
                     <span className="studio-day-block-start" style={s.blockMeta}>{slotTime(startMin)}</span>
                     {/* Narrower still (three side by side): the first name and the bare time. */}
@@ -1450,7 +1457,8 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
         )}
         {dayEntries.map(e => {
           const at = new Date(e.chosenTime);
-          const end = new Date(at.getTime() + (e.durationMins ?? 60) * 60000);
+          const open = walkInLength(e, nowTick); // a walk-in whose length isn't known yet
+          const end = open?.kind === 'running' ? new Date(nowTick + 60000) : new Date(at.getTime() + (e.durationMins ?? 60) * 60000);
           const ss = entryStyle(e, typesById);
           const unconfirmed = e.status === 'requires_confirmation' || e.status === 'awaiting_payment';
           const now = nowTick >= at.getTime() && nowTick < end.getTime() && e.status !== 'cancelled';
@@ -1464,9 +1472,9 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
               data-now={now || undefined} data-past={past || undefined} onClick={() => actions.openDetail(e)}>
               <span className={ps.times}>
                 <span className={ps.start}>{time(at)}</span>
-                <span className={ps.end}>{time(end)}</span>
+                <span className={ps.end}>{open?.kind === 'running' ? open.label : open ? '' : time(end)}</span>
               </span>
-              <span className={ps.bar} style={{ '--bar': ss.border }} data-dashed={unconfirmed || undefined} aria-hidden="true" />
+              <span className={ps.bar} style={{ '--bar': ss.border }} data-dashed={unconfirmed || undefined} data-open-ended={open?.kind} aria-hidden="true" />
               <span className={ps.info}>
                 <span className={ps.client}>{e.clientName}</span>
                 <span className={ps.what}>
@@ -1481,6 +1489,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
                     </span>
                   )}
                   {now && <span className={`${ps.tag} ${ps.nowTag}`}>Now</span>}
+                  {open && open.kind !== 'running' && <span className={ps.tag} style={{ color: 'var(--text)', background: 'var(--bg-chip)' }}>{open.label}</span>}
                   {statusKey && <span className={ps.tag} style={{ color: statusColors(e.status).text, background: statusColors(e.status).bg }}>{t(statusKey)}</span>}
                 </span>
               </span>

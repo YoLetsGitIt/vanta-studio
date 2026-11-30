@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useId } from 'react';
 import { useLanguage } from '@/lib/i18n';
+import { elapsedLabel, suggestedMinutes } from '@/lib/walkin-length.mjs';
 import Dialog from '@/components/ui/Dialog';
 import Button, { IconButton } from '@/components/ui/Button';
 import Field, { Input, Select } from '@/components/ui/Field';
@@ -12,13 +13,15 @@ const PAYMENT_METHODS = [
 ];
 
 // mode="record": record what was paid for a booking that's already completed (no
-// follow-up option); initialSplits prefill a correction.
-export default function CompleteBookingModal({ outcome = 'completed', mode = 'complete', initialPrice, initialSplits, depositAmount, onConfirm, onCancel, saving }) {
+// follow-up option); initialSplits prefill a correction. openSince: when a walk-in whose
+// length isn't known yet started; asks how long it took (onConfirm's fourth argument).
+export default function CompleteBookingModal({ outcome = 'completed', mode = 'complete', initialPrice, initialSplits, depositAmount, openSince = null, onConfirm, onCancel, saving }) {
   const { t } = useLanguage();
   const id = useId();
   const [finalPrice, setFinalPrice] = useState(initialPrice != null ? String(initialPrice) : '');
   const [splits, setSplits] = useState(() => initialSplits?.length ? initialSplits.map(s => ({ method: s.method, amount: String(s.amount) })) : [{ method: '', amount: '' }]);
   const [followUp, setFollowUp] = useState(false);
+  const [minutes, setMinutes] = useState(() => (openSince ? suggestedMinutes(openSince) : 0));
   const [error, setError] = useState('');
   // While there's a single payment method and its amount hasn't been hand-edited,
   // keep it mirroring Final Price so the user never has to type the number twice.
@@ -82,6 +85,7 @@ export default function CompleteBookingModal({ outcome = 'completed', mode = 'co
       finalPrice === '' ? null : parseFloat(finalPrice),
       filled.map(s => ({ method: s.method, amount: parseFloat(s.amount) })),
       followUp,
+      openSince ? minutes : null,
     );
   }
 
@@ -119,6 +123,15 @@ export default function CompleteBookingModal({ outcome = 'completed', mode = 'co
 
       {!isNoShow && (
         <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          {openSince && (
+            <div style={{ marginBottom: 'var(--space-4)' }}>
+              <Field label="Session length">
+                <Select value={minutes} onChange={e => setMinutes(Number(e.target.value))}>
+                  {Array.from({ length: 48 }, (_, i) => (i + 1) * 15).map(m => <option key={m} value={m}>{elapsedLabel(m)}</option>)}
+                </Select>
+              </Field>
+            </div>
+          )}
           <div style={{ marginBottom: 'var(--space-4)' }}>
             <Field label={t('complete_final_price')}>
               <Input

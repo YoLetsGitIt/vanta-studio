@@ -18,6 +18,7 @@ import { formatDob as fmtDob, hasArtist, ageFromDob } from '@/lib/format';
 import { getCached, setCached } from '@/lib/cache';
 import { useLanguage } from '@/lib/i18n';
 import { showError, showFeedback } from '@/lib/feedback';
+import { walkInLength } from '@/lib/walkin-length.mjs';
 import { normalizeBookingSource } from '@/lib/bookingType';
 import { bookingKind, useAppointmentTypes, formatTypeLength, offeredBy, priceBasis } from '@/lib/appointmentTypes';
 import { forgetBookings } from '@/lib/bookingCache';
@@ -738,7 +739,8 @@ export default function BookingDetailPanel({
             </ol>
           ) : heroTime ? (() => {
             const start = new Date(heroTime);
-            const end = duration ? new Date(start.getTime() + duration * 60000) : null;
+            const open = walkInLength({ lengthOpen: booking?.length_open ?? entry?.lengthOpen, chosenTime: heroTime, status });
+            const end = duration && !open ? new Date(start.getTime() + duration * 60000) : null;
             const clock = d => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
             return (
               <div style={p.heroWhen}>
@@ -747,7 +749,8 @@ export default function BookingDetailPanel({
                     {start.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: start.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}
                     {!ended && <span style={p.heroRelative}>{relativeDay(start)}</span>}
                   </span>
-                  <span className="studio-bdp-hero-time" style={p.heroTime}>{clock(start)}{end ? ` – ${clock(end)}` : ''}</span>
+                  <span className="studio-bdp-hero-time" style={p.heroTime}>{open ? `Since ${clock(start)}` : clock(start)}{end ? ` – ${clock(end)}` : ''}</span>
+                  {open && <span style={p.hint}>{open.label}{open.kind === 'running' ? '. Its length is recorded when it’s finished.' : '.'}</span>}
                 </div>
                 {/* Edits what this card shows: the time, length, artist and station. */}
                 {canEdit && (

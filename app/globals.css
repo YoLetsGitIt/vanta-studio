@@ -810,3 +810,8 @@ textarea {
   .studio-day-block-first { display: block !important; font-size: 0.75rem !important; }
   .studio-day-block-clock { display: block !important; }
 }
+
+/* Day view: a walk-in in progress is solid to now, then fades out, as nobody knows when it
+   ends. One whose length was never recorded has a dashed end. */
+.studio-day-block[data-open-ended="running"] { border-bottom: 0 !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tail)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tail)), transparent); }
+.studio-day-block[data-open-ended="finalise"], .studio-day-block[data-open-ended="unrecorded"] { border-bottom: 2px dashed var(--border-strong) !important; }

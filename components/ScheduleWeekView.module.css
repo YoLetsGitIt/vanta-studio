@@ -149,3 +149,8 @@
 .moreClient { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .moreMeta { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .moreDay { display: block; width: 100%; margin-top: 6px; padding: 8px 6px 2px; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--accent); font: inherit; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
+
+/* A walk-in in progress: solid to now, then fading out, as nobody knows when it ends.
+   One whose length was never recorded has a dashed end. */
+.booking[data-open-ended="running"] { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tail)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tail)), transparent); }
+.booking[data-open-ended="finalise"], .booking[data-open-ended="unrecorded"] { border-bottom: 2px dashed var(--border-strong); }

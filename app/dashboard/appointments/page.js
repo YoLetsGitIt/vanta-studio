@@ -208,14 +208,14 @@ function AppointmentsInner() {
     finally { setActionLoading(false); }
   }
 
-  function handleComplete(id, price, depositAmount) { setCompleteTarget({ id, price, depositAmount }); }
+  function handleComplete(id, price, depositAmount, openSince = null) { setCompleteTarget({ id, price, depositAmount, openSince }); }
   function handleNoShow(id) { setNoShowTarget(id); }
   function handleCancel(id) { setCancelTarget(id); }
 
-  async function confirmComplete(finalPrice, paymentSplits, wantsFollowUp) {
+  async function confirmComplete(finalPrice, paymentSplits, wantsFollowUp, durationMinutes) {
     setActionLoading(true);
     try {
-      await bookingActions.complete(completeTarget.id, { finalPrice, paymentSplits, createFollowUp: wantsFollowUp });
+      await bookingActions.complete(completeTarget.id, { finalPrice, paymentSplits, createFollowUp: wantsFollowUp, durationMinutes });
       await load(true);
       setSelected(null);
       setCompleteTarget(null);
@@ -318,6 +318,7 @@ function AppointmentsInner() {
           initialPrice={completeTarget.price}
           depositAmount={completeTarget.depositAmount}
           saving={actionLoading}
+          openSince={completeTarget.openSince}
           onConfirm={confirmComplete}
           onCancel={() => setCompleteTarget(null)}
         />
@@ -507,7 +508,7 @@ function AppointmentsInner() {
           onAccept={selectedBooking ? (stationId) => handleAccept(selectedBooking.id, stationId) : undefined}
           onReject={selectedBooking ? () => handleReject(selectedBooking.id) : undefined}
           onCancel={selectedBooking ? () => handleCancel(selectedBooking.id) : undefined}
-          onComplete={selectedBooking ? () => handleComplete(selectedBooking.id, selectedBooking.estimated_quote ?? selectedBooking.final_price, selectedBooking.deposit_amount ?? null) : undefined}
+          onComplete={selectedBooking ? () => handleComplete(selectedBooking.id, selectedBooking.estimated_quote ?? selectedBooking.final_price, selectedBooking.deposit_amount ?? null, selectedBooking.length_open ? selectedBooking.chosen_time : null) : undefined}
           onNoShow={selectedBooking ? () => handleNoShow(selectedBooking.id) : undefined}
           onSendLink={selectedBooking ? () => handleSendLink(selectedBooking.id) : undefined}
           onConfirm={selectedBooking ? () => handleConfirm(selectedBooking.id) : undefined}

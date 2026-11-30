@@ -12,6 +12,8 @@ import styles from './ScheduleWeekView.module.css';
 import { ScheduleCalendarSkeleton } from './ScheduleSkeleton';
 import { usePhoneLayout } from '@/lib/usePhoneLayout';
 import { useCalendarHead } from './ScheduleScrollFrame';
+import { TAIL_MINS, withWalkInLength } from '@/lib/walkin-length.mjs';
+import { useNow } from '@/lib/useNow';
 
 // Where the schedule's filter goes: the header next to "Today", or on a rotated phone the
 // one-row toolbar.
@@ -74,7 +76,8 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
     return () => { cancelled = true; };
   }, [startKey, lens, refreshKey, retry]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const allDays = useMemo(() => weekSchedule(entries, date), [entries, startKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nowTick = useNow(); // walk-ins grow with the clock until their length is recorded
+  const allDays = useMemo(() => weekSchedule(entries.map(e => withWalkInLength(e, nowTick)), date), [entries, startKey, nowTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const artistById = new Map(artists.map(artist => [String(artist.artistId ?? artist.artist_id ?? artist.id), artist]));
   const options = new Map(resources.map(resource => [lens === 'artist' ? resource.artistId ?? resource.id : resource.id, resource.name]));
   for (const day of allDays) for (const { entry } of day.bookings) {
@@ -236,19 +239,21 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                   const artist = entry.artistName || t('sched_unassigned'), station = entry.stationName || t('sched_unassigned');
                   const minutes = (booking.displayEnd - booking.displayStart) / 60000;
                   const top = offset(day, booking.displayStart), height = minutes / span * 100;
-                  const label = [`${time(booking.displayStart)} – ${time(booking.displayEnd)}`, entry.clientName, source.typed && source.tag, lens === 'artist' ? artist : station, statusKey && t(statusKey), booking.continuesFrom && t('sched_continued'), booking.continuesInto && t('sched_continues_tomorrow')].filter(Boolean).join(', ');
+                  const walkIn = entry.walkIn; // its length isn't known yet
+                  const label = [walkIn ? `Since ${time(booking.displayStart)}, ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`, entry.clientName, source.typed && source.tag, lens === 'artist' ? artist : station, statusKey && t(statusKey), booking.continuesFrom && t('sched_continued'), booking.continuesInto && t('sched_continues_tomorrow')].filter(Boolean).join(', ');
                   return (
                     <button
                       key={entry.bookingId} type="button" data-booking-id={entry.bookingId} aria-label={label} title={label}
                       className={`${styles.booking} ${pending ? styles.pending : ''} ${selectedBookingId === entry.bookingId ? styles.selected : ''} ${minutes < 45 ? styles.short : minutes < 75 ? styles.compact : ''} ${booking.lanes >= 3 ? styles.narrow : ''} ${dense ? styles.dense : ''}`}
-                      style={{ '--booking-color': source.border, top: `${top}%`, height: `${height}%`, left: `calc((100% - var(--add-strip)) * ${booking.lane / booking.lanes} + 2px)`, width: `calc((100% - var(--add-strip)) / ${booking.lanes} - 4px)` }}
+                      data-open-ended={walkIn?.kind}
+                      style={{ '--tail': `${TAIL_MINS / minutes * 100}%`, '--booking-color': source.border, top: `${top}%`, height: `${height}%`, left: `calc((100% - var(--add-strip)) * ${booking.lane / booking.lanes} + 2px)`, width: `calc((100% - var(--add-strip)) / ${booking.lanes} - 4px)` }}
                       onClick={() => onOpenDetail(entry)}
                     >
                       <span className={styles.head}>
                         <ArtistAvatar artist={artistById.get(String(entry.artistId))} name={entry.artistName} />
                         <span className={styles.client}>{entry.clientName}</span>
                       </span>
-                      <span className={styles.time}>{time(booking.displayStart)} – {time(booking.displayEnd)}</span>
+                      <span className={styles.time}>{walkIn ? `${time(booking.displayStart)} · ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`}</span>
                       {source.typed && <span className={styles.typeName}>{source.tag}</span>}
                       <span className={styles.resource}>{lens === 'artist' ? artist : station}</span>
                       {statusKey && <span className={pending ? styles.pendingTag : styles.status}>{t(statusKey)}</span>}

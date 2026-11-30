@@ -150,7 +150,8 @@ export default function GlobalBookingPanel() {
             initialPrice={booking.estimated_quote ?? booking.final_price}
             depositAmount={booking.deposit_amount ?? null}
             saving={saving}
-            onConfirm={(finalPrice, paymentSplits, createFollowUp) => act(() => bookingActions.complete(id, { finalPrice, paymentSplits, createFollowUp }), createFollowUp ? 'Booking completed · follow-up session created' : 'Booking marked as complete')}
+            openSince={booking.length_open ? booking.chosen_time : null}
+            onConfirm={(finalPrice, paymentSplits, createFollowUp, durationMinutes) => act(() => bookingActions.complete(id, { finalPrice, paymentSplits, createFollowUp, durationMinutes }), createFollowUp ? 'Booking completed · follow-up session created' : 'Booking marked as complete')}
             onCancel={() => setModal(null)}
           />
         )}
