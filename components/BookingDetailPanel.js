@@ -11,7 +11,7 @@ import CompleteBookingModal from '@/components/CompleteBookingModal';
 import { useBookingManagement } from '@/lib/bookingManagement';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { setBookingQuote, setBookingAppointmentType, getStations, getStudioArtists, getClientConsents, getNotes, addNote, deleteNote, getBookingConsentSubmissions, getClientConsentSubmissions, getStudioClients, getStudioClient, generateConsentLink, getStudioBookingPayment, recordStudioBookingPayment, getDepositReceipt, getDepositStatus, getOfferedTimes, listConsentTemplates, requestAvailability, dismissRescheduleRequest, approveRescheduleRequest, offerRescheduleTimes, markRefundSent } from '@/lib/api';
+import { setBookingQuote, setBookingAppointmentType, getStations, getStudioArtists, getClientConsents, getNotes, addNote, deleteNote, getBookingConsentSubmissions, getClientConsentSubmissions, getStudioClients, getStudioClient, generateConsentLink, getStudioBookingPayment, getBookingWorkPhotos, recordStudioBookingPayment, getDepositReceipt, getDepositStatus, getOfferedTimes, listConsentTemplates, requestAvailability, dismissRescheduleRequest, approveRescheduleRequest, offerRescheduleTimes, markRefundSent } from '@/lib/api';
 import { useStationAvailability } from '@/lib/useStationAvailability';
 import { statusColors, statusLabel, capitalise as cap } from '@/lib/status';
 import { formatDob as fmtDob, hasArtist, ageFromDob } from '@/lib/format';
@@ -305,6 +305,18 @@ export default function BookingDetailPanel({
       .then(d => setPaymentSplits(d.all_splits ?? d.splits ?? []))
       .catch(() => setPaymentSplits([]));
   }, [bookingId, isCompleted]);
+
+  // ── Photos of the finished work (the artist adds them in the app) ─────────
+  const [workPhotos, setWorkPhotos] = useState(null); // { booking, photos }
+  useEffect(() => {
+    if (!bookingId || !showCompleted) { setWorkPhotos(null); return; }
+    let live = true;
+    getBookingWorkPhotos(bookingId)
+      .then(photos => { if (live) setWorkPhotos({ booking: bookingId, photos }); })
+      .catch(() => { if (live) setWorkPhotos(null); });
+    return () => { live = false; };
+  }, [bookingId, showCompleted, updatedAt]);
+  const finishedPhotos = bookingId && workPhotos?.booking === bookingId ? workPhotos.photos : [];
 
   // ── Times the studio offered, while the client chooses ─────────────────────
   useEffect(() => {
@@ -1157,6 +1169,19 @@ export default function BookingDetailPanel({
           )}
           {painTolerance && <Fact label={t('clients_pain')}>{cap(painTolerance)}</Fact>}
         </Section>
+        )}
+
+        {/* ── Finished work ── */}
+        {finishedPhotos.length > 0 && (
+          <Section title="Finished work">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {finishedPhotos.map((photo, i) => (
+                <a key={photo.id} href={photo.url} target="_blank" rel="noopener noreferrer" style={p.thumb} aria-label={`Finished work photo ${i + 1}`}>
+                  <img src={photo.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                </a>
+              ))}
+            </div>
+          </Section>
         )}
 
         {/* ── Tattoo ── */}
