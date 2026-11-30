@@ -38,6 +38,7 @@ import { showError } from '@/lib/feedback';
 import { bookingActions } from '@/lib/bookingActions';
 import { canCollectDeposits } from '@/lib/deposits';
 import { statusColors } from '@/lib/status';
+import { useLiveRefresh } from '@/lib/useLiveRefresh';
 import { dayHourRange } from '@/lib/off-hours.mjs';
 import { TAIL_MINS, walkInLength, withWalkInLength } from '@/lib/walkin-length.mjs';
 
@@ -663,6 +664,12 @@ function DayView({ date, showAll, setShowAll }) {
     load();
     return () => { cancelled = true; };
   }, [date, refreshKey]);
+  useLiveRefresh(async isCurrent => {
+    const data = await getStudioSchedule(toISO(date));
+    if (!isCurrent()) return;
+    setCached(`schedule:${toISO(date)}`, data.entries ?? []);
+    setEntries(data.entries ?? []);
+  }, `${toISO(date)}|${refreshKey}`, !loading && !error);
 
   // 8 am to 8 pm, stretched when a booking is earlier or later so none is ever hidden.
   const { start: dayStart, end: dayEnd } = dayHourRange(entries);
@@ -1237,6 +1244,12 @@ function useWeekEntries(date, refreshKey, enabled = true) {
     }).catch(err => { if (!cancelled) setError(err.message); });
     return () => { cancelled = true; };
   }, [weekKey, refreshKey, enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLiveRefresh(async isCurrent => {
+    const data = await getStudioScheduleRange(localDateKey(calendarDayAfter(start, -1)), localDateKey(calendarDayAfter(start, 7)));
+    if (!isCurrent()) return;
+    setCached(weekKey, data.entries ?? []);
+    setEntries(data.entries ?? []);
+  }, `${weekKey}|${refreshKey}`, enabled && entries !== null);
   return { entries, artists, error };
 }
 

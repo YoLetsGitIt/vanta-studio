@@ -14,6 +14,7 @@ import { usePhoneLayout } from '@/lib/usePhoneLayout';
 import { useCalendarHead } from './ScheduleScrollFrame';
 import { TAIL_MINS, withWalkInLength } from '@/lib/walkin-length.mjs';
 import { useNow } from '@/lib/useNow';
+import { useLiveRefresh } from '@/lib/useLiveRefresh';
 
 // Where the schedule's filter goes: the header next to "Today", or on a rotated phone the
 // one-row toolbar.
@@ -76,6 +77,12 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
     return () => { cancelled = true; };
   }, [startKey, lens, refreshKey, retry]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useLiveRefresh(async isCurrent => {
+    const data = await getStudioScheduleRange(localDateKey(calendarDayAfter(start, -1)), localDateKey(calendarDayAfter(start, 7)));
+    if (!isCurrent()) return;
+    setCached(`schedule:week:${startKey}`, data.entries ?? []);
+    setEntries(data.entries ?? []);
+  }, `${startKey}|${lens}|${refreshKey}`, !loading && !error);
   const nowTick = useNow(); // walk-ins grow with the clock until their length is recorded
   const allDays = useMemo(() => weekSchedule(entries.map(e => withWalkInLength(e, nowTick)), date), [entries, startKey, nowTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const artistById = new Map(artists.map(artist => [String(artist.artistId ?? artist.artist_id ?? artist.id), artist]));
