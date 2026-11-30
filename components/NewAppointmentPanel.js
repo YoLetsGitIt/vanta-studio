@@ -216,15 +216,16 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
   // One of the studio's own appointment types (Settings): fills in length, price and deposit.
   const { active: allPresets } = useAppointmentTypes();
   // The chosen artist's types (their own and the shared ones they do).
-  const presets = offeredBy(allPresets, artistId);
+  const presetKind = appointmentType === 'piercing' || appointmentType === 'tattoo' ? appointmentType : null;
+  const presets = offeredBy(allPresets, artistId, presetKind);
   const { byArtist: artistRates } = useArtistRates();
   // While true, the price follows the type and the artist's rate; typing a price stops it.
   const [priceFromRate, setPriceFromRate] = useState(false);
   const [presetId, setPresetId] = useState(null);
-  // Another artist who doesn't offer the picked type: unpick it (what it filled in stays).
+  // Another artist (or a piercing instead of a tattoo) the picked type isn't for: unpick it (what it filled in stays).
   useEffect(() => {
-    if (presetId && !offeredBy(allPresets, artistId).some(type => type.id === presetId)) setPresetId(null);
-  }, [artistId]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (presetId && !offeredBy(allPresets, artistId, presetKind).some(type => type.id === presetId)) setPresetId(null);
+  }, [artistId, presetKind]); // eslint-disable-line react-hooks/exhaustive-deps
   const isPiercing = appointmentType === 'piercing';
   const [retouch, setRetouch] = useState(false);
 
