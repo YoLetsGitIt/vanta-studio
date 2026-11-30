@@ -23,6 +23,17 @@ test('forgotten and unrecorded ones', () => {
   }
   assert.equal(walkInLength(walkin({ status: 'completed' }), at(18)).kind, 'unrecorded');
 });
+test('one nobody finished stops at openUntil and keeps that length', () => {
+  const w = walkin({ openUntil: new Date(at(19)).toISOString() });
+  assert.deepEqual([withWalkInLength(w, at(18)).durationMins, withWalkInLength(w, at(18)).walkIn.tail], [63 + 45, 45]);
+  // Close to it, the fade shrinks rather than running past it.
+  assert.deepEqual([withWalkInLength(w, at(18, 45)).durationMins, withWalkInLength(w, at(18, 45)).walkIn.tail], [123, 15]);
+  for (const now of [at(19), at(23), at(9, 0, 5)]) {
+    assert.deepEqual([walkInLength(w, now).kind, walkInLength(w, now).label, withWalkInLength(w, now).durationMins], ['finalise', 'Finished? Add the time', 123]);
+  }
+  assert.equal(withWalkInLength(walkin({ openUntil: new Date(at(17)).toISOString() }), at(18)).durationMins, 15);
+  assert.equal(suggestedMinutes(w.chosenTime, at(22), w.openUntil), 120);
+});
 test('waiting for the artist', () => {
   const w = walkin({ waiting: true });
   assert.deepEqual([walkInLength(w, at(17, 9)).kind, walkInLength(w, at(17, 9)).label], ['waiting', 'Waiting 12 min']);

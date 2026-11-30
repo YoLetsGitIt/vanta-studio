@@ -253,14 +253,14 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                       key={entry.bookingId} type="button" data-booking-id={entry.bookingId} aria-label={label} title={label}
                       className={`${styles.booking} ${pending ? styles.pending : ''} ${selectedBookingId === entry.bookingId ? styles.selected : ''} ${minutes < 45 ? styles.short : minutes < 75 ? styles.compact : ''} ${booking.lanes >= 3 ? styles.narrow : ''} ${dense ? styles.dense : ''}`}
                       data-open-ended={walkIn?.kind}
-                      style={{ '--tail': `${TAIL_MINS / minutes * 100}%`, '--booking-color': source.border, top: `${top}%`, height: `${height}%`, left: `calc((100% - var(--add-strip)) * ${booking.lane / booking.lanes} + 2px)`, width: `calc((100% - var(--add-strip)) / ${booking.lanes} - 4px)` }}
+                      style={{ '--tail': `${(walkIn?.tail ?? TAIL_MINS) / minutes * 100}%`, '--booking-color': source.border, top: `${top}%`, height: `${height}%`, left: `calc((100% - var(--add-strip)) * ${booking.lane / booking.lanes} + 2px)`, width: `calc((100% - var(--add-strip)) / ${booking.lanes} - 4px)` }}
                       onClick={() => onOpenDetail(entry)}
                     >
                       <span className={styles.head}>
                         <ArtistAvatar artist={artistById.get(String(entry.artistId))} name={entry.artistName} />
                         <span className={styles.client}>{entry.clientName}</span>
                       </span>
-                      <span className={styles.time}>{walkIn ? `${time(booking.displayStart)} · ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`}</span>
+                      <span className={`${styles.time} ${walkIn?.kind === 'finalise' ? styles.ask : ''}`}>{walkIn?.kind === 'finalise' ? 'Add the time' : walkIn ? `${time(booking.displayStart)} · ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`}</span>
                       {source.typed && <span className={styles.typeName}>{source.tag}</span>}
                       <span className={styles.resource}>{lens === 'artist' ? artist : station}</span>
                       {statusKey && <span className={pending ? styles.pendingTag : styles.status}>{t(statusKey)}</span>}

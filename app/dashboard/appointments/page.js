@@ -208,7 +208,7 @@ function AppointmentsInner() {
     finally { setActionLoading(false); }
   }
 
-  function handleComplete(id, price, depositAmount, openSince = null) { setCompleteTarget({ id, price, depositAmount, openSince }); }
+  function handleComplete(id, price, depositAmount, openSince = null, openUntil = null) { setCompleteTarget({ id, price, depositAmount, openSince, openUntil }); }
   function handleNoShow(id) { setNoShowTarget(id); }
   function handleCancel(id) { setCancelTarget(id); }
 
@@ -319,6 +319,7 @@ function AppointmentsInner() {
           depositAmount={completeTarget.depositAmount}
           saving={actionLoading}
           openSince={completeTarget.openSince}
+          openUntil={completeTarget.openUntil}
           onConfirm={confirmComplete}
           onCancel={() => setCompleteTarget(null)}
         />
@@ -508,7 +509,7 @@ function AppointmentsInner() {
           onAccept={selectedBooking ? (stationId) => handleAccept(selectedBooking.id, stationId) : undefined}
           onReject={selectedBooking ? () => handleReject(selectedBooking.id) : undefined}
           onCancel={selectedBooking ? () => handleCancel(selectedBooking.id) : undefined}
-          onComplete={selectedBooking ? () => handleComplete(selectedBooking.id, selectedBooking.estimated_quote ?? selectedBooking.final_price, selectedBooking.deposit_amount ?? null, selectedBooking.length_open ? selectedBooking.chosen_time : null) : undefined}
+          onComplete={selectedBooking ? () => handleComplete(selectedBooking.id, selectedBooking.estimated_quote ?? selectedBooking.final_price, selectedBooking.deposit_amount ?? null, selectedBooking.length_open ? selectedBooking.chosen_time : null, selectedBooking.open_until) : undefined}
           onNoShow={selectedBooking ? () => handleNoShow(selectedBooking.id) : undefined}
           onSendLink={selectedBooking ? () => handleSendLink(selectedBooking.id) : undefined}
           onConfirm={selectedBooking ? () => handleConfirm(selectedBooking.id) : undefined}

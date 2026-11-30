@@ -15,13 +15,13 @@ const PAYMENT_METHODS = [
 // mode="record": record what was paid for a booking that's already completed (no
 // follow-up option); initialSplits prefill a correction. openSince: when a walk-in whose
 // length isn't known yet started; asks how long it took (onConfirm's fourth argument).
-export default function CompleteBookingModal({ outcome = 'completed', mode = 'complete', initialPrice, initialSplits, depositAmount, openSince = null, onConfirm, onCancel, saving }) {
+export default function CompleteBookingModal({ outcome = 'completed', mode = 'complete', initialPrice, initialSplits, depositAmount, openSince = null, openUntil = null, onConfirm, onCancel, saving }) {
   const { t } = useLanguage();
   const id = useId();
   const [finalPrice, setFinalPrice] = useState(initialPrice != null ? String(initialPrice) : '');
   const [splits, setSplits] = useState(() => initialSplits?.length ? initialSplits.map(s => ({ method: s.method, amount: String(s.amount) })) : [{ method: '', amount: '' }]);
   const [followUp, setFollowUp] = useState(false);
-  const [minutes, setMinutes] = useState(() => (openSince ? suggestedMinutes(openSince) : 0));
+  const [minutes, setMinutes] = useState(() => (openSince ? suggestedMinutes(openSince, Date.now(), openUntil) : 0));
   const [error, setError] = useState('');
   // While there's a single payment method and its amount hasn't been hand-edited,
   // keep it mirroring Final Price so the user never has to type the number twice.

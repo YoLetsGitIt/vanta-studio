@@ -1,5 +1,5 @@
 // Walk-ins whose length isn't known yet are drawn open-ended (to now, then fading) and say
-// so, in Day, Week and List; one left unfinished says "Needs finalising"; a known length is
+// so, in Day, Week and List; one left unfinished says "Finished? Add the time"; a known length is
 // drawn as usual. Marking one complete in Studio asks how long it took. Nothing real is called.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
@@ -12,8 +12,8 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       const context = await browser.newContext({ viewport: { width, height }, timezoneId: 'Australia/Melbourne' });
       await setup(context);
       const e = (id, artist, clientName, day, hm, extra = {}) => ({ bookingId: id, artistId: `artist-${artist}`, artistName: ['Sam Anderson', 'Jamie Lee'][artist], clientName, source: 'walkin', status: 'confirmed', chosenTime: new Date(`2026-12-0${day}T${hm}:00+11:00`).toISOString(), durationMins: 60, lengthOpen: true, ...extra });
-      const entries = [e('run', 0, 'Marieke Tuakore', 2, '16:57'), e('late', 1, 'Dani Shaaked', 2, '14:30'), e('known', 1, 'Eda Ceyhan', 2, '11:00', { lengthOpen: false, durationMins: 90, status: 'completed' }), e('done', 0, 'Soni Barnes', 2, '13:00', { status: 'completed' }), e('old', 0, 'Sarah Abernethy', 1, '15:00'), e('wait', 0, 'Kai Waiter', 2, '17:23', { waiting: true })];
-      await context.route(/\/studio\/me\/schedule/, r => r.fulfill({ json: { entries: /start=/.test(r.request().url()) ? entries : entries.filter(x => x.bookingId !== 'old') } }));
+      const entries = [e('run', 0, 'Marieke Tuakore', 2, '16:57'), e('late', 1, 'Dani Shaaked', 2, '14:30'), e('known', 1, 'Eda Ceyhan', 2, '11:00', { lengthOpen: false, durationMins: 90, status: 'completed' }), e('done', 0, 'Soni Barnes', 2, '13:00', { status: 'completed' }), e('old', 0, 'Sarah Abernethy', 1, '15:00'), e('stop', 1, 'Robin Stopped', 1, '10:00', { openUntil: new Date('2026-12-01T12:30:00+11:00').toISOString() }), e('wait', 0, 'Kai Waiter', 2, '17:23', { waiting: true })];
+      await context.route(/\/studio\/me\/schedule/, r => r.fulfill({ json: { entries: /start=/.test(r.request().url()) ? entries : entries.filter(x => !['old', 'stop'].includes(x.bookingId)) } }));
       const writes = [];
       await context.route(/\/studio\/me\/bookings\/run/, r => {
         if (r.request().method() === 'POST') { writes.push(r.request().postDataJSON()); return r.fulfill({ json: { outcome: 'completed' } }); }
@@ -64,7 +64,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       Object.assign(waiting, before[1]);
       await block('run').waitFor();
       assert.match(await block('run').getAttribute('aria-label'), /Since .*so far/);
-      assert.match(await block('old').getAttribute('aria-label'), /Needs finalising/);
+      assert.match(await block('old').getAttribute('aria-label'), /Finished\? Add the time/);
+      assert.match(await block('stop').getAttribute('aria-label'), /Finished\? Add the time/);
+      near((await size('stop')) / (await size('old')), 2.5, 'keeps the 2½ h it had when it stopped');
       await shot('week');
       await block('run').click(); await page.clock.runFor(800);
       const panel = page.locator('.studio-bdp-hero').first();

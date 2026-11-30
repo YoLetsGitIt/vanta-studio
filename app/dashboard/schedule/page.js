@@ -172,6 +172,7 @@ function useBookingActions(afterChange) {
       const price = detailBooking?.final_price ?? detailBooking?.estimated_quote ?? selectedEntry?.estimatedQuote;
       setCompleteTarget({
         openSince: selectedEntry.lengthOpen ? selectedEntry.chosenTime : null,
+        openUntil: selectedEntry.openUntil ?? null,
         id: selectedEntry.bookingId,
         price,
         depositAmount: detailBooking?.deposit_amount ?? null,
@@ -284,6 +285,7 @@ function BookingOverlays({ actions: a }) {
           depositAmount={a.completeTarget.depositAmount}
           saving={a.actionLoading}
           openSince={a.completeTarget.openSince}
+          openUntil={a.completeTarget.openUntil}
           onConfirm={a.confirmComplete}
           onCancel={() => a.setCompleteTarget(null)}
         />
@@ -803,7 +805,7 @@ function DayView({ date, showAll, setShowAll }) {
                       borderLeft: `3px ${unconfirmed ? 'dashed' : 'solid'} ${blockBorder}`,
                       cursor: 'pointer',
                       ...(isSelected ? s.blockSelected : {}),
-                      ...(b.walkIn?.kind === 'running' ? { '--tail': `${TAIL_MINS * (hourPx / 60)}px` } : {}),
+                      ...(b.walkIn?.kind === 'running' ? { '--tail': `${(b.walkIn.tail ?? TAIL_MINS) * (hourPx / 60)}px` } : {}),
                     }}
                     data-open-ended={b.walkIn?.kind}
                   >
@@ -812,7 +814,7 @@ function DayView({ date, showAll, setShowAll }) {
                     {height >= 28 && ss.tag && !unconfirmed && b.walkIn?.kind !== 'waiting' && (
                       <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: ss.tagColor, lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ss.tag}</span>
                     )}
-                    {height >= 44 && <span className="studio-day-block-time" style={s.blockMeta}>{b.walkIn ? `${b.walkIn.since ?? 'Since'} ${slotTime(startMin)} · ${b.walkIn.label}` : `${timeRange} · ${fmtDuration(durMin)}`}</span>}
+                    {height >= 44 && <span className="studio-day-block-time" style={s.blockMeta}>{b.walkIn ? b.walkIn.kind === 'finalise' ? `${slotTime(startMin)} · ${b.walkIn.label}` : `${b.walkIn.since ?? 'Since'} ${slotTime(startMin)} · ${b.walkIn.label}` : `${timeRange} · ${fmtDuration(durMin)}`}</span>}
                     {/* A narrow lane (overlapping bookings on a phone) shows just the start. */}
                     <span className="studio-day-block-start" style={s.blockMeta}>{slotTime(startMin)}</span>
                     {/* Narrower still (three side by side): the first name and the bare time. */}
