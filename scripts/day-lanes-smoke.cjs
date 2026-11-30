@@ -35,6 +35,12 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
         assert.match(text, /\d:\d\d/, `${width}: booking ${id} shows its time`);
         assert.ok(text.split('\n')[0].length >= 2, `${width}: booking ${id} shows a name`);
       }
+      // Early and late bookings stretch the day instead of disappearing.
+      entries.push(e('early', 0, 'Early Bird', '05:30'), e('late', 1, 'Night Owl', '21:15'));
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: 'Day', exact: true }).first().click();
+      for (const id of ['early', 'late', 'a']) await page.locator(`.studio-day-block[data-booking-id="${id}"]`).waitFor({ state: 'visible' });
+      entries.length -= 2;
       assert.deepEqual(errors, []);
       console.log(`PASS day lanes ${width}px`);
       await context.close();

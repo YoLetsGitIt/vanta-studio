@@ -118,22 +118,36 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
       await context.close();
     }
     {
-      // A closed day is caught before anything is sent.
+      // A closed day, and an artist who isn't working, only warn: it can still be created.
       const {context,writes}=await mockContext(browser,390,{studioClosed:true});
+      await context.route('**/work-schedule*',r=>r.fulfill({json:{schedule:[{day_of_week:0,start_time:'10:00',end_time:'11:00'}],overrides:Array.from({length:4},(_,i)=>({date:new Date(Date.now()+i*86400000).toISOString().slice(0,10),is_blocked:true}))}}));
       const page=await context.newPage();
       await page.goto(`${studioBase}/dashboard/appointments.html`,{waitUntil:'networkidle'});
       await page.locator('main').first().waitFor();
       await page.evaluate(()=>window.dispatchEvent(new CustomEvent('vanta:open-new-appointment',{detail:{}})));
       await page.locator('#new-appointment-title').waitFor();
+      await page.getByRole('button',{name:/New client/i}).first().click();
+      for(const [id,v] of [['first-name','Local'],['last-name','Client'],['email','local.client@example.test'],['phone','0400123456']])await page.locator(`#new-appointment-${id}`).fill(v);
       const openStep=async name=>{const b=page.getByRole('button',{name:`Open ${name}`});if(await b.count()&&await b.getAttribute('aria-expanded')==='false')await b.click();};
       await openStep('Appointment');
       await page.getByRole('radio',{name:'Piercing',exact:true}).click();
+      await page.locator('#new-appointment-artist').selectOption(artistId);
       await openStep('Schedule');
       await page.locator('#new-appointment-date').fill(new Date(Date.now()+2*86400000).toISOString().slice(0,10));
-      await page.getByText('Studio is closed on this day.',{exact:true}).first().waitFor();
-      assert.equal(await page.getByRole('button',{name:'Create Appointment',exact:true}).isDisabled(),true);
-      assert.equal(writes.length,0);
-      console.log('PASS closed day blocks a piercing walk-in before sending');
+      await page.getByLabel('Start time hour').selectOption('3');
+      await page.getByLabel('Start time AM or PM').selectOption('AM');
+      await page.getByText('The studio is closed on this day.').first().waitFor();
+      await page.getByText('Local has this day off.').first().waitFor();
+      if(process.env.STUDIO_QA_OUTPUT){await page.waitForTimeout(900);await page.screenshot({path:`${process.env.STUDIO_QA_OUTPUT}/off-hours.png`});}
+      await page.locator('#new-appointment-duration').selectOption({index:2});
+      await openStep('Payment');
+      await page.locator('#new-appointment-estimate').fill('120');
+      if(process.env.STUDIO_QA_OUTPUT)await page.screenshot({path:`${process.env.STUDIO_QA_OUTPUT}/off-hours-2.png`});
+      await page.getByRole('button',{name:'Create Appointment',exact:true}).click();
+      await page.locator('#new-appointment-first-name').waitFor({state:'detached'});
+      const made=writes.find(w=>w.path==='/studio/me/bookings').body;
+      assert.equal(made.allow_off_schedule,true);assert.equal(new Date(made.chosen_time).getHours(),3);
+      console.log('PASS outside hours warns and still creates');
       await context.close();
     }
     // (Piercing aftercare is hidden in Settings for now, so it isn't checked here.)

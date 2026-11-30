@@ -3,7 +3,8 @@
 import DateOfBirthInput from '@/components/ui/DateOfBirthInput';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { createManualBooking, generateConsentLink, getStudioSchedule } from '@/lib/api';
+import { createManualBooking, generateConsentLink, getStudioSchedule, getArtistWorkSchedule } from '@/lib/api';
+import { artistHoursWarning, studioHoursWarning } from '@/lib/off-hours.mjs';
 import { useStationAvailability } from '@/lib/useStationAvailability';
 import { useNewAppointmentData } from '@/lib/useNewAppointmentData';
 import { DEPOSIT_METHODS } from '@/components/MarkDepositReceivedButton';
@@ -48,7 +49,7 @@ function getDefaultSizeUnit() {
 const selectStyle = {
   background: 'var(--appointment-input, var(--bg-input))',
   border: '1px solid var(--border-strong)',
-  borderRadius: 9, padding: '0.65rem 0.75rem', minHeight: 44,
+  borderRadius: 9, padding: '0.65rem 0.75rem', minHeight: 44, flexShrink: 0,
   fontSize: '0.875rem', color: 'var(--text)',
   width: '100%', boxSizing: 'border-box', colorScheme: 'inherit', cursor: 'pointer',
 };
@@ -178,7 +179,7 @@ function clockLabel(value) {
 const PANEL_SLIDE_MS = 250;
 const PANEL_SLIDE = `transform ${PANEL_SLIDE_MS}ms cubic-bezier(0.4,0,0.2,1)`;
 
-export default function NewAppointmentPanel({ open, onClose, onCreated, initialSlot = null }) {
+export default function NewAppointmentPanel({ open, onClose, onCreated, initialSlot = null, studioId = '' }) {
   const { t } = useLanguage();
   const router = useRouter();
   const panelRef = useRef(null);
@@ -339,19 +340,27 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
       ?? null;
   }, [bookingDate, studioHours]);
 
-  const timeError = (() => {
-    if (!studioHours.length || !dayHours) return null;
-    if (dayHours.is_closed) return t('nap_err_closed');
-    if (!startTime) return null;
-    const [sh, sm] = startTime.split(':').map(Number);
-    const startMins = sh * 60 + sm;
-    const endMins = startMins + (durationMins || 0);
-    const [oh, om] = dayHours.open_time.split(':').map(Number);
-    const [ch, cm] = dayHours.close_time.split(':').map(Number);
-    if (startMins < oh * 60 + om) return `${t('nap_err_opens_at')} ${clockLabel(dayHours.open_time)} ${t('nap_err_too_early')}`;
-    if (durationMins && endMins > ch * 60 + cm) return `${t('nap_err_ends_after')} (${clockLabel(dayHours.close_time)}).`;
-    return null;
-  })();
+  // The artist's hours and days off that date. Keyed, so one artist's or day's hours never
+  // show for another while the next ones load.
+  const [artistDay, setArtistDay] = useState(null); // { key, schedule, overrides }
+  const artistDayKey = open && artistId && bookingDate ? `${artistId}|${bookingDate}` : '';
+  useEffect(() => {
+    if (!artistDayKey) return undefined;
+    let live = true;
+    getArtistWorkSchedule(artistId, bookingDate, bookingDate)
+      .then(d => { if (live) setArtistDay({ key: artistDayKey, schedule: d.schedule ?? [], overrides: d.overrides ?? [] }); })
+      .catch(() => {}); // no warning rather than a wrong one
+    return () => { live = false; };
+  }, [artistDayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Outside the studio's or the artist's hours: warned about, never blocked.
+  const hoursWarnings = [
+    studioHoursWarning({ hours: dayHours, start: startTime, duration: durationMins || 0, clock: clockLabel }),
+    artistDay && artistDay.key === artistDayKey ? artistHoursWarning({
+      name: artists.find(a => (a.artistId ?? a.artist_id ?? a.id) === artistId)?.name?.split(' ')[0],
+      schedule: artistDay.schedule, overrides: artistDay.overrides, studioId, date: bookingDate, start: startTime, duration: durationMins || 0, clock: clockLabel,
+    }) : null,
+  ].filter(Boolean);
 
   const clientName = clientMode === 'search'
     ? (selectedClient?.name || '')
@@ -375,8 +384,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
       return otherStart < end && otherEnd > start;
     }) ?? null;
   }, [artistId, chosenDateTime?.getTime(), durationMins, daySchedule]); // eslint-disable-line react-hooks/exhaustive-deps
-  const validationError = timeError
-    || (emailInvalid ? 'Enter a valid client email address.' : '')
+  const validationError = (emailInvalid ? 'Enter a valid client email address.' : '')
     || (phoneInvalid ? 'Enter a valid client phone number.' : '')
     || (artistConflict ? 'This artist already has an appointment at that time.' : '')
     || (depositInvalid ? (deposit <= 0 ? 'Enter a deposit amount.' : 'The deposit cannot be greater than the quoted price.') : '');
@@ -395,7 +403,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
       ? Boolean(selectedClient)
       : Boolean(firstName.trim() && lastName.trim() && (clientEmail.trim() || clientPhone.trim())) && !emailInvalid && !phoneInvalid,
     appointment: Boolean(appointmentType && artistId) && !artistConflict,
-    schedule: scheduleTouched && Boolean(bookingDate && startTime && durationMins && stationId) && !timeError && !artistConflict,
+    schedule: scheduleTouched && Boolean(bookingDate && startTime && durationMins && stationId) && !artistConflict,
     // Ticked once there's a price; the deposit choice is optional.
     payment: quote > 0 && !depositInvalid && (depositMode !== 'paid' || Boolean(depositMethod)),
   };
@@ -410,7 +418,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
           emailInvalid && 'a valid email', phoneInvalid && 'a valid phone',
         ].filter(Boolean),
     appointment: [!appointmentType && 'tattoo or piercing', !artistId && 'artist', artistConflict && 'a free artist'].filter(Boolean),
-    schedule: [!bookingDate && 'date', !startTime && 'time', !durationMins && 'duration', !stationId && 'station', timeError && 'a valid time'].filter(Boolean),
+    schedule: [!bookingDate && 'date', !startTime && 'time', !durationMins && 'duration', !stationId && 'station'].filter(Boolean),
     payment: [!(quote > 0) && 'estimated price', depositInvalid && 'deposit amount', depositMode === 'paid' && !depositMethod && 'how the deposit was paid'].filter(Boolean),
   };
   for (const key of Object.keys(stepMissing)) stepMissing[key] = stepMissing[key].filter(Boolean);
@@ -482,7 +490,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
     schedule: sectionDone.schedule ? [preset?.name, chosenDateTime?.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), durationName, stationName].filter(Boolean).join(' · ') : null,
     payment: depositMode ? [{ none: 'No deposit', later: stripeConnected ? 'Deposit to collect' : 'Deposit due later', paid: `Deposit paid${depositMethod ? ` by ${DEPOSIT_METHODS.find(m => m.value === depositMethod)?.phrase}` : ''}` }[depositMode] + (depositEnabled && deposit > 0 ? ` $${deposit.toFixed(2)}` : ''), quote > 0 ? `$${quote.toFixed(2)} quoted` : null].filter(Boolean).join(' · ') : null,
   };
-  const essentialsComplete = Boolean(clientName && artistId && bookingDate && startTime && durationMins && stationId && !timeError && !artistConflict);
+  const essentialsComplete = Boolean(clientName && artistId && bookingDate && startTime && durationMins && stationId && !artistConflict);
   // The station is picked automatically and the artist can come from the clicked slot, so
   // neither counts as an edit on its own.
   const dirty = Boolean(selectedClient || firstName || lastName || clientEmail || clientPhone || clientDob || (artistId && artistId !== (initialSlot?.artistId || '')) || appointmentType || size || retouch || finalPrice || depositAmount || depositMode || notes || presetId);
@@ -607,6 +615,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
       if (depositMode === 'paid') { body.deposit_paid = true; body.deposit_method = depositMethod; }
       if (notes.trim()) body.notes = notes.trim();
       if (presetId) body.appointment_type_id = presetId;
+      body.allow_off_schedule = true; // outside hours is only a warning here
       body.source = 'studio'; // made in Studio: always the studio's own booking
       const createdBooking = await createManualBooking(body);
       const bookingId = createdBooking?.id;
@@ -901,7 +910,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                   {bookingDate && startTime && allStations.length > 0 && (
                     <div style={bd.field}>
                       <label htmlFor="new-appointment-station" style={bd.label}>{t('bdp_station')}</label>
-                      <select id="new-appointment-station" disabled={!!timeError || stationsLoading} style={bd.select} value={stationId} onChange={e => { setStationId(e.target.value); setScheduleTouched(true); }}>
+                      <select id="new-appointment-station" disabled={stationsLoading} style={bd.select} value={stationId} onChange={e => { setStationId(e.target.value); setScheduleTouched(true); }}>
                         <option value="">{stationsLoading ? t('nap_checking') : t('nap_no_station')}</option>
                         {(availableStations ?? allStations).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                       </select>
@@ -910,10 +919,10 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                 </div>
                 {availableStations !== null && availableStations.length === 0 && <p style={bd.inlineError}>{t('nap_no_stations_date')}</p>}
                 {stationAvailabilityError && <p role="alert" style={bd.inlineError}>Live station availability could not be checked. The booking will be verified when you create it.</p>}
-                {timeError ? (
-                  <div style={bd.timeWarning}>
-                    <span style={bd.timeWarningIcon}>⚠</span>
-                    {timeError}
+                {hoursWarnings.length > 0 ? (
+                  <div role="status" style={bd.timeWarning}>
+                    <span style={bd.timeWarningIcon} aria-hidden="true">⚠</span>
+                    <span>{hoursWarnings.map(text => <span key={text} style={{ display: 'block' }}>{text}</span>)}<span style={{ display: 'block', fontWeight: 400 }}>You can still create this appointment.</span></span>
                   </div>
                 ) : dayHours && !dayHours.is_closed ? (
                   <p style={bd.hint}>{t('nap_studio_open')} {clockLabel(dayHours.open_time)} – {clockLabel(dayHours.close_time)}</p>
@@ -1040,6 +1049,11 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                 </div>
               )}
 
+              {/* The schedule step folds once it's done, so the warning is here too. */}
+              {essentialsComplete && hoursWarnings.length > 0 && !isOpen('schedule') && (
+                <div role="status" style={bd.timeWarning}><span style={bd.timeWarningIcon} aria-hidden="true">⚠</span><span>{hoursWarnings.join(' ')}</span></div>
+              )}
+
               {error && error !== disabledReason && <p role="alert" style={bd.errorText}>{error}</p>}
 
               <Button
@@ -1153,9 +1167,9 @@ const bd = {
     display: 'flex', alignItems: 'center', gap: '0.5rem',
     background: 'rgba(255,140,90,0.1)', border: '1px solid rgba(255,140,90,0.25)',
     borderRadius: 9, padding: '0.65rem 0.75rem', minHeight: 44,
-    fontSize: '0.82rem', color: '#ff8c5a', fontWeight: 500,
+    fontSize: '0.82rem', lineHeight: 1.45, color: 'var(--text)', fontWeight: 500,
   },
-  timeWarningIcon: { fontSize: '0.85rem', flexShrink: 0 },
+  timeWarningIcon: { fontSize: '0.95rem', color: '#e8772e', flexShrink: 0 },
   prefixWrap: { position: 'relative' },
   prefix: {
     position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)',

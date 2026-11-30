@@ -136,6 +136,7 @@ function DashboardShell({ children }) {
   const { t } = useLanguage();
   const [user, setUser] = useState(null);
   const [studioName, setStudioName] = useState('');
+  const [studioId, setStudioId] = useState('');
   const [paymentRecording, setPaymentRecording] = useState(null);
   const [studioLogo, setStudioLogo] = useState('');
   const [billingBlocked, setBillingBlocked] = useState(false);
@@ -233,6 +234,7 @@ function DashboardShell({ children }) {
       }
 
       setStudioName(studioAccount.studio?.name ?? '');
+      setStudioId(studioAccount.studio_id ?? studioAccount.studio?.id ?? '');
       setPaymentRecording(studioAccount.studio?.payment_recording_requirement ?? null);
       setStudioLogo(studioAccount.studio?.logo_url ?? '');
       setSubscriptionStatus(studioAccount.studio?.subscription_status ?? '');
@@ -407,6 +409,7 @@ function DashboardShell({ children }) {
 
       <NewAppointmentPanel
         open={appointmentPanelOpen}
+        studioId={studioId}
         initialSlot={appointmentSlot}
         onClose={() => setAppointmentPanelOpen(false)}
         onCreated={() => {}}

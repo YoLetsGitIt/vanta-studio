@@ -38,6 +38,7 @@ import { showError } from '@/lib/feedback';
 import { bookingActions } from '@/lib/bookingActions';
 import { canCollectDeposits } from '@/lib/deposits';
 import { statusColors } from '@/lib/status';
+import { dayHourRange } from '@/lib/off-hours.mjs';
 
 const HOUR_PX   = 64;
 const DAY_START = 8;
@@ -607,13 +608,11 @@ function DayView({ date, showAll, setShowAll }) {
   const hourPx = useHourPx();
   const phone = usePhoneLayout();
   const head = useCalendarHead();
-  const gridH  = (DAY_END - DAY_START) * hourPx;
   // The current-time line on today's schedule, moved each minute.
   const [nowTick, setNowTick] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 60000); return () => clearInterval(id); }, []);
   const nowAt = new Date(nowTick);
   const nowMin = nowAt.getHours() * 60 + nowAt.getMinutes();
-  const nowTop = toISO(date) === toISO(nowAt) && nowMin >= DAY_START * 60 && nowMin <= DAY_END * 60 ? (nowMin - DAY_START * 60) * (hourPx / 60) : null;
   const filterSlot = useScheduleFilterSlot();
   const [artists,        setArtists]        = useState([]);
   const [entries,        setEntries]        = useState([]);
@@ -659,6 +658,12 @@ function DayView({ date, showAll, setShowAll }) {
     load();
     return () => { cancelled = true; };
   }, [date, refreshKey]);
+
+  // 8 am to 8 pm, stretched when a booking is earlier or later so none is ever hidden.
+  const { start: dayStart, end: dayEnd } = dayHourRange(entries);
+  const hours = Array.from({ length: dayEnd - dayStart }, (_, i) => dayStart + i);
+  const gridH  = (dayEnd - dayStart) * hourPx;
+  const nowTop = toISO(date) === toISO(nowAt) && nowMin >= dayStart * 60 && nowMin <= dayEnd * 60 ? (nowMin - dayStart * 60) * (hourPx / 60) : null;
 
   // Clear panel when date changes
   useEffect(() => { actions.closeDetail(); }, [date]); // eslint-disable-line
@@ -723,8 +728,8 @@ function DayView({ date, showAll, setShowAll }) {
 
         <div className="studio-day-gutter" style={{ ...s.gutterCol, height: gridH }}>
           {/* The first hour is the top edge: its label would sit half under the heading. */}
-          {HOURS.filter(h => h !== DAY_START).map(h => (
-            <div key={h} style={{ ...s.hourLabel, top: (h - DAY_START) * hourPx }}>
+          {hours.filter(h => h !== dayStart).map(h => (
+            <div key={h} style={{ ...s.hourLabel, top: (h - dayStart) * hourPx }}>
               {h === 12 ? '12pm' : h < 12 ? `${h}am` : `${h-12}pm`}
             </div>
           ))}
@@ -736,8 +741,8 @@ function DayView({ date, showAll, setShowAll }) {
             <div key={artist.id} style={{ ...s.dayCol, height: gridH }}>
               {/* Now, on today's schedule. */}
               {nowTop != null && <div className="studio-day-now" aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: nowTop, zIndex: 2, borderTop: '2px solid var(--color-danger, #e5484d)', pointerEvents: 'none' }} />}
-              {Array.from({ length: (DAY_END - DAY_START) * 2 }, (_, i) => {
-                const minutes = DAY_START * 60 + i * 30;
+              {Array.from({ length: (dayEnd - dayStart) * 2 }, (_, i) => {
+                const minutes = dayStart * 60 + i * 30;
                 const label = `${t('new_appointment')} · ${artist.name} · ${slotTime(minutes)}`;
                 // An artist can't be double-booked, so a booked half hour has nothing to add.
                 const covered = bookings.some(b => { const start = minutesFromMidnight(b.chosenTime); return start < minutes + 30 && start + (b.durationMins ?? 60) > minutes; });
@@ -750,7 +755,7 @@ function DayView({ date, showAll, setShowAll }) {
                   </button>
                 );
               })}
-              {HOURS.map(h => <div key={h} style={{ ...s.gridLine, top: (h - DAY_START) * hourPx, pointerEvents: 'none' }} />)}
+              {hours.map(h => <div key={h} style={{ ...s.gridLine, top: (h - dayStart) * hourPx, pointerEvents: 'none' }} />)}
               {/* Bookings that overlap (walk-ins can) sit side by side, like a calendar app,
                   instead of on top of each other; the rest keep the column's full width. */}
               {layoutDayLanes(bookings.filter(b => b.chosenTime).map(b => {
@@ -759,7 +764,7 @@ function DayView({ date, showAll, setShowAll }) {
               })).map(b => {
                 const startMin = minutesFromMidnight(b.chosenTime);
                 const durMin   = b.durationMins ?? 60;
-                const top      = (startMin - DAY_START * 60) * (hourPx / 60);
+                const top      = (startMin - dayStart * 60) * (hourPx / 60);
                 const height   = Math.max(durMin * (hourPx / 60), 24);
                 if (top < 0 || top > gridH) return null;
                 const isSelected = actions.selectedEntry?.bookingId === b.bookingId;
