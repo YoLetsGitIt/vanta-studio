@@ -9,7 +9,7 @@ self.addEventListener('push', event => {
   const title = data.title || 'Vanta Studio';
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || '',
-    icon: '/app/icon-192.png',
+    icon: '/app/icon-192.png?v=2',
     badge: '/app/badge-96.png',
     tag: data.tag || undefined,
     data: { url: data.url || '/dashboard/home' },
