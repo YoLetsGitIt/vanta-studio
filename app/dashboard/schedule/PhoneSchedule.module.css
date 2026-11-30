@@ -115,6 +115,7 @@
 .bar { border-radius: 4px; background: var(--bar, var(--text-ghost)); }
 .bar[data-dashed] { background: repeating-linear-gradient(to bottom, var(--bar, var(--text-ghost)) 0 6px, transparent 6px 10px); }
 
+.bar[data-open-ended="waiting"] { background: repeating-linear-gradient(to bottom, var(--bar, var(--text-ghost)) 0 6px, transparent 6px 10px); }
 .bar[data-open-ended="running"] { background: linear-gradient(to bottom, var(--bar, var(--text-ghost)) 45%, transparent); }
 
 .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }

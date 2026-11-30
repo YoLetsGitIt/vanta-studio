@@ -154,3 +154,5 @@
    One whose length was never recorded has a dashed end. */
 .booking[data-open-ended="running"] { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tail)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tail)), transparent); }
 .booking[data-open-ended="finalise"], .booking[data-open-ended="unrecorded"] { border-bottom: 2px dashed var(--border-strong); }
+/* A walk-in waiting for its artist: a short dashed chip at when it arrived. */
+.booking[data-open-ended="waiting"] { border-style: dashed !important; opacity: 0.85; }

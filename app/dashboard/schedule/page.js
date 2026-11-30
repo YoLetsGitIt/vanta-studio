@@ -801,10 +801,11 @@ function DayView({ date, showAll, setShowAll }) {
                     data-open-ended={b.walkIn?.kind}
                   >
                     <span className="studio-day-block-name" style={{ ...s.blockClient, color: nameColor }}>{b.clientName}</span>
-                    {height >= 28 && ss.tag && !unconfirmed && (
+                    {b.walkIn?.kind === 'waiting' && height >= 28 && <span className="studio-day-block-tag" style={s.blockMeta}>{b.walkIn.label}</span>}
+                    {height >= 28 && ss.tag && !unconfirmed && b.walkIn?.kind !== 'waiting' && (
                       <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: ss.tagColor, lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ss.tag}</span>
                     )}
-                    {height >= 44 && <span className="studio-day-block-time" style={s.blockMeta}>{b.walkIn ? `Since ${slotTime(startMin)} · ${b.walkIn.label}` : `${timeRange} · ${fmtDuration(durMin)}`}</span>}
+                    {height >= 44 && <span className="studio-day-block-time" style={s.blockMeta}>{b.walkIn ? `${b.walkIn.since ?? 'Since'} ${slotTime(startMin)} · ${b.walkIn.label}` : `${timeRange} · ${fmtDuration(durMin)}`}</span>}
                     {/* A narrow lane (overlapping bookings on a phone) shows just the start. */}
                     <span className="studio-day-block-start" style={s.blockMeta}>{slotTime(startMin)}</span>
                     {/* Narrower still (three side by side): the first name and the bare time. */}
@@ -1458,7 +1459,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
         {dayEntries.map(e => {
           const at = new Date(e.chosenTime);
           const open = walkInLength(e, nowTick); // a walk-in whose length isn't known yet
-          const end = open?.kind === 'running' ? new Date(nowTick + 60000) : new Date(at.getTime() + (e.durationMins ?? 60) * 60000);
+          const end = open?.kind === 'running' || open?.kind === 'waiting' ? new Date(nowTick + 60000) : new Date(at.getTime() + (e.durationMins ?? 60) * 60000);
           const ss = entryStyle(e, typesById);
           const unconfirmed = e.status === 'requires_confirmation' || e.status === 'awaiting_payment';
           const now = nowTick >= at.getTime() && nowTick < end.getTime() && e.status !== 'cancelled';
@@ -1472,7 +1473,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
               data-now={now || undefined} data-past={past || undefined} onClick={() => actions.openDetail(e)}>
               <span className={ps.times}>
                 <span className={ps.start}>{time(at)}</span>
-                <span className={ps.end}>{open?.kind === 'running' ? open.label : open ? '' : time(end)}</span>
+                <span className={ps.end}>{open?.kind === 'running' || open?.kind === 'waiting' ? open.label : open ? '' : time(end)}</span>
               </span>
               <span className={ps.bar} style={{ '--bar': ss.border }} data-dashed={unconfirmed || undefined} data-open-ended={open?.kind} aria-hidden="true" />
               <span className={ps.info}>
@@ -1489,7 +1490,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
                     </span>
                   )}
                   {now && <span className={`${ps.tag} ${ps.nowTag}`}>Now</span>}
-                  {open && open.kind !== 'running' && <span className={ps.tag} style={{ color: 'var(--text)', background: 'var(--bg-chip)' }}>{open.label}</span>}
+                  {open && open.kind !== 'running' && open.kind !== 'waiting' && <span className={ps.tag} style={{ color: 'var(--text)', background: 'var(--bg-chip)' }}>{open.label}</span>}
                   {statusKey && <span className={ps.tag} style={{ color: statusColors(e.status).text, background: statusColors(e.status).bg }}>{t(statusKey)}</span>}
                 </span>
               </span>

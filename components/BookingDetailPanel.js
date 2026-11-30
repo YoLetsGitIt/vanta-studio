@@ -739,7 +739,7 @@ export default function BookingDetailPanel({
             </ol>
           ) : heroTime ? (() => {
             const start = new Date(heroTime);
-            const open = walkInLength({ lengthOpen: booking?.length_open ?? entry?.lengthOpen, chosenTime: heroTime, status });
+            const open = walkInLength({ lengthOpen: booking?.length_open ?? entry?.lengthOpen, waiting: booking?.waiting ?? entry?.waiting, chosenTime: heroTime, status });
             const end = duration && !open ? new Date(start.getTime() + duration * 60000) : null;
             const clock = d => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
             return (
@@ -749,8 +749,8 @@ export default function BookingDetailPanel({
                     {start.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: start.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}
                     {!ended && <span style={p.heroRelative}>{relativeDay(start)}</span>}
                   </span>
-                  <span className="studio-bdp-hero-time" style={p.heroTime}>{open ? `Since ${clock(start)}` : clock(start)}{end ? ` – ${clock(end)}` : ''}</span>
-                  {open && <span style={p.hint}>{open.label}{open.kind === 'running' ? '. Its length is recorded when it’s finished.' : '.'}</span>}
+                  <span className="studio-bdp-hero-time" style={p.heroTime}>{open ? `${open.since ?? 'Since'} ${clock(start)}` : clock(start)}{end ? ` – ${clock(end)}` : ''}</span>
+                  {open && <span style={p.hint}>{open.label}{open.kind === 'waiting' ? '. It starts by itself when the artist is free.' : open.kind === 'running' ? '. Its length is recorded when it’s finished.' : '.'}</span>}
                 </div>
                 {/* Edits what this card shows: the time, length, artist and station. */}
                 {canEdit && (

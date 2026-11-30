@@ -240,7 +240,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                   const minutes = (booking.displayEnd - booking.displayStart) / 60000;
                   const top = offset(day, booking.displayStart), height = minutes / span * 100;
                   const walkIn = entry.walkIn; // its length isn't known yet
-                  const label = [walkIn ? `Since ${time(booking.displayStart)}, ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`, entry.clientName, source.typed && source.tag, lens === 'artist' ? artist : station, statusKey && t(statusKey), booking.continuesFrom && t('sched_continued'), booking.continuesInto && t('sched_continues_tomorrow')].filter(Boolean).join(', ');
+                  const label = [walkIn ? `${walkIn.since ?? 'Since'} ${time(booking.displayStart)}, ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`, entry.clientName, source.typed && source.tag, lens === 'artist' ? artist : station, statusKey && t(statusKey), booking.continuesFrom && t('sched_continued'), booking.continuesInto && t('sched_continues_tomorrow')].filter(Boolean).join(', ');
                   return (
                     <button
                       key={entry.bookingId} type="button" data-booking-id={entry.bookingId} aria-label={label} title={label}

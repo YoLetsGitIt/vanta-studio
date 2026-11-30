@@ -23,6 +23,11 @@ test('forgotten and unrecorded ones', () => {
   }
   assert.equal(walkInLength(walkin({ status: 'completed' }), at(18)).kind, 'unrecorded');
 });
+test('waiting for the artist', () => {
+  const w = walkin({ waiting: true });
+  assert.deepEqual([walkInLength(w, at(17, 9)).kind, walkInLength(w, at(17, 9)).label], ['waiting', 'Waiting 12 min']);
+  assert.equal(withWalkInLength(w, at(17, 9)).durationMins, 30);
+});
 test('suggested length', () => {
   assert.deepEqual([at(17, 45), at(17, 1), at(17, 0, 4)].map(n => suggestedMinutes(walkin().chosenTime, n)), [45, 15, 720]);
 });

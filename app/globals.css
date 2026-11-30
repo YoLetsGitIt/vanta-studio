@@ -815,3 +815,5 @@ textarea {
    ends. One whose length was never recorded has a dashed end. */
 .studio-day-block[data-open-ended="running"] { border-bottom: 0 !important; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tail)), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tail)), transparent); }
 .studio-day-block[data-open-ended="finalise"], .studio-day-block[data-open-ended="unrecorded"] { border-bottom: 2px dashed var(--border-strong) !important; }
+/* A walk-in waiting for its artist: a short dashed chip at when it arrived. */
+.studio-day-block[data-open-ended="waiting"] { border-style: dashed !important; opacity: 0.85; }
