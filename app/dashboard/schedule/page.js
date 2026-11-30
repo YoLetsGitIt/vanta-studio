@@ -677,7 +677,7 @@ function DayView({ date, showAll, setShowAll }) {
   const cols = showAll || !working.length ? sorted : working;
   function addBooking(artistId, minutes) {
     window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', {
-      detail: { bookingType: 'studio', slot: { date: toISO(date), time: `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`, artistId } },
+      detail: { slot: { date: toISO(date), time: `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`, artistId } },
     }));
   }
   const slotTime = minutes => { const at = new Date(date); at.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0); return at.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }); };
@@ -1415,7 +1415,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
   const bookedIds = new Set((entries ?? []).filter(e => e.chosenTime && dayKeyOf(e) === selectedKey).map(e => e.artistId));
   const artistChips = [...artists].sort((a, b) => (bookedIds.has(b.artistId) - bookedIds.has(a.artistId)) || a.name.localeCompare(b.name));
   const time = at => at.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
-  const addBooking = () => window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', { detail: { bookingType: 'studio', slot: { date: selectedKey, time: '10:00', artistId: artistFilter === 'all' ? undefined : artistFilter } } }));
+  const addBooking = () => window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', { detail: { slot: { date: selectedKey, time: '10:00', artistId: artistFilter === 'all' ? undefined : artistFilter } } }));
 
   return (
     <div className={ps.page}>
@@ -1597,7 +1597,7 @@ export default function SchedulePage() {
         <span className="studio-calendar-toolbar-date" aria-live="polite">{view === 'day' ? dayDate.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }) : periodLabel}</span>
         <button type="button" aria-label={`Next ${period}`} onClick={() => navigate(1)}>→</button>
         <button type="button" onClick={goToday}>{t('today')}</button>
-        <button type="button" className="studio-calendar-add" aria-label={t('new_appointment')} title={t('new_appointment')} onClick={() => window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', { detail: { bookingType: 'walkin' } }))}>＋</button>
+        <button type="button" className="studio-calendar-add" aria-label={t('new_appointment')} title={t('new_appointment')} onClick={() => window.dispatchEvent(new CustomEvent('vanta:open-new-appointment'))}>＋</button>
       </div>
       {phone ? null : (
       <div className="studio-feature-header" style={s.header}>

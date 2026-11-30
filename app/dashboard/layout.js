@@ -143,7 +143,6 @@ function DashboardShell({ children }) {
   const [ready, setReady] = useState(false);
   const [viewAs, setViewAs] = useState(null);
   const [appointmentPanelOpen, setAppointmentPanelOpen] = useState(false);
-  const [appointmentType, setAppointmentType] = useState('walkin');
   const [appointmentSlot, setAppointmentSlot] = useState(null);
   const [tourStep, setTourStep] = useState(null);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -190,7 +189,6 @@ function DashboardShell({ children }) {
 
   useEffect(() => {
     function openAppointment(event) {
-      setAppointmentType(event.detail?.bookingType ?? 'walkin');
       setAppointmentSlot(event.detail?.slot ?? null);
       setAppointmentPanelOpen(true);
     }
@@ -314,7 +312,7 @@ function DashboardShell({ children }) {
           <SpaceAccent />
           <span style={s.logoMark}>vanta</span><span style={s.logoSub}>studio</span>
         </Link>
-        <button type="button" className="studio-button studio-button--sm studio-mobile-new" aria-label={t('new_appointment')} onClick={() => { setAppointmentType('walkin'); setAppointmentSlot(null); setAppointmentPanelOpen(true); }}>
+        <button type="button" className="studio-button studio-button--sm studio-mobile-new" aria-label={t('new_appointment')} onClick={() => { setAppointmentSlot(null); setAppointmentPanelOpen(true); }}>
           <PlusIcon />{t('new_short')}
         </button>
       </header>
@@ -409,7 +407,6 @@ function DashboardShell({ children }) {
 
       <NewAppointmentPanel
         open={appointmentPanelOpen}
-        initialBookingType={appointmentType}
         initialSlot={appointmentSlot}
         onClose={() => setAppointmentPanelOpen(false)}
         onCreated={() => {}}

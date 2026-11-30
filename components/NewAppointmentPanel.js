@@ -178,7 +178,7 @@ function clockLabel(value) {
 const PANEL_SLIDE_MS = 250;
 const PANEL_SLIDE = `transform ${PANEL_SLIDE_MS}ms cubic-bezier(0.4,0,0.2,1)`;
 
-export default function NewAppointmentPanel({ open, onClose, onCreated, initialBookingType = 'personal', initialSlot = null }) {
+export default function NewAppointmentPanel({ open, onClose, onCreated, initialSlot = null }) {
   const { t } = useLanguage();
   const router = useRouter();
   const panelRef = useRef(null);
@@ -237,9 +237,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
   const [daySchedule, setDaySchedule] = useState([]);
   const [scheduleError, setScheduleError] = useState('');
 
-  // Distinct analytics sources: studio appointment, walk-in, or artist personal.
-  const [bookingType, setBookingType] = useState(null); // 'studio' | 'walkin' | 'personal'
-
   // ── Notes
   const [notes, setNotes] = useState('');
 
@@ -262,8 +259,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
     setScheduleTouched(Boolean(initialSlot?.date && initialSlot?.time));
     setPaymentFolded(false);
     setFoldTried([]);
-    setBookingType(null);
-  }, [open, initialBookingType, initialSlot?.date, initialSlot?.time, initialSlot?.artistId, initialSlot?.stationId]);
+  }, [open, initialSlot?.date, initialSlot?.time, initialSlot?.artistId, initialSlot?.stationId]);
 
   // Clear a saved validation/API error once the user changes the fields that
   // produced it. Current validationError remains derived and updates instantly.
@@ -384,8 +380,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
     || (phoneInvalid ? 'Enter a valid client phone number.' : '')
     || (artistConflict ? 'This artist already has an appointment at that time.' : '')
     || (depositInvalid ? (deposit <= 0 ? 'Enter a deposit amount.' : 'The deposit cannot be greater than the quoted price.') : '');
-  const missingRequirement = !bookingType ? 'Choose a booking type.'
-    : !clientName ? t('nap_err_client')
+  const missingRequirement = !clientName ? t('nap_err_client')
     : !appointmentType ? 'Choose tattoo or piercing.'
     : !artistId ? t('nap_err_artist')
     : !bookingDate || !startTime ? t('nap_err_datetime')
@@ -396,7 +391,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
     : '';
   const disabledReason = loadError || validationError || missingRequirement;
   const sectionDone = {
-    type: Boolean(bookingType),
     client: clientMode === 'search'
       ? Boolean(selectedClient)
       : Boolean(firstName.trim() && lastName.trim() && (clientEmail.trim() || clientPhone.trim())) && !emailInvalid && !phoneInvalid,
@@ -408,7 +402,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
   // What each step still needs. Shown (with an amber cross) only after someone folds the
   // step before it's finished.
   const stepMissing = {
-    type: [!bookingType && 'booking type'].filter(Boolean),
     client: clientMode === 'search'
       ? [!selectedClient && 'client']
       : [
@@ -422,9 +415,9 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
   };
   for (const key of Object.keys(stepMissing)) stepMissing[key] = stepMissing[key].filter(Boolean);
   const canSubmit = !disabledReason;
-  // Payment is required for every booking type and opens once the schedule is done.
+  // Payment is required and opens once the schedule is done.
   const paymentVisible = sectionDone.schedule;
-  const activeStep = ['type', 'client', 'appointment', 'schedule', ...(paymentVisible ? ['payment'] : [])].find(step => !sectionDone[step]) ?? null;
+  const activeStep = ['client', 'appointment', 'schedule', ...(paymentVisible ? ['payment'] : [])].find(step => !sectionDone[step]) ?? null;
   const stepState = step => (step === activeStep ? 'active' : sectionDone[step] ? 'done' : 'upcoming');
   // Steps opened by hand, and the step being typed in, stay open alongside the current one.
   const [openStep, setOpenStep] = useState(null);
@@ -484,7 +477,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
     : presetBasis.value === 'hourly' ? `${artistName}’s hourly rate, $${Number(artistRates[artistId].hourly_rate).toLocaleString('en-AU')} × ${formatTypeLength(durationMins)}.`
     : `${artistName}’s ${presetBasis.label.toLowerCase()}.`;
   const stepSummary = {
-    type: { studio: 'Studio', walkin: 'Walk-in', personal: 'Personal' }[bookingType],
     client: clientName ? [clientName, ageOf(clientMode === 'search' ? selectedClient?.dob : clientDob), clientMode === 'search' ? (selectedClient?.email || selectedClient?.phone) : (clientEmail.trim() || clientPhone.trim())].filter(Boolean).join(' · ') : null,
     appointment: [appointmentType && (isPiercing ? 'Piercing' : 'Tattoo'), artistName].filter(Boolean).join(' · ') || null,
     schedule: sectionDone.schedule ? [preset?.name, chosenDateTime?.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), durationName, stationName].filter(Boolean).join(' · ') : null,
@@ -493,7 +485,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
   const essentialsComplete = Boolean(clientName && artistId && bookingDate && startTime && durationMins && stationId && !timeError && !artistConflict);
   // The station is picked automatically and the artist can come from the clicked slot, so
   // neither counts as an edit on its own.
-  const dirty = Boolean(selectedClient || firstName || lastName || clientEmail || clientPhone || clientDob || (artistId && artistId !== (initialSlot?.artistId || '')) || appointmentType || size || retouch || finalPrice || depositAmount || depositMode || notes || bookingType || presetId);
+  const dirty = Boolean(selectedClient || firstName || lastName || clientEmail || clientPhone || clientDob || (artistId && artistId !== (initialSlot?.artistId || '')) || appointmentType || size || retouch || finalPrice || depositAmount || depositMode || notes || presetId);
   dirtyRef.current = dirty;
   const bodyRef = useRef(null);
   const lastStep = useRef(activeStep);
@@ -528,7 +520,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
     setStationId(''); setScheduleTouched(false); setPaymentFolded(false); setFoldTried([]);
     setSize(''); setSizeUnit('cm'); setRetouch(false); setAppointmentType(null);
     setFinalPrice(''); setDepositAmount(''); setDepositMode(null); setDepositMethod(null);
-    setBookingType(null); setPresetId(null); setPriceFromRate(false);
+    setPresetId(null); setPriceFromRate(false);
     setNotes(''); setError('');
   }
 
@@ -615,7 +607,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
       if (depositMode === 'paid') { body.deposit_paid = true; body.deposit_method = depositMethod; }
       if (notes.trim()) body.notes = notes.trim();
       if (presetId) body.appointment_type_id = presetId;
-      body.source = bookingType;
+      body.source = 'studio'; // made in Studio: always the studio's own booking
       const createdBooking = await createManualBooking(body);
       const bookingId = createdBooking?.id;
       const requesterEmail = clientEmail.trim();
@@ -708,25 +700,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialB
         ) : (
           <form onSubmit={handleSubmit} style={bd.form}>
             <div ref={bodyRef} className={styles.body}>
-              {/* ── BOOKING TYPE ── */}
-              <FormSection id="booking-type-label" step="type" title={t('nap_booking_type')} state={stepState('type')} done={sectionDone.type} summary={stepSummary.type} missing={foldTriedFor('type')} expanded={isOpen('type')} onToggle={() => toggleStep('type')} onTyping={trackTyping} onPicked={setPickedStep}>
-                <div className={styles.choices} role="radiogroup" aria-labelledby="booking-type-label" aria-describedby={bookingType ? 'booking-type-description' : undefined}>
-                  {[
-                    ['studio', t('nap_type_studio'), 'Studio appointment'],
-                    ['walkin', 'Walk-in', 'Walk-in'],
-                    ['personal', t('nap_type_personal'), 'Personal appointment'],
-                  ].map(([value, label, accessibleLabel]) => (
-                    <button key={value} type="button" role="radio" aria-label={accessibleLabel} aria-checked={bookingType === value} onClick={() => setBookingType(value)}><span aria-hidden="true" className={styles.radio} />{label}</button>
-                  ))}
-                </div>
-                <p id="booking-type-description" style={bd.hint}>{
-                  bookingType === 'walkin' ? 'Client arrived without a planned booking.'
-                    : bookingType === 'studio' ? 'Planned and booked by the studio.'
-                    : bookingType === 'personal' ? 'Client brought in by the artist.'
-                    : 'Studio: booked by the studio · Walk-in: arrived without booking · Personal: the artist’s own client.'
-                }</p>
-              </FormSection>
-
               {/* ── CLIENT ── */}
               <FormSection id="client-section-title" step="client" title={t('nap_client')} state={stepState('client')} done={sectionDone.client} summary={stepSummary.client} missing={foldTriedFor('client')} expanded={isOpen('client')} onToggle={() => toggleStep('client')} onTyping={trackTyping} onPicked={setPickedStep}>
 

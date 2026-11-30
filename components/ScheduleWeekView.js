@@ -117,7 +117,6 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
     const selectedResource = resources.find(resource => (lens === 'artist' ? resource.artistId ?? resource.id : resource.id) === activeFilter);
     window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', {
       detail: {
-        bookingType: 'studio',
         slot: {
           date: day.key,
           time: `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`,

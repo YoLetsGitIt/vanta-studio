@@ -79,9 +79,8 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
       console.log(`PASS studio piercing request at ${width}px`);
       await context.close();
     }
-    // New appointment (guided steps): booking type, client, piercing + artist, schedule, price.
-    const labels={studio:'Studio appointment',walkin:'Walk-in',personal:'Personal appointment'};
-    for (const width of [390, 1280]) for (const source of ['studio', 'walkin', 'personal']) {
+    // New appointment (guided steps; always the studio's booking): client, piercing + artist, schedule, price.
+    for (const width of [390, 1280]) for (const source of ['studio']) {
       const {context,writes}=await mockContext(browser,width);
       const page=await context.newPage();
       const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -89,7 +88,7 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
       await page.locator('main').first().waitFor();
       await page.evaluate(()=>window.dispatchEvent(new CustomEvent('vanta:open-new-appointment',{detail:{}})));
       await page.locator('#new-appointment-title').waitFor();
-      await page.getByRole('radio',{name:labels[source],exact:true}).click();
+      assert.equal(await page.getByRole('radio',{name:/Walk-in|Personal appointment|Studio appointment/}).count(),0,'no booking type to choose');
       await page.getByRole('button',{name:/New client/i}).first().click();
       await page.locator('#new-appointment-first-name').fill('Local');
       await page.locator('#new-appointment-last-name').fill('Client');
@@ -126,7 +125,6 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
       await page.locator('main').first().waitFor();
       await page.evaluate(()=>window.dispatchEvent(new CustomEvent('vanta:open-new-appointment',{detail:{}})));
       await page.locator('#new-appointment-title').waitFor();
-      await page.getByRole('radio',{name:'Walk-in',exact:true}).click();
       const openStep=async name=>{const b=page.getByRole('button',{name:`Open ${name}`});if(await b.count()&&await b.getAttribute('aria-expanded')==='false')await b.click();};
       await openStep('Appointment');
       await page.getByRole('radio',{name:'Piercing',exact:true}).click();
