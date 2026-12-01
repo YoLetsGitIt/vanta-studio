@@ -1129,12 +1129,14 @@ export default function BookingDetailPanel({
                             : ` · ${PAYMENT_LABELS[splits[0].method] ?? splits[0].method}`}
                         </span>
                       ) : (
-                        <span style={{ fontSize: '0.875rem', color: 'var(--color-danger)', fontWeight: 600 }}>{t('bdp_not_recorded')}</span>
+                        Number(finalPrice) === 0 && finalPrice != null
+                          ? <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontWeight: 600 }}>Free</span>
+                          : <span style={{ fontSize: '0.875rem', color: 'var(--color-danger)', fontWeight: 600 }}>{t('bdp_not_recorded')}</span>
                       )}
                     </div>
                   ))}
                   <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
-                    <Button size="sm" variant={studioSplits.length ? 'secondary' : 'primary'} onClick={() => setRecordOpen(true)}>
+                    <Button size="sm" variant={studioSplits.length || (finalPrice != null && Number(finalPrice) === 0) ? 'secondary' : 'primary'} onClick={() => setRecordOpen(true)}>
                       {studioSplits.length ? 'Edit payment' : 'Record payment'}
                     </Button>
                   </div>

@@ -18,7 +18,7 @@ const PAYMENT_METHODS = [
 export default function CompleteBookingModal({ outcome = 'completed', mode = 'complete', initialPrice, initialSplits, depositAmount, openSince = null, openUntil = null, onConfirm, onCancel, saving }) {
   const { t } = useLanguage();
   const id = useId();
-  const [finalPrice, setFinalPrice] = useState(initialPrice != null ? String(initialPrice) : '');
+  const [finalPrice, setFinalPrice] = useState(initialPrice > 0 ? String(initialPrice) : '');
   const [splits, setSplits] = useState(() => initialSplits?.length ? initialSplits.map(s => ({ method: s.method, amount: String(s.amount) })) : [{ method: '', amount: '' }]);
   const [followUp, setFollowUp] = useState(false);
   const [minutes, setMinutes] = useState(() => (openSince ? suggestedMinutes(openSince, Date.now(), openUntil) : 0));
@@ -59,6 +59,8 @@ export default function CompleteBookingModal({ outcome = 'completed', mode = 'co
   }
 
   const total = parseFloat(finalPrice) || 0;
+  // $0 typed in: a free session has no payment to record.
+  const isFree = !recording && finalPrice.trim() !== '' && Number(finalPrice) === 0;
   const splitsTotal = splits.reduce((sum, s) => sum + (parseFloat(s.amount) || 0), 0);
   const multiSplit = splits.length > 1;
   const showBalance = multiSplit && total > 0;
@@ -68,6 +70,8 @@ export default function CompleteBookingModal({ outcome = 'completed', mode = 'co
   function handleSubmit() {
     if (saving) return;
     if (isNoShow) { onConfirm(null, null, false); return; }
+
+    if (isFree) { setError(''); onConfirm(0, [], followUp, openSince ? minutes : null); return; }
 
     const filled = splits.filter(s => s.method && s.amount !== '');
     if (filled.length === 0) { setError('Please select a payment method.'); return; }
@@ -146,7 +150,8 @@ export default function CompleteBookingModal({ outcome = 'completed', mode = 'co
             </Field>
           </div>
 
-          <fieldset style={{ border: 0, padding: 0, margin: '0 0 var(--space-4)', minWidth: 0 }}>
+          {isFree && <p role="status" style={{ margin: '0 0 var(--space-4)', fontSize: '0.875rem', color: 'var(--text-muted)' }}>Free session. There’s no payment to record.</p>}
+          {!isFree && <fieldset style={{ border: 0, padding: 0, margin: '0 0 var(--space-4)', minWidth: 0 }}>
             <legend style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>
               {t('complete_payment_method')} <span aria-hidden="true" style={{ color: 'var(--color-danger)' }}>*</span>
             </legend>
@@ -193,7 +198,7 @@ export default function CompleteBookingModal({ outcome = 'completed', mode = 'co
             <Button variant="secondary" fullWidth onClick={addSplit} style={{ marginTop: 'var(--space-2)' }}>
               {t('complete_add_payment')}
             </Button>
-          </fieldset>
+          </fieldset>}
 
           {!recording && <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minHeight: 44, cursor: 'pointer', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
             <input

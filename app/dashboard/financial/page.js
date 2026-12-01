@@ -994,8 +994,9 @@ function MissingPayments({ artist, requirement, onRecorded, activeId, onOpenBook
   }, [artist.artist_id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const has = (e, who) => (e.splits ?? []).some(x => x.recorded_by === who);
-  const needsStudio = e => requirement !== 'artist_only' && !has(e, 'studio');
-  const needsArtist = e => (requirement === 'artist_only' || requirement === 'both') && !has(e, 'artist');
+  const free = e => e.gross != null && Number(e.gross) === 0; // nothing to record
+  const needsStudio = e => !free(e) && requirement !== 'artist_only' && !has(e, 'studio');
+  const needsArtist = e => !free(e) && (requirement === 'artist_only' || requirement === 'both') && !has(e, 'artist');
   // Older backends don't send needs_recording; fall back to the rule without the date cut-off.
   const missing = (entries ?? []).filter(e => (e.needs_recording ?? (needsStudio(e) || needsArtist(e))));
 
