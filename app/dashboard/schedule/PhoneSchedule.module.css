@@ -64,10 +64,6 @@
 .day[data-busy] .dayDot { background: var(--text-muted); }
 .day[data-today] .dayNum { color: var(--color-danger, #e5484d); font-weight: 750; }
 .day[aria-pressed="true"] .dayNum { background: var(--text); color: var(--bg-base); }
-/* Week view: the week shown in the calendar. */
-.day[data-in-week] { background: var(--bg-chip); border-radius: 0; }
-.day[data-in-week][data-monday] { border-radius: 12px 0 0 12px; }
-.day[data-in-week]:nth-child(7n) { border-radius: 0 12px 12px 0; }
 .day[aria-pressed="true"][data-today] .dayNum { background: var(--color-danger, #e5484d); color: #fff; }
 
 /* Artists: All, then each artist, scrolling sideways. */

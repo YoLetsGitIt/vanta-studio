@@ -1388,7 +1388,6 @@ function PhoneDateStrip({ date, setDate, week, onView, locale, busyDays }) {
             <button key={key} type="button" className={ps.day} aria-pressed={!week && key === selectedKey} data-today={key === todayKey || undefined}
               data-busy={has || undefined} data-monday={d.getDay() === 1 || undefined}
               aria-label={`${d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })}${has ? ', has bookings' : ''}`}
-              data-in-week={(week && localDateKey(weekStartFor(d)) === localDateKey(shownWeek)) || undefined}
               onClick={() => setDate(d)}>
               <span className={ps.dayName} aria-hidden="true">{d.toLocaleDateString(locale, { weekday: 'narrow' })}</span>
               <span className={ps.dayNum} aria-hidden="true">{d.getDate()}</span>

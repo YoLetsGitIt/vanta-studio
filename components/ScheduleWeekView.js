@@ -31,6 +31,20 @@ export function useScheduleFilterSlot() {
   return slot;
 }
 
+// A phone either way up: its day columns only have room for two bookings side by side.
+const SMALL = `(max-width: 760px), ${PHONE_LANDSCAPE}`;
+function useSmallColumns() {
+  const [small, setSmall] = useState(() => typeof window !== 'undefined' && window.matchMedia(SMALL).matches);
+  useEffect(() => {
+    const query = window.matchMedia(SMALL);
+    const update = () => setSmall(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return small;
+}
+
 const LOCALES = { en: 'en-AU', 'zh-Hans': 'zh-CN', ko: 'ko-KR' };
 const resourceId = (entry, lens) => (lens === 'artist' ? (hasArtist(entry.artistId) ? entry.artistId : null) : entry.stationId) || '__unassigned__';
 
@@ -51,6 +65,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
   const scrollRef = useRef(null);
   const toolbarSlot = useScheduleFilterSlot();
   const phone = usePhoneLayout();
+  const small = useSmallColumns();
   const head = useCalendarHead();
 
   useEffect(() => { setFilter('all'); }, [lens]);
@@ -94,6 +109,8 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
   const activeFilter = filter === 'all' || options.has(filter) ? filter : 'all';
   const days = allDays.map(day => ({ ...day, bookings: day.bookings.filter(({ entry }) => activeFilter === 'all' || resourceId(entry, lens) === activeFilter) }));
   const time = value => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(value);
+  // "2:02 – 3:02 pm": one am/pm when both ends share it, so it fits a phone's column.
+  const timeRange = (from, to) => small ? new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).formatRange(from, to) : `${time(from)} – ${time(to)}`;
   const hourLabel = hour => new Intl.DateTimeFormat(locale, { hour: 'numeric' }).format(new Date(2000, 0, 1, hour));
   const today = localDateKey(new Date());
   const range = weekHourRange();
@@ -179,7 +196,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
             </div>
           </div>
           {days.map((day, dayIndex) => {
-            const laid = capDayLanes(layoutDayLanes(day.bookings));
+            const laid = capDayLanes(layoutDayLanes(day.bookings), small ? 2 : 3);
             // Too many at once to show here: the heading points to Day view (a column per artist).
             const busy = laid.overflow.length > 0;
             return (
@@ -217,7 +234,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                   const { shown, overflow } = laid;
                   // A busy day shows every booking the same way (photo and name), so the
                   // ones with room don't look like a different kind of booking.
-                  const dense = overflow.length > 0 || shown.some(b => b.lanes >= 3);
+                  const dense = !small && (overflow.length > 0 || shown.some(b => b.lanes >= 3));
                   return <>
                 {overflow.map(chip => {
                   const key = `${day.key}|${chip.displayStart.getTime()}`;
@@ -230,7 +247,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                       onClose={() => setOpenMore(null)}
                       style={{ top: `${offset(day, chip.displayStart)}%`, height: `${minutes / span * 100}%`, left: `calc((100% - var(--add-strip)) * ${chip.lane / chip.lanes} + 2px)`, width: `calc((100% - var(--add-strip)) / ${chip.lanes} - 4px)` }}
                       alignEnd={dayIndex >= 5} short={minutes < 45}
-                      label={`${chip.bookings.length} more bookings, ${time(chip.displayStart)} – ${time(chip.displayEnd)}: ${names}. Show all bookings at this time`}
+                      label={`${chip.bookings.length} more bookings, ${chip.bookings.some(b => b.entry.walkIn) ? `from ${time(chip.displayStart)}` : `${time(chip.displayStart)} – ${time(chip.displayEnd)}`}: ${names}. Show all bookings at this time`}
                       artistById={artistById} time={time}
                       onOpen={entry => { setOpenMore(null); onOpenDetail(entry); }}
                       onOpenDay={() => { setOpenMore(null); onDayClick(day.date); }}
@@ -251,7 +268,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                   return (
                     <button
                       key={entry.bookingId} type="button" data-booking-id={entry.bookingId} aria-label={label} title={label}
-                      className={`${styles.booking} ${pending ? styles.pending : ''} ${selectedBookingId === entry.bookingId ? styles.selected : ''} ${minutes < 45 ? styles.short : minutes < 75 ? styles.compact : ''} ${booking.lanes >= 3 ? styles.narrow : ''} ${dense ? styles.dense : ''}`}
+                      className={`${styles.booking} ${pending ? styles.pending : ''} ${selectedBookingId === entry.bookingId ? styles.selected : ''} ${minutes < 45 ? styles.short : minutes < 75 ? styles.compact : ''} ${booking.lanes >= 3 ? styles.narrow : ''} ${small && booking.lanes === 2 ? styles.tight : ''} ${dense ? styles.dense : ''}`}
                       data-open-ended={walkIn?.kind}
                       style={{ '--tail': `${(walkIn?.tail ?? TAIL_MINS) / minutes * 100}%`, '--booking-color': source.border, top: `${top}%`, height: `${height}%`, left: `calc((100% - var(--add-strip)) * ${booking.lane / booking.lanes} + 2px)`, width: `calc((100% - var(--add-strip)) / ${booking.lanes} - 4px)` }}
                       onClick={() => onOpenDetail(entry)}
@@ -260,7 +277,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                         <ArtistAvatar artist={artistById.get(String(entry.artistId))} name={entry.artistName} />
                         <span className={styles.client}>{entry.clientName}</span>
                       </span>
-                      <span className={`${styles.time} ${walkIn?.kind === 'finalise' ? styles.ask : ''}`}>{walkIn?.kind === 'finalise' ? 'Add the time' : walkIn ? `${time(booking.displayStart)} · ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`}</span>
+                      <span className={`${styles.time} ${walkIn?.kind === 'finalise' ? styles.ask : ''}`}>{walkIn?.kind === 'finalise' ? 'Add the time' : walkIn ? `${time(booking.displayStart)} · ${walkIn.label}` : small && booking.lanes === 2 ? <StartTime value={time(booking.displayStart)} /> : timeRange(booking.displayStart, booking.displayEnd)}</span>
                       {source.typed && <span className={styles.typeName}>{source.tag}</span>}
                       <span className={styles.resource}>{lens === 'artist' ? artist : station}</span>
                       {statusKey && <span className={pending ? styles.pendingTag : styles.status}>{t(statusKey)}</span>}
@@ -279,6 +296,12 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
   );
 }
 
+// "3:48 pm", with the am/pm apart so the smallest phones can leave it out.
+function StartTime({ value }) {
+  const [, clock, ampm] = value.match(/^(.*?)(\s*[ap]\.?m\.?)?$/i);
+  return <>{clock}{ampm && <span className={styles.ampm}>{ampm}</span>}</>;
+}
+
 // The booking's artist: their photo, or their first initial. Always shown, so a booking
 // too narrow for its text still says whose it is.
 function ArtistAvatar({ artist, name }) {
@@ -287,6 +310,11 @@ function ArtistAvatar({ artist, name }) {
   return image
     ? <img src={image} alt="" className={styles.avatar} loading="lazy" />
     : <span aria-hidden="true" className={styles.avatar}>{initial}</span>;
+}
+
+// A booking's time in the "+N" list. A walk-in nobody has timed says so, instead of an end.
+function moreTime({ entry: { walkIn }, displayStart, displayEnd }, time) {
+  return walkIn ? `${walkIn.since ? `${walkIn.since} ` : ''}${time(displayStart)} · ${walkIn.label}` : `${time(displayStart)} – ${time(displayEnd)}`;
 }
 
 // "+N": bookings that don't fit side by side. Shows the artists' photos; opens a list
@@ -324,7 +352,7 @@ function MoreChip({ chip, open, onToggle, onClose, style, alignEnd, short, label
       {open && (
         <div ref={listRef} tabIndex={-1} role="dialog" aria-label={`All ${list.length} bookings at this time`} className={`${styles.moreList} ${alignEnd ? styles.moreListEnd : ''}`}
           style={{ top: style.top, ...(alignEnd ? { right: `calc(var(--add-strip) + (100% - var(--add-strip)) * ${(chip.lanes - chip.lane) / chip.lanes} + 4px)` } : {}) }}>
-          <p className={styles.moreTitle}>{list.length} bookings · {time(list[0].displayStart)} – {time(listEnd)}</p>
+          <p className={styles.moreTitle}>{list.length} bookings · {list.some(b => b.entry.walkIn) ? `from ${time(list[0].displayStart)}` : `${time(list[0].displayStart)} – ${time(listEnd)}`}</p>
           <ul>
             {list.map(b => (
               <li key={b.entry.bookingId}>
@@ -332,7 +360,7 @@ function MoreChip({ chip, open, onToggle, onClose, style, alignEnd, short, label
                   <ArtistAvatar artist={artistById.get(String(b.entry.artistId))} name={b.entry.artistName} />
                   <span className={styles.moreText}>
                     <span className={styles.moreClient}>{b.entry.clientName}</span>
-                    <span className={styles.moreMeta}>{time(b.displayStart)} – {time(b.displayEnd)}{b.entry.artistName ? ` · ${b.entry.artistName}` : ''}</span>
+                    <span className={styles.moreMeta}>{moreTime(b, time)}{b.entry.artistName ? ` · ${b.entry.artistName}` : ''}</span>
                   </span>
                 </button>
               </li>

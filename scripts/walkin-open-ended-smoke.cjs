@@ -57,18 +57,29 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       await page.clock.runFor(61000);
       await page.waitForFunction(() => document.querySelector('[data-booking-id="wait"]')?.dataset.openEnded === 'waiting');
       await page.getByRole('button', { name: 'Week', exact: true }).first().click(); await page.clock.runFor(600);
-      await block('run').waitFor();
-      Object.assign(waiting, { waiting: false });
-      await page.clock.runFor(61000);
-      await page.waitForFunction(() => document.querySelector('[data-booking-id="wait"]')?.dataset.openEnded === 'running');
-      Object.assign(waiting, before[1]);
-      await block('run').waitFor();
-      assert.match(await block('run').getAttribute('aria-label'), /Since .*so far/);
+      // A phone's week shows two side by side: the rest are behind "+2", which says the same.
+      const more = page.getByRole('region', { name: 'Weekly schedule' }).locator('[aria-haspopup="dialog"]');
+      const list = page.getByRole('dialog', { name: 'All 3 bookings at this time' });
+      if (width < 500) {
+        await more.click(); await page.clock.runFor(300);
+        assert.match(await list.innerText(), /Since 4:57\s?pm · \d+ min so far/i);
+        assert.match(await list.innerText(), /Arrived 5:23\s?pm · Waiting/i);
+        await page.keyboard.press('Escape'); await page.clock.runFor(300);
+      } else {
+        await block('run').waitFor();
+        Object.assign(waiting, { waiting: false });
+        await page.clock.runFor(61000);
+        await page.waitForFunction(() => document.querySelector('[data-booking-id="wait"]')?.dataset.openEnded === 'running');
+        Object.assign(waiting, before[1]);
+        await block('run').waitFor();
+        assert.match(await block('run').getAttribute('aria-label'), /Since .*so far/);
+      }
       assert.match(await block('old').getAttribute('aria-label'), /Finished\? Add the time/);
       assert.match(await block('stop').getAttribute('aria-label'), /Finished\? Add the time/);
       near((await size('stop')) / (await size('old')), 2.5, 'keeps the 2½ h it had when it stopped');
       await shot('week');
-      await block('run').click(); await page.clock.runFor(800);
+      if (width < 500) { await more.click(); await page.clock.runFor(300); await list.getByRole('button', { name: /Marieke/ }).click(); } else await block('run').click();
+      await page.clock.runFor(800);
       const panel = page.locator('.studio-bdp-hero').first();
       await panel.getByText(/Since 4:57/i).waitFor();
       await shot('panel');

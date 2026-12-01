@@ -123,6 +123,48 @@ let entries = [
     await landscape.getByRole('button', { name: 'Next week', exact: true }).click();
     await landscape.getByRole('button', { name: 'Previous week', exact: true }).click();
     await landscape.screenshot({ path: `${screenshots}/week-landscape-844.png` });
+    // A phone's bookings never cover each other, and the week ends at the screen's edge.
+    const same = (id, at, i) => entry(id, at, { artistId: `artist-${i % 3}`, artistName: artists[i % 3] });
+    const crowded = [0, 1, 2, 3].map(i => same(`Crowd ${i}`, `2026-10-26T13:${['00', '10', '15', '20'][i]}:00+11:00`, i))
+      .concat([same('Pair A', '2026-10-27T13:00:00+11:00', 0), same('Pair B', '2026-10-27T13:05:00+11:00', 1), same('Alone', '2026-10-28T13:00:00+11:00', 0), entry('Quick', '2026-10-28T15:00:00+11:00', { durationMins: 15 }), entry('After quick', '2026-10-28T15:15:00+11:00')]);
+    for (const [width, height] of [[402, 820], [320, 640], [844, 390]]) {
+      const small = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, timezoneId: 'Australia/Melbourne' });
+      await setup(small);
+      await small.route(/\/studio\/me\/schedule(\?|$)/, route => route.fulfill({ json: { entries: crowded } }));
+      const p = await small.newPage();
+      await p.clock.setFixedTime(new Date('2026-10-26T12:00:00+11:00'));
+      await p.goto(`${base}/dashboard/schedule.html`, { waitUntil: 'networkidle' });
+      if (width === 844) await p.getByRole('combobox', { name: 'Calendar view', exact: true }).selectOption('week:artist');
+      else await p.getByRole('button', { name: 'Week', exact: true }).click();
+      const view = p.getByRole('region', { name: 'Weekly schedule' });
+      await view.locator('[data-booking-id="Pair A"]').waitFor();
+      const layout = await view.evaluate(el => {
+        const days = el.querySelector('section').parentElement;
+        const bad = [];
+        for (const day of el.querySelectorAll('section')) {
+          const edge = day.getBoundingClientRect();
+          const boxes = [...day.querySelectorAll('[data-booking-id], [aria-haspopup="dialog"]')].map(b => ({ name: b.dataset.bookingId || '+N', r: b.getBoundingClientRect() }));
+          boxes.forEach((a, i) => {
+            if (a.r.right > edge.right + 1) bad.push(`${a.name} past its day`);
+            boxes.slice(i + 1).forEach(b => { if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) bad.push(`${a.name} over ${b.name}`); });
+          });
+        }
+        const column = el.querySelector('section > div').getBoundingClientRect(), gutter = el.querySelector('[data-gutter] > div:last-child').getBoundingClientRect();
+        return { bad, extra: el.scrollWidth - days.getBoundingClientRect().width, offset: column.top - gutter.top, opaque: getComputedStyle(el.querySelector('[data-booking-id]')).backgroundColor };
+      });
+      assert.deepEqual(layout.bad, [], `Bookings cover each other at ${width}`);
+      assert.ok(layout.extra <= 1, `The week scrolls ${layout.extra}px past Sunday at ${width}`);
+      assert.ok(Math.abs(layout.offset) <= 1, `Hours are ${layout.offset}px out of line at ${width}`);
+      assert.match(layout.opaque, /^rgb\(|, 1\)$/, 'Lines must not show through a booking');
+      const more = view.locator('[aria-haspopup="dialog"]');
+      assert.equal(await more.count(), 1);
+      await more.tap();
+      const sheet = await p.getByRole('dialog', { name: 'All 4 bookings at this time' }).boundingBox();
+      assert.ok(sheet.x >= 0 && sheet.x + sheet.width <= width && sheet.y >= 0 && sheet.y + sheet.height <= height, `The list must fit the screen at ${width}`);
+      await p.getByRole('dialog', { name: 'All 4 bookings at this time' }).getByRole('button', { name: /Crowd 3/ }).tap();
+      await p.getByRole('complementary', { name: /booking details/ }).waitFor();
+      await small.close();
+    }
     assert.deepEqual(errors, []);
     console.log('Week view passed: full schedules, overnight/after-hours bookings, artist filter, details, navigation, refresh/retry, themes and mobile layouts.');
   } finally { await browser.close(); }
