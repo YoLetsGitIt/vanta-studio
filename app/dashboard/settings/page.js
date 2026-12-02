@@ -8,6 +8,7 @@ import StudioLogoUpload from '@/components/StudioLogoUpload';
 import StickyPreview from '@/components/StickyPreview';
 // import SmartSchedulingSettings from '@/components/SmartSchedulingSettings'; // smart scheduling temporarily hidden
 import SMSSettings from '@/components/SMSSettings';
+import ConsentCopySettings from '@/components/ConsentCopySettings';
 import AppointmentTypesSettings from '@/components/AppointmentTypesSettings';
 import DepositPaymentOptions from '@/components/DepositPaymentOptions';
 import { StudioSetupLinks } from '@/components/StudioSetupChecklist';
@@ -1578,6 +1579,8 @@ export default function SettingsPage() {
             </div>
           </section>
         )}
+
+        <ConsentCopySettings styles={s} />
 
         <section className="settings-span-12 studio-consent-editor" style={s.card} aria-label="Consent form editor">
           <p style={{ ...s.sectionDesc, margin: 0 }}>Clients fill in and sign this before their appointment. The preview shows what they see.</p>
