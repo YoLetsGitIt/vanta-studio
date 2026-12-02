@@ -1,28 +1,24 @@
-// Per-artist appointment types: Settings shows each artist's own types and the shared
-// ones (with a switch for whether that artist offers each), adds a type for the artist in
-// view with a set price, and New appointment only offers the chosen artist's types. A
-// pretend backend follows the server's rules; nothing real is called.
+// Per-artist appointment types: Settings shows each artist's own types (their one list,
+// set in the Vanta app, so shown but not edited here) and the shared ones (with a switch
+// for whether that artist offers each), and New appointment only offers the chosen
+// artist's types. A pretend backend follows the server's rules; nothing real is called.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 const { setup } = require('./polish-fixtures.cjs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
 
 function fakeTypes(context) {
-  let n = 0, artistsEdit = true;
+  let n = 0;
   const types = [
     { id: 'shared-1', name: 'Consultation', duration_minutes: 30, color: '#06b6d4', price: 0, price_basis: null, deposit: null, archived: false, artist_id: null, not_offered_by: [] },
-    { id: 'jamie-1', name: 'Small tattoo', duration_minutes: 120, color: '#3b82f6', price: 300, price_basis: null, deposit: 50, archived: false, artist_id: 'artist-1', not_offered_by: [] },
-    { id: 'sam-1', name: 'Full day', duration_minutes: 480, color: '#8b5cf6', price: null, price_basis: 'full_day', deposit: 200, archived: false, artist_id: 'artist-0', not_offered_by: [] },
+    { id: 'jamie-1', name: 'Small tattoo', duration_minutes: 120, color: '#3b82f6', price: 300, price_basis: null, deposit: 50, archived: false, artist_id: 'artist-1', artist_owned: true, not_offered_by: [] },
+    { id: 'sam-1', name: 'Full day', duration_minutes: 480, color: '#8b5cf6', price: 1400, price_basis: null, deposit: 200, archived: false, artist_id: 'artist-0', artist_owned: true, not_offered_by: [] },
   ];
   const writes = [];
   const slow = { next: false }; // the next list answers late, with what it read before
   context.route(/\/studio\/me\/appointment-type/, async route => {
     const req = route.request(), url = new URL(req.url()), method = req.method(), body = req.postDataJSON?.() ?? null;
     if (method !== 'GET') writes.push({ method, path: url.pathname, body });
-    if (url.pathname.endsWith('/appointment-type-settings')) {
-      if (method === 'PUT') artistsEdit = body.artists_edit;
-      return route.fulfill({ json: { artists_edit: artistsEdit } });
-    }
     const m = url.pathname.match(/appointment-types(?:\/([^/]+))?(?:\/artists\/([^/]+))?$/);
     if (m?.[2]) {
       const t = types.find(x => x.id === m[1]);
@@ -35,7 +31,7 @@ function fakeTypes(context) {
     if (slow.next) { slow.next = false; await new Promise(r => setTimeout(r, 1500)); }
     return route.fulfill({ json }).catch(() => {});
   });
-  return { slow, types, writes, edit: () => artistsEdit };
+  return { slow, types, writes };
 }
 
 (async () => {
@@ -56,15 +52,12 @@ function fakeTypes(context) {
       assert.ok(await page.getByText('Small tattoo', { exact: true }).isVisible(), `${width}: Jamie's own type shows`);
       assert.equal(await page.getByText('Full day', { exact: true }).count(), 0, `${width}: Sam's type isn't under Jamie`);
 
-      // Add a type for Jamie with a set price.
-      await page.getByRole('button', { name: 'Add type for Jamie' }).first().click();
-      const dialog = page.getByRole('dialog');
-      await dialog.getByLabel('Name').fill('Fine line piece');
-      await dialog.getByLabel('Price ($)').fill('450');
-      await dialog.getByRole('button', { name: 'Add type' }).click();
-      await dialog.waitFor({ state: 'hidden' });
-      const created = fake.writes.find(w => w.method === 'POST');
-      assert.deepEqual([created.body.artist_id, created.body.price, created.body.price_basis], ['artist-1', 450, null], `${width}: made for Jamie at $450`);
+      // Jamie's own come from the Vanta app: shown, with no way to add or change them here.
+      assert.ok(await page.getByText('Jamie sets these in the Vanta app').isVisible(), `${width}: says where they're set`);
+      assert.equal(await page.getByRole('button', { name: /Add type/ }).count(), 0, `${width}: no adding for Jamie`);
+      assert.equal(await page.getByRole('button', { name: /Small tattoo/ }).count(), 0, `${width}: Jamie's type isn't editable`);
+      await page.getByText('Small tattoo', { exact: true }).click();
+      assert.equal(await page.getByRole('dialog').count(), 0, `${width}: tapping it opens nothing`);
 
       // Jamie doesn't do consultations.
       await page.getByRole('switch', { name: 'Jamie offers Consultation' }).click();
@@ -73,12 +66,9 @@ function fakeTypes(context) {
       await picker.getByRole('radio', { name: /^Shared/ }).click();
       assert.ok(await page.getByText('Not offered by Jamie').isVisible(), `${width}: Shared says who doesn't offer it`);
 
-      // Artists may edit their own types: on by default, and the studio can turn it off.
-      const editSwitch = page.getByRole('switch', { name: 'Artists can edit their own types' });
-      assert.equal(await editSwitch.isChecked(), true);
-      await editSwitch.click();
-      await page.waitForTimeout(200);
-      assert.equal(fake.edit(), false, `${width}: artist editing turned off`);
+      // The old "Artists can edit their own types" switch is gone, and nothing was written but the switch.
+      assert.equal(await page.getByRole('switch', { name: 'Artists can edit their own types' }).count(), 0, `${width}: no edit switch`);
+      assert.deepEqual(fake.writes.map(w => w.method), ['PUT'], `${width}: only the consultation switch saved`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}: no sideways scroll`);
       assert.deepEqual(errors, []);
       console.log(`PASS per-artist types settings ${width}px`);

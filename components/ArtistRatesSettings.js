@@ -3,7 +3,8 @@
 // Settings → Appointment types → Artist rates: each artist's hourly, half-day and
 // full-day rates at this studio. Artists set their own in the Vanta app; the studio can
 // set its own for any of them here, used only at this studio (a rate left empty uses
-// the artist's). Appointment types are priced from the assigned artist's rate.
+// the artist's). Shared appointment types are priced from the artist's rate; an artist's
+// own types have their own prices.
 import { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
 import { setArtistRates } from '@/lib/api';
@@ -20,7 +21,7 @@ export default function ArtistRatesSettings({ styles: s }) {
     <section className="settings-span-12" style={s.card} aria-labelledby="artist-rates-title">
       <div style={s.settingsSectionHeader}>
         <h2 id="artist-rates-title" style={s.sectionTitle}>Artist rates</h2>
-        <p style={s.sectionDesc}>Appointment types are priced from the assigned artist’s rate. Artists set their own in the Vanta app. Set a rate here to use your own at this studio; leave it empty to use theirs.</p>
+        <p style={s.sectionDesc}>Shared appointment types are priced from the artist’s rate. Artists set their rates, and their own types’ prices, in the Vanta app. Set a rate here to use your own at this studio; leave it empty to use theirs.</p>
       </div>
       {error && <p role="alert" style={s.errorText}>{error}</p>}
       {loading && <p role="status" style={s.sectionDesc}>Loading artist rates…</p>}

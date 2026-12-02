@@ -1,21 +1,20 @@
 'use client';
 
-// Settings → Appointment types: the studio's booking presets. Most belong to one artist
-// (their "Small tattoo", their price); a few are shared (like a
+// Settings → Appointment types: what clients can book. Each artist has their own list
+// (their "Small tattoo", their price), which they set in the Vanta app and use at every
+// studio they work at; here it's shown, not edited. The studio's own are shared (like a
 // consultation) by all artists, all tattoo artists or all piercers, and can be turned off
-// for an artist who doesn't do one. Each type has a
-// name, length and colour, a set price or one of the artist's rates, and can have a
-// deposit. Pick an artist at the top to see and edit theirs. Bookings are coloured by
-// their type on the schedule. Below: whether artists edit their own from the app, and
-// each artist's rates.
+// for an artist who doesn't do one. A shared type has a name, length and colour, a set
+// price or one of the artist's rates, and can have a deposit. Pick an artist at the top to
+// see theirs. Bookings are coloured by their type on the schedule. Below: each artist's rates.
 import { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
 import Dialog from '@/components/ui/Dialog';
 import Field, { Input, Select } from '@/components/ui/Field';
 import { Switch } from '@/components/ui/DetailParts';
 import {
-  createAppointmentType, deleteAppointmentType, getAppointmentTypeSettings, getStudioArtists,
-  setAppointmentTypeOffered, setAppointmentTypeSettings, updateAppointmentType,
+  createAppointmentType, deleteAppointmentType, getStudioArtists,
+  setAppointmentTypeOffered, updateAppointmentType,
 } from '@/lib/api';
 import { getCached, setCached } from '@/lib/cache';
 import { AUDIENCES, appointmentTypeRemoved, PRICE_BASES, TYPE_COLORS, formatMoney, formatTypeLength, priceBasis, refreshAppointmentTypes, useAppointmentTypes } from '@/lib/appointmentTypes';
@@ -100,7 +99,25 @@ export default function AppointmentTypesSettings({ styles: s }) {
   const nextColor = TYPE_COLORS.find(c => !usedColors.has(c.value))?.value ?? TYPE_COLORS[0].value;
 
   const swatch = type => <span className={styles.swatch} style={{ background: type.color }} aria-hidden="true" />;
-  // Tap a row to edit it (removing is in there too).
+  // An artist's own type: shown as they set it in the app.
+  const ownRow = type => {
+    const price = typePriceLabel(type);
+    return (
+      <li key={type.id}>
+        <div className={styles.row} data-static="">
+          {swatch(type)}
+          <span className={styles.rowBody}>
+            <span className={styles.rowText}>
+              <span className={styles.rowName}>{type.name}</span>
+              <span className={styles.rowMeta}>{[formatTypeLength(type.duration_minutes), type.deposit ? `${formatMoney(type.deposit)} deposit` : null].filter(Boolean).join(' · ')}</span>
+            </span>
+            <span className={styles.rowPrice} data-none={price ? undefined : ''}>{price ?? 'Quoted'}</span>
+          </span>
+        </div>
+      </li>
+    );
+  };
+  // A shared type: tap to edit it (removing is in there too).
   const row = type => {
     const without = (type.not_offered_by ?? []).filter(id => !(type.not_for ?? []).includes(id) && artists?.some(a => artistKey(a) === id)).map(id => firstName(nameOf(id)));
     const price = typePriceLabel(type);
@@ -141,8 +158,8 @@ export default function AppointmentTypesSettings({ styles: s }) {
   const own = artist ? ownOf(view) : [];
   const offers = artist ? sharedFor(view) : [];
   const does = { tattoo: 'Tattoo artist', piercing: 'Piercer', both: 'Tattoo artist and piercer' }[artist?.serviceType];
-  const addLabel = artist ? `Add type for ${firstName(artist.name)}` : 'Add shared type';
-  const addButton = <Button size="sm" className={styles.add} onClick={() => setEditing({ for: artist ? view : EVERYONE })} aria-label={addLabel}>Add type</Button>;
+  // Only shared types are added here; an artist adds their own in the app.
+  const addButton = !artist && <Button size="sm" className={styles.add} onClick={() => setEditing({ for: EVERYONE })} aria-label="Add shared type">Add type</Button>;
 
   return (
     <>
@@ -181,11 +198,11 @@ export default function AppointmentTypesSettings({ styles: s }) {
           <div className={styles.groupHead}>
             <div>
               <h3 className={styles.groupTitle}>{artist ? `${firstName(artist.name)}’s types` : 'Shared types'}</h3>
-              <p className={styles.groupHint}>{artist ? does ?? `Only offered by ${firstName(artist.name)}` : 'Offered by several artists'}</p>
+              <p className={styles.groupHint}>{artist ? `${does ? `${does}. ` : ''}${firstName(artist.name)} sets these in the Vanta app` : 'Offered by several artists'}</p>
             </div>
             {addButton}
           </div>
-          {artist && own.length > 0 ? <ul className={styles.list}>{own.map(row)}</ul>
+          {artist && own.length > 0 ? <ul className={styles.list}>{own.map(ownRow)}</ul>
             : !artist && shared.length > 0 ? AUDIENCES.map(({ value, label }) => {
               const list = shared.filter(type => (type.audience ?? 'everyone') === value);
               return list.length > 0 && (
@@ -194,7 +211,7 @@ export default function AppointmentTypesSettings({ styles: s }) {
                   <ul className={styles.list} aria-label={label}>{list.map(row)}</ul>
                 </div>
               );
-            }) : <p className={styles.empty}>{artist ? `None yet. Add one like “${artist.serviceType === 'piercing' ? 'Ear piercing, 30 minutes, $60' : 'Small tattoo, 2 hours, $300'}”.` : 'None yet. Add one every artist does, like a consultation.'}</p>}
+            }) : <p className={styles.empty}>{artist ? `None yet. ${firstName(artist.name)} adds their own in the Vanta app, and clients can book the shared types meanwhile.` : 'None yet. Add one every artist does, like a consultation.'}</p>}
         </div>
       )}
 
@@ -210,10 +227,8 @@ export default function AppointmentTypesSettings({ styles: s }) {
         </div>
       )}
 
-      <ArtistsEditSetting />
-
       {editing && (
-        <TypeDialog type={editing.type ?? null} defaultFor={editing.for ?? EVERYONE} artists={artists ?? []} defaultColor={nextColor} onRemove={type => { setEditing(null); setRemoving(type); }} onClose={() => setEditing(null)} />
+        <TypeDialog type={editing.type ?? null} defaultFor={editing.for ?? EVERYONE} defaultColor={nextColor} onRemove={type => { setEditing(null); setRemoving(type); }} onClose={() => setEditing(null)} />
       )}
       {removing && (
         <Dialog title={`Remove ${removing.name}?`} description="It won’t be offered for new bookings. Bookings that already have it keep it and its colour."
@@ -231,32 +246,6 @@ export default function AppointmentTypesSettings({ styles: s }) {
   );
 }
 
-// Whether artists change their own appointment types (price and deposit too) from the Vanta app.
-// Shared types stay the studio's either way.
-function ArtistsEditSetting() {
-  const [on, setOn] = useState(null);
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    getAppointmentTypeSettings().then(d => setOn(d?.artists_edit !== false)).catch(() => setOn(true));
-  }, []);
-  async function change(next) {
-    setSaving(true);
-    try { const d = await setAppointmentTypeSettings(next); setOn(d.artists_edit); }
-    catch (e) { showError(e); }
-    finally { setSaving(false); }
-  }
-  if (on === null) return null;
-  return (
-    <label className={styles.setting}>
-      <span className={styles.settingText}>
-        <span className={styles.settingTitle}>Artists can edit their own types</span>
-        <span className={styles.settingHint}>From the Vanta app: name, length, price and deposit. Only you can edit shared types.</span>
-      </span>
-      <Switch aria-label="Artists can edit their own types" checked={on} disabled={saving} onChange={change} />
-    </label>
-  );
-}
-
 function typePriceLabel(type) {
   const basis = priceBasis(type.price_basis);
   if (basis) return basis.short;
@@ -266,9 +255,9 @@ function typePriceLabel(type) {
 // A new type's likely rate from its length.
 const basisForLength = minutes => (minutes >= 420 ? 'full_day' : minutes >= 210 ? 'half_day' : 'hourly');
 
-function TypeDialog({ type, defaultFor, artists, defaultColor, onRemove, onClose }) {
-  const [owner, setOwner] = useState(type ? (type.artist_id ?? type.audience ?? EVERYONE) : defaultFor); // an artist's id, or an audience
-  const isShared = AUDIENCES.some(a => a.value === owner);
+// A shared type (an artist's own come from their list in the app).
+function TypeDialog({ type, defaultFor, defaultColor, onRemove, onClose }) {
+  const [owner, setOwner] = useState(type ? (type.audience ?? EVERYONE) : defaultFor); // who it's for
   const [price, setPrice] = useState(type?.price != null && !type?.price_basis ? String(type.price) : '');
   const [name, setName] = useState(type?.name ?? '');
   const [hours, setHours] = useState(type ? Math.floor(type.duration_minutes / 60) : 1);
@@ -281,8 +270,8 @@ function TypeDialog({ type, defaultFor, artists, defaultColor, onRemove, onClose
   const [problem, setProblem] = useState('');
 
   const length = Number(hours) * 60 + Number(minutes);
-  // An artist's own type usually has its own price; a shared one follows their rates.
-  const chosenBasis = basis ?? (isShared ? basisForLength(length) : 'fixed');
+  // A shared type follows each artist's rates by default.
+  const chosenBasis = basis ?? basisForLength(length);
   const money = v => (v.trim() === '' ? null : Number(v));
 
   async function save(event) {
@@ -297,7 +286,7 @@ function TypeDialog({ type, defaultFor, artists, defaultColor, onRemove, onClose
       const body = {
         name: name.trim(), duration_minutes: length, color, deposit: money(deposit),
         price: chosenBasis === 'fixed' ? Number(price) : null, price_basis: rate,
-        artist_id: isShared ? null : owner, audience: isShared ? owner : 'everyone',
+        artist_id: null, audience: owner,
       };
       if (type) await updateAppointmentType(type.id, body);
       else await createAppointmentType(body);
@@ -320,18 +309,11 @@ function TypeDialog({ type, defaultFor, artists, defaultColor, onRemove, onClose
           <span className={styles.previewTitle}>{name.trim() || 'Appointment type'}</span>
           <span className={styles.previewMeta}>{[formatTypeLength(length), chosenBasis === 'fixed' ? (Number(price) > 0 ? formatMoney(Number(price)) : null) : priceBasis(chosenBasis)?.short].filter(Boolean).join(' · ')}</span>
         </div>
-        {artists.length > 0 && (
-          <Field label="For">
-            <Select value={owner} onChange={e => setOwner(e.target.value)}>
-              <optgroup label="One artist">
-                {artists.map(a => <option key={artistKey(a)} value={artistKey(a)}>{a.name}</option>)}
-              </optgroup>
-              <optgroup label="Shared">
-                {AUDIENCES.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
-              </optgroup>
-            </Select>
-          </Field>
-        )}
+        <Field label="For">
+          <Select value={owner} onChange={e => setOwner(e.target.value)}>
+            {AUDIENCES.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+          </Select>
+        </Field>
                 <Field label="Name" required>
           <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Full day" maxLength={60} autoFocus />
         </Field>

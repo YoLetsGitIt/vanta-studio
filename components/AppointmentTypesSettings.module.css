@@ -35,6 +35,10 @@
 @media (hover: hover) and (pointer: fine) { .row:hover { background: var(--bg-row-hover); } }
 .row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: 12px; }
 .row[data-off] .rowText, .row[data-off] .swatch { opacity: 0.6; }
+/* An artist's own type: shown, not edited here. */
+.row[data-static] { cursor: default; }
+.row[data-static]:active { background: transparent; }
+@media (hover: hover) and (pointer: fine) { .row[data-static]:hover { background: transparent; } }
 .swatch { width: 5px; align-self: stretch; min-height: 2.2rem; border-radius: 4px; flex-shrink: 0; }
 /* The price drops under the name when there's no room beside it (large text). */
 .rowBody { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.15rem 0.85rem; }
