@@ -1257,8 +1257,8 @@ function useWeekEntries(date, refreshKey, enabled = true) {
 
 const dayKeyOf = e => localDateKey(new Date(e.chosenTime));
 
-// The top of the schedule on a phone, in every view: the date (or week), the List / Day /
-// Week switch, and the week with a dot under days that have bookings. children: the
+// The top of the schedule on a phone, in every view: the date (or week) with the List /
+// Day / Week switch beside it, and the week with a dot under days that have bookings. children: the
 // filter row (artist chips in List; the Day and Week calendars' own filter).
 function PhoneScheduleHeader({ date, setDate, view, onView, locale, weekEntries, children }) {
   const { t } = useLanguage();
@@ -1289,11 +1289,12 @@ function PhoneScheduleHeader({ date, setDate, view, onView, locale, weekEntries,
   const headRow = (
     <div className={ps.headRow}>
       <h1 className={ps.heading}>
-        <span className={ps.weekday}>{week ? t('sched_week') : selectedKey === todayKey ? t('today') : date.toLocaleDateString(locale, { weekday: 'long' })}</span>
-        <span className={ps.date}>{week ? weekRangeLabel(date, locale) : date.toLocaleDateString(locale, { day: 'numeric', month: 'long' })}</span>
+        <span className={ps.weekday}>{week ? t('sched_week') : selectedKey === todayKey ? t('today') : date.toLocaleDateString(locale, { weekday: 'short' })}</span>
+        <span className={ps.date}>{week ? weekRangeLabel(date, locale) : date.toLocaleDateString(locale, { day: 'numeric', month: selectedKey === todayKey ? 'long' : 'short' })}</span>
       </h1>
       <div className={ps.headActions}>
         {!showingToday && <button type="button" className={ps.todayBtn} onClick={() => setDate(new Date())}>{t('today')}</button>}
+        <PhoneViewSwitch view={view} onView={onView} />
       </div>
     </div>
   );
@@ -1304,11 +1305,6 @@ function PhoneScheduleHeader({ date, setDate, view, onView, locale, weekEntries,
       <div className={`studio-calendar-fold ${ps.top} ${ps.fold}`}>
         {headRow}
         {children}
-        {/* The count and the view switch, under the filter. */}
-        <div className={ps.calendarBar}>
-          <PhoneViewBar view={view} onView={onView} count={entries == null ? null : entries.filter(e => e.chosenTime && e.status !== 'cancelled'
-            && (week ? weekStartFor(new Date(e.chosenTime)).getTime() === start.getTime() : dayKeyOf(e) === selectedKey)).length} />
-        </div>
       </div>
       <div ref={keepRef} className={`studio-calendar-keep ${ps.keep}`}>{strip}</div>
     </>
@@ -1404,18 +1400,6 @@ function PhoneDateStrip({ date, setDate, week, onView, locale, busyDays }) {
   );
 }
 
-// The row above the bookings: how many there are, and the List / Day / Week switch.
-function PhoneViewBar({ count, view, onView }) {
-  return (
-    <div className={ps.viewBar}>
-      {count == null
-        ? <span className={`skeleton ${ps.summarySkeleton}`} aria-hidden="true" />
-        : <span className={ps.summary}>{count === 1 ? '1 booking' : `${count} bookings`}</span>}
-      <PhoneViewSwitch view={view} onView={onView} />
-    </div>
-  );
-}
-
 function PhoneAgenda({ date, setDate, onView, locale }) {
   const { t } = useLanguage();
   const { byId: typesById } = useAppointmentTypes();
@@ -1462,7 +1446,6 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
       </PhoneScheduleHeader>
 
       <div className={ps.body}>
-        <PhoneViewBar count={entries === null ? null : dayEntries.length} view="list" onView={onView} />
         {error && <p className={ps.message} role="alert">{error}</p>}
         {!error && entries === null && <ScheduleListSkeleton />}
         {!error && entries !== null && dayEntries.length === 0 && (

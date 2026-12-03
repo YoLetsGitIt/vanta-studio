@@ -7,15 +7,15 @@
    calendar's scrolling; see mobile.css). */
 .fold { padding-bottom: 0; }
 .keep { padding: 6px 8px 0; border-bottom: 1px solid var(--border); background: var(--bg-base); }
-.headRow { margin-bottom: 10px; }
-.headRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.headRow { margin-bottom: 4px; }
+.headRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; min-height: 44px; }
 .heading { margin: 0; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
 .weekday { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text-muted); line-height: 1.2; }
 .date { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); line-height: 1.2; }
-.headActions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.headActions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto; }
 .todayBtn {
-  min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border-strong);
-  background: transparent; color: var(--text); font: inherit; font-size: 0.875rem; font-weight: 650; cursor: pointer;
+  min-height: 36px !important; min-width: 0 !important; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: transparent; color: var(--text); font: inherit; font-size: 0.8125rem; font-weight: 650; cursor: pointer;
 }
 
 /* The Day and Week calendars' own artist filter, in the header. */
@@ -26,10 +26,10 @@
 /* List / Day / Week */
 .views { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: var(--bg-chip); }
 .views button {
-  min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent;
+  min-height: 34px !important; min-width: 0 !important; padding: 0 10px; border: 0; border-radius: 8px; background: transparent;
   color: var(--text-muted); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer;
 }
-.views button[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); }
+.views button[aria-pressed="true"] { background: var(--bg-card); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 14%); }
 
 /* The dates: a strip of days, seven to a screen, scrolling sideways and settling on a
    week. The arrows (keyboard and screen readers) show only when focused. */
@@ -68,30 +68,27 @@
 
 /* Artists: All, then each artist, scrolling sideways. */
 .artists {
-  display: flex; gap: 8px; overflow-x: auto; margin: 10px -16px 0; padding: 0 16px 12px;
-  border-bottom: 1px solid var(--border); scrollbar-width: none; overscroll-behavior-x: contain;
+  display: flex; gap: 6px; overflow-x: auto; margin: 6px -16px 0; padding: 0 16px 10px;
+  scrollbar-width: none; overscroll-behavior-x: contain;
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 .artists::after { content: ''; flex: 0 0 16px; }
 .artists::-webkit-scrollbar { display: none; }
 .artist {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px 0 6px;
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 36px !important; padding: 0 12px 0 4px;
   border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-dim);
   font: inherit; font-size: 0.875rem; font-weight: 600; white-space: nowrap; cursor: pointer;
 }
-.artist[data-all] { padding-left: 14px; }
+.artist[data-all] { padding-left: 12px; }
+.artist .avatar { width: 1.5rem; height: 1.5rem; font-size: 0.625rem; }
 .artist[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg-base); }
 .avatar {
   width: 1.75rem; height: 1.75rem; border-radius: 50%; flex-shrink: 0; object-fit: cover;
   display: inline-grid; place-items: center; background: var(--bg-chip); color: var(--text-muted); font-size: 0.6875rem; font-weight: 700;
 }
 
-.body { padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 10px; }
-.viewBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 2px 2px; }
-.summary { font-size: 0.8125rem; font-weight: 600; color: var(--text-muted); }
-.summarySkeleton { display: block; width: 5.5rem; height: 0.8125rem; border-radius: 6px; background: var(--bg-chip); }
-.calendarBar { margin: 0 -16px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.body { padding: 6px 16px 28px; display: flex; flex-direction: column; gap: 10px; }
 
 /* A booking: time on the left, a bar in its type's colour, then who and what. */
 .card {
