@@ -1408,7 +1408,6 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
   const [nowTick, setNowTick] = useState(() => Date.now());
   const actions = useBookingActions(() => { invalidatePrefix('schedule:'); setRefreshKey(k => k + 1); });
   const { entries, artists, error } = useWeekEntries(date, refreshKey);
-  const artistRow = useSideScroll();
 
   useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 60000); return () => clearInterval(id); }, []);
   useEffect(() => {
@@ -1432,15 +1431,13 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
   return (
     <div className={ps.page}>
       <PhoneScheduleHeader date={date} setDate={setDate} view="list" onView={onView} locale={locale} weekEntries={entries}>
+        {/* Which artist's bookings show: a dropdown, the same as in Day and Week. */}
         {artists.length > 1 && (
-          <div ref={artistRow} className={ps.artists} role="group" aria-label="Artists shown">
-            <button type="button" className={ps.artist} data-all aria-pressed={artistFilter === 'all'} onClick={() => setArtistFilter('all')}>{t('sched_all_artists')}</button>
-            {artistChips.map(a => (
-              <button key={a.artistId} type="button" className={ps.artist} aria-pressed={artistFilter === a.artistId} onClick={() => setArtistFilter(a.artistId)}>
-                {a.profileImage ? <img src={a.profileImage} alt="" className={ps.avatar} /> : <span className={ps.avatar} aria-hidden="true">{initials(a.name)}</span>}
-                {a.name.split(' ')[0]}
-              </button>
-            ))}
+          <div className={ps.filterRow}>
+            <select className="studio-schedule-filter-select" aria-label="Artists shown" value={artistFilter} onChange={e => setArtistFilter(e.target.value)}>
+              <option value="all">{t('sched_all_artists')} ({artists.length})</option>
+              {artistChips.map(a => <option key={a.artistId} value={a.artistId}>{a.name}{bookedIds.has(a.artistId) ? ' · booked' : ''}</option>)}
+            </select>
           </div>
         )}
       </PhoneScheduleHeader>
