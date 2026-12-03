@@ -11,6 +11,7 @@ import {
 import { requestConfirmation, showError, showFeedback } from '@/lib/feedback';
 import styles from './marketing.module.css';
 import MailboxConnections from './MailboxConnections';
+import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 
 function statusBadge(status, mt) {
   if (status === 'verified') return <span className={`${styles.pill} ${styles.pillOn}`}>{mt('Verified')}</span>;
@@ -62,6 +63,7 @@ export default function SenderSettings({ settings = {}, available, domainAvailab
   }, [settings.domain, domainAvailable]);
 
   async function save() {
+    if (form.reply_to?.trim() && !validEmail(form.reply_to)) { setError(`Reply-to email: ${EMAIL_ERROR}`); return; }
     setSaving(true); setError('');
     try {
       const res = await saveMarketingSettings(form);

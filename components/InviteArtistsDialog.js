@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Dialog from '@/components/ui/Dialog';
 import { cancelArtistInvite, getArtistInvites, inviteArtist, resetArtistInviteLink } from '@/lib/api';
+import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 
 // Invite artists to the studio: share the studio code (typed into the app), or
 // email an invite. Artists who join are connected straight away.
@@ -34,6 +35,7 @@ export default function InviteArtistsDialog({ studioName, onClose }) {
     event.preventDefault();
     const value = email.trim();
     if (!value) return;
+    if (!validEmail(value)) { setError(EMAIL_ERROR); setNotice(null); return; }
     await run('send', async () => {
       setData(await inviteArtist(value));
       setEmail('');

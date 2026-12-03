@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getConsentCopySetting, updateConsentCopySetting } from '@/lib/api';
 import { showFeedback } from '@/lib/feedback';
+import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 
 // Settings → Consent form: email the studio a PDF of every consent form a client signs.
 // Off until the studio turns it on. The address is the studio's account email unless
@@ -63,7 +64,7 @@ export default function ConsentCopySettings({ styles: s }) {
         <form
           noValidate
           style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid var(--border)', paddingTop: 14 }}
-          onSubmit={event => { event.preventDefault(); if (changed) save({ enabled: true, email: address.trim() }); }}
+          onSubmit={event => { event.preventDefault(); if (!changed) return; if (!validEmail(address)) { setError(EMAIL_ERROR); return; } save({ enabled: true, email: address.trim() }); }}
         >
           <label htmlFor="consent-copy-email" style={s.label}>Send to</label>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

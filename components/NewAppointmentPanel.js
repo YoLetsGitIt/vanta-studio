@@ -16,6 +16,7 @@ import { bookingActions } from '@/lib/bookingActions';
 import { formatTypeLength, offeredBy, priceBasis, priceFor, useAppointmentTypes, useArtistRates } from '@/lib/appointmentTypes';
 import Button from '@/components/ui/Button';
 import styles from './NewAppointmentPanel.module.css';
+import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 
 const DURATION_OPTIONS = [
   { label: '30 min', value: 30 },
@@ -364,7 +365,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   const clientName = clientMode === 'search'
     ? (selectedClient?.name || '')
     : [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
-  const emailInvalid = !!clientEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail.trim());
+  const emailInvalid = !!clientEmail.trim() && !validEmail(clientEmail);
   const phoneInvalid = !!clientPhone.trim() && clientPhone.replace(/\D/g, '').length < 7;
   const quote = Number(finalPrice || 0);
   const deposit = Number(depositAmount || 0);
@@ -383,7 +384,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
       return otherStart < end && otherEnd > start;
     }) ?? null;
   }, [artistId, chosenDateTime?.getTime(), durationMins, daySchedule]); // eslint-disable-line react-hooks/exhaustive-deps
-  const validationError = (emailInvalid ? 'Enter a valid client email address.' : '')
+  const validationError = (emailInvalid ? `Client email: ${EMAIL_ERROR}` : '')
     || (phoneInvalid ? 'Enter a valid client phone number.' : '')
     || (artistConflict ? 'This artist already has an appointment at that time.' : '')
     || (depositInvalid ? (deposit <= 0 ? 'Enter a deposit amount.' : 'The deposit cannot be greater than the quoted price.') : '');

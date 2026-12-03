@@ -15,6 +15,7 @@ import AddressFields, { EMPTY_ADDRESS, addressProblem } from '@/components/forms
 import { addressAnswers, addressFieldOf, withAddressField } from '@/lib/consent-address';
 import { uploadPhotoIdAnswers, signStudioPhotoId } from '@/lib/photoId';
 import AppPromo from '@/components/AppPromo';
+import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 
 // The studio's reusable consent QR code lands here (/consent?s=<studioId>). Unlike the
 // emailed single-use link on vanta.tattoo, the client must sign in or create an account
@@ -183,6 +184,7 @@ function ConsentForm({ onStyle }) {
       }
       if (isMinor && t.requires_minor_guardian) {
         if (!guardianName.trim()) { setSubmitErr('Please provide the guardian\'s name.'); return; }
+        if (guardianEmail.trim() && !validEmail(guardianEmail)) { setSubmitErr(`Guardian email: ${EMAIL_ERROR}`); return; }
         if (!guardianSigBlobs[t.id]) { setSubmitErr(`Guardian signature required for "${t.name}".`); return; }
       }
     }
