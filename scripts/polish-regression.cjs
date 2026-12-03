@@ -44,7 +44,7 @@ const results=[];
   await run('piercing-detail',async(p,c)=>{
    await c.route('**/studio/me/bookings/booking-1',r=>r.fulfill({json:{...booking,session_type:'piercing',body_location:'Nostril'}}));
    await p.goto(studio+'/dashboard/appointments.html?booking=booking-1',{waitUntil:'networkidle'});
-   await p.getByRole('heading',{name:'Piercing',exact:true}).waitFor();if((p.viewportSize()?.width??1280)>760)await p.getByRole('button',{name:/^Copy email: /}).waitFor();else await p.getByRole('button',{name:/, view client$/}).waitFor(); // phones: the email is on the client's page
+   if((p.viewportSize()?.width??1280)>760){await p.getByRole('heading',{name:'Piercing',exact:true}).waitFor();await p.getByRole('button',{name:/^Copy email: /}).waitFor();}else{await p.locator('.studio-bdp-row',{hasText:'Piercing'}).getByText('Nostril').waitFor();await p.getByRole('button',{name:/, view client$/}).waitFor();} // phones: a summary row; the email is on the client's page
   });
   for(const [lang,title,campaigns,newCampaign,settings] of [['en','Create and send','Your email campaigns','New email campaign','Settings'],['zh-Hans','创建并发送','你的邮件活动','新邮件活动','设置'],['ko','작성 및 발송','내 이메일 캠페인','새 이메일 캠페인','설정']])await run('marketing-'+lang,async(p)=>{
    await p.goto(studio+'/dashboard/marketing.html',{waitUntil:'networkidle'});await p.getByRole('heading',{name:title,exact:true}).waitFor();await p.getByRole('heading',{name:campaigns,exact:true}).waitFor();

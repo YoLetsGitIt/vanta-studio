@@ -1,7 +1,7 @@
-// Booking details on a phone, simplified: the first screen holds the appointment, price,
-// consent and health; email, "Deposit: None", the source pill and long explanations are
-// left out; notes, timeline, marketing and other bookings wait behind "More details",
-// which opens and closes them. Desktop keeps everything in view. Booking details have no
+// Booking details on a phone: the appointment, then one list of rows (price, deposit,
+// consent, type, allergies, the tattoo); email, "Deposit: None", the source pill and long
+// explanations are left out; notes, timeline, marketing and other bookings wait behind
+// "More details", which opens and closes them; No show and Cancel wait behind •••. Desktop keeps everything in view. Booking details have no
 // SMS reminder switch, and email marketing is shown read only. All requests mocked.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
@@ -34,6 +34,17 @@ const walkin = { ...booking, source: 'walkin', chosen_time: local(start), length
         assert.equal(await visible('None'), false, 'no "Deposit: None"');
         assert.equal(await visible('Timeline'), false, 'timeline waits behind More details');
         assert.equal(await visible('Marketing'), false, 'marketing waits behind More details');
+        await panel.locator('.studio-bdp-row', { hasText: 'Price' }).waitFor();
+        assert.equal(await panel.locator('.studio-detail-section', { hasText: 'Payment' }).count(), 0, 'no Payment card');
+        // The main step, with No show and Cancel behind •••.
+        assert.equal(await panel.getByRole('button', { name: /No show/ }).count(), 0);
+        await page.getByRole('button', { name: 'More actions' }).click();
+        const sheet = page.getByRole('menu', { name: 'More actions' });
+        await sheet.getByRole('menuitem', { name: 'No show' }).waitFor();
+        await sheet.getByRole('menuitem', { name: 'Cancel booking' }).waitFor();
+        await page.keyboard.press('Escape');
+        await sheet.waitFor({ state: 'hidden' });
+        await panel.getByRole('button', { name: /Mark complete/ }).waitFor();
         await more.click();
         await panel.getByText('Timeline').first().waitFor();
         await panel.getByText('Marketing').first().waitFor();
@@ -45,6 +56,8 @@ const walkin = { ...booking, source: 'walkin', chosen_time: local(start), length
         assert.equal(await more.isVisible().catch(() => false), false, 'no More details on desktop');
         assert.equal(await visible('Timeline'), true);
         assert.equal(await visible(/Its length is recorded/), true);
+        await panel.getByRole('button', { name: /No show/ }).waitFor();
+        assert.equal(await page.getByRole('button', { name: 'More actions' }).count(), 0);
       }
       if (phone) await more.click();
       assert.equal(await panel.getByText('SMS reminder').count(), 0, 'no SMS reminder');

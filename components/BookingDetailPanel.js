@@ -121,6 +121,15 @@ export default function BookingDetailPanel({
   const [editOpen, setEditOpen] = useState(false);
   // Phones: whether More details is open, for this booking only.
   const [more, setMore] = useState({ booking: null, open: false });
+  // Phones get their own short layout: one summary list, the rest under More details.
+  const isPhone = useIsPhone();
+  const [actionsOpen, setActionsOpen] = useState(false);
+  useEffect(() => {
+    if (!actionsOpen) return;
+    const close = e => { if (e.key === 'Escape') { e.stopPropagation(); setActionsOpen(false); } };
+    window.addEventListener('keydown', close, true);
+    return () => window.removeEventListener('keydown', close, true);
+  }, [actionsOpen]);
   const [resending, setResending] = useState(false);
   const [changeSaving, setChangeSaving] = useState(false); // closing a reschedule request / marking a refund sent
   // Offering the client times to choose from (up to three), as local date + time.
@@ -615,6 +624,27 @@ export default function BookingDetailPanel({
   }
 
   const moreOpen = more.booking === bookingId && more.open;
+  // The studio's appointment type, in its schedule colour; change it here (header on
+  // desktop, a row of the summary on phones).
+  const typeChip = bookingId && booking && (activeTypes.length > 0 || appointmentTypeId) ? (() => {
+              // The studio's appointment type, in its schedule colour; change it here.
+              const current = appointmentTypeId ? typesById[appointmentTypeId] : null;
+              // The booking's artist's types; its current one stays listed even if it's no
+              // longer one of theirs (removed, or the booking moved to another artist).
+              const offered = offeredBy(activeTypes, booking.artist_id, bookingKind(booking));
+              const options = current && !offered.some(t => t.id === current.id) ? [current, ...offered] : offered;
+              return (
+                <label className="studio-type-chip" style={{ ...p.typeTag, ...p.typeChip, ...(current ? { borderColor: current.color, background: `color-mix(in srgb, ${current.color} 12%, var(--bg-card))`, color: 'var(--text)' } : {}) }}>
+                  <span aria-hidden="true" style={{ ...p.typeDot, background: current?.color ?? 'transparent', border: current ? 'none' : '1.5px dashed var(--text-muted)' }} />
+                  <span>{typeSaving ? 'Saving…' : current?.name ?? 'Add type'}</span>
+                  <span aria-hidden="true" style={{ fontSize: '0.7rem', opacity: 0.7 }}>▾</span>
+                  <select aria-label="Appointment type" value={appointmentTypeId ?? ''} disabled={typeSaving} onChange={e => changeAppointmentType(e.target.value || null)} style={p.typeSelect}>
+                    <option value="">No type</option>
+                    {options.map(type => <option key={type.id} value={type.id}>{type.name} ({formatTypeLength(type.duration_minutes)}){type.archived ? ' (removed)' : ''}</option>)}
+                  </select>
+                </label>
+              );
+  })() : null;
   const offeredTimes = !chosenTime && currentOffer?.times?.length ? currentOffer.times : null;
   const heroTime = chosenTime ?? (offeredTimes ? null : proposedTime) ?? null;
   const heroCaption = chosenTime ? 'Appointment' : offeredTimes ? `Times offered · waiting for ${clientName !== '—' ? clientName.split(' ')[0] : 'the client'} to choose` : proposedTime ? 'Proposed time' : 'Time to be arranged';
@@ -693,8 +723,8 @@ export default function BookingDetailPanel({
               )}
               {email && phone && <span className="studio-bdp-sep" aria-hidden="true" style={{ color: 'var(--text-ghost)' }}>·</span>}
               {phone && <a href={`sms:${phone}`} style={p.contactLink} title="Send a text">{phone}</a>}
-              {clientAge != null && (email || phone) && <span className="studio-bdp-sep" aria-hidden="true" style={{ color: 'var(--text-ghost)' }}>·</span>}
-              {clientAge != null && (
+              {clientAge > 0 && (email || phone) && <span className="studio-bdp-sep" aria-hidden="true" style={{ color: 'var(--text-ghost)' }}>·</span>}
+              {clientAge > 0 && (
                 <span className="studio-bdp-age" style={{ ...p.contactLink, cursor: 'default' }} title={fmtDob(String(clientDob).slice(0, 10))}>
                   <span className="studio-bdp-dob">{fmtDob(String(clientDob).slice(0, 10))} (</span>{clientAge} yrs<span className="studio-bdp-dob">)</span>
                 </span>
@@ -703,25 +733,7 @@ export default function BookingDetailPanel({
           )}
           <div style={p.headerPills}>
             {status && <Pill colors={sc}>{statusLabel(displayStatus)}</Pill>}
-            {bookingId && booking && (activeTypes.length > 0 || appointmentTypeId) && (() => {
-              // The studio's appointment type, in its schedule colour; change it here.
-              const current = appointmentTypeId ? typesById[appointmentTypeId] : null;
-              // The booking's artist's types; its current one stays listed even if it's no
-              // longer one of theirs (removed, or the booking moved to another artist).
-              const offered = offeredBy(activeTypes, booking.artist_id, bookingKind(booking));
-              const options = current && !offered.some(t => t.id === current.id) ? [current, ...offered] : offered;
-              return (
-                <label className="studio-type-chip" style={{ ...p.typeTag, ...p.typeChip, ...(current ? { borderColor: current.color, background: `color-mix(in srgb, ${current.color} 12%, var(--bg-card))`, color: 'var(--text)' } : {}) }}>
-                  <span aria-hidden="true" style={{ ...p.typeDot, background: current?.color ?? 'transparent', border: current ? 'none' : '1.5px dashed var(--text-muted)' }} />
-                  <span>{typeSaving ? 'Saving…' : current?.name ?? 'Add type'}</span>
-                  <span aria-hidden="true" style={{ fontSize: '0.7rem', opacity: 0.7 }}>▾</span>
-                  <select aria-label="Appointment type" value={appointmentTypeId ?? ''} disabled={typeSaving} onChange={e => changeAppointmentType(e.target.value || null)} style={p.typeSelect}>
-                    <option value="">No type</option>
-                    {options.map(type => <option key={type.id} value={type.id}>{type.name} ({formatTypeLength(type.duration_minutes)}){type.archived ? ' (removed)' : ''}</option>)}
-                  </select>
-                </label>
-              );
-            })()}
+            {!isPhone && typeChip}
             {source && (
               // Studio, walk-in or personal: decides how the money is counted.
               <span className="studio-bdp-source" style={{ ...p.typeTag, color: 'var(--text-muted)' }} title="Booking source">
@@ -972,6 +984,86 @@ export default function BookingDetailPanel({
           const canRecord = depositRequired && !paid && ['confirmed', 'awaiting_payment', 'requires_confirmation', 'deposit_expired'].includes(status);
           const showConsent = Boolean(email) || consentSubmissions.length > 0;
           const consentTone = consentStatus === 'current' ? 'success' : consentStatus === 'outdated' ? 'warning' : 'danger';
+          if (isPhone) {
+            // Phones: one list, a row per thing that matters for the session. Each row is
+            // a label and its answer; a row with something to do carries that one action.
+            const sorted = [...consentSubmissions].sort((x, y) => new Date(y.submitted_at || 0) - new Date(x.submitted_at || 0));
+            const consentLoadingNow = consentLoading || submissionsLoading;
+            const needsForm = email && !consentLoadingNow && (consentStatus === 'none' || consentStatus === 'outdated');
+            const tattoo = [size, placement, color && color.replace(/^Color\b/, 'Colour')].filter(Boolean).join(' · ');
+            const Row = ({ label, children, sub, className }) => (
+              <div className={`studio-bdp-row${className ? ` ${className}` : ''}`}>
+                <span className="studio-bdp-row-label">{label}</span>
+                <span className="studio-bdp-row-value">{children}</span>
+                {sub && <span className="studio-bdp-row-sub">{sub}</span>}
+              </div>
+            );
+            const depositWord = { paid: 'Paid', unconfirmed: 'Check it arrived', claimed: 'Client says paid', expired: 'Link expired', link: 'Link sent', overdue: 'Overdue', due: 'Due', neverPaid: 'Not paid' }[depositState];
+            return (
+              <div className="studio-bdp-summary">
+                {!submissionsLoading && <ConsentFlagNotice submissions={sorted} />}
+                {canEditQuote ? (
+                  <div className="studio-bdp-row studio-bdp-row--quote">
+                    <EditableQuote key={bookingId} label="Price" value={quote} money={money} disabled={actionLoading}
+                      onSave={async value => {
+                        await setBookingQuote(bookingId, value);
+                        setQuoteOverride({ booking: bookingId, value });
+                        showFeedback('Price updated', 'success');
+                        forgetBookings();
+                      }} />
+                    {balance != null && <span className="studio-bdp-row-sub">{money(balance)} left to pay</span>}
+                  </div>
+                ) : (
+                  <Row label={showCompleted && finalPrice != null ? 'Final price' : 'Price'} sub={balance != null ? `${money(balance)} left to pay` : null}>
+                    {price != null ? <strong>{money(price)}</strong> : <span className="studio-bdp-muted">Not set</span>}
+                  </Row>
+                )}
+                {hasDeposit && (
+                  <Row label="Deposit" className={`studio-bdp-row--${pill?.tone ?? 'plain'}`}
+                    sub={depositState === 'claimed' && clientSaysPaid ? (
+                      <span role="status">{firstNm} says they’ve paid · {clientSaysPaid.method === 'payid' ? 'PayID' : 'Bank transfer'} · {new Date(clientSaysPaid.recorded_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                    ) : depositState === 'paid' && note ? note.split('. ')[0].replace(/\.?$/, '.') : note}>
+                    {depositAmount != null ? money(depositAmount) : '—'} <span className="studio-bdp-row-state">{depositWord}</span>
+                  </Row>
+                )}
+                {canRecord && (
+                  <div className="studio-bdp-row-action">
+                    <MarkDepositReceivedButton bookingId={bookingId} clientName={clientName !== '—' ? clientName : undefined} disabled={actionLoading}
+                      label={clientSaysPaid ? 'Mark received' : 'Mark deposit received'}
+                      onReceived={result => setReceivedDeposit({ id: bookingId, at: new Date().toISOString(), status: result?.status, method: result?.method })} />
+                    {chosenTime && status !== 'deposit_expired' && (
+                      <CancelDepositButton bookingId={bookingId} variant="ghost" className="studio-quiet-link" onCancelled={() => setCancelledDepositId(bookingId)} disabled={actionLoading} />
+                    )}
+                  </div>
+                )}
+                {showConsent && (consentLoadingNow ? (
+                  <Row label="Consent"><span className="studio-bdp-muted">{t('loading')}</span></Row>
+                ) : sorted.length > 0 && !needsForm ? (
+                  <div className="studio-bdp-row studio-bdp-row--consent">
+                    <span className="studio-bdp-row-label">Consent</span>
+                    <ConsentSubmissionCard sub={sorted[0]} templates={consentTemplates} compact />
+                  </div>
+                ) : (
+                  <>
+                    <Row label="Consent" className="studio-bdp-row--danger">
+                      <span className="studio-bdp-row-state">{consentStatus === 'outdated' ? 'Older form signed' : 'Not signed'}</span>
+                    </Row>
+                    {email && (
+                      <div className="studio-bdp-row-action">
+                        <Button variant="secondary" size="sm" onClick={() => handleSendConsentLink('__inline__')}
+                          loading={linkGeneratingId === '__inline__'} loadingLabel="Sending…" disabled={linkSentId === '__inline__'}>
+                          {linkSentId === '__inline__' ? 'Link sent ✓' : 'Send consent link'}
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                ))}
+                {typeChip && <div className="studio-bdp-row studio-bdp-row--type"><span className="studio-bdp-row-label">Type</span>{typeChip}</div>}
+                {allergies && <Row label={t('bdp_allergies')} className="studio-bdp-row--warning">{allergies}</Row>}
+                {tattoo && <Row label={booking?.session_type === 'piercing' ? 'Piercing' : 'Tattoo'}>{tattoo}</Row>}
+              </div>
+            );
+          }
           return (
             <div className={panelLayout.glance} style={{ ...p.glance, '--tiles': showConsent ? 2 : 1 }}>
               <section className="studio-detail-section" style={p.summaryCard} aria-labelledby="bdp-payment-title">
@@ -1152,6 +1244,8 @@ export default function BookingDetailPanel({
           </div>
         )}
 
+        {/* On phones these wait under More details (the summary lists allergies and the tattoo). */}
+        <div className={isPhone ? 'studio-bdp-extra' : undefined} style={isPhone ? undefined : { display: 'contents' }}>
         {/* ── Client health and preferences ── */}
         {(allergies || designPreferences.length > 0 || painTolerance) && (
         <Section title="Client">
@@ -1173,7 +1267,9 @@ export default function BookingDetailPanel({
         </Section>
         )}
 
-        {/* ── Finished work ── */}
+        </div>
+
+        {/* ── Finished work ── (on phones too: the photos stay on the first screen) */}
         {finishedPhotos.length > 0 && (
           <Section title="Finished work">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -1186,6 +1282,7 @@ export default function BookingDetailPanel({
           </Section>
         )}
 
+        <div className={isPhone ? 'studio-bdp-extra' : undefined} style={isPhone ? undefined : { display: 'contents' }}>
         {/* ── Tattoo ── */}
         {(sessionType || placement || size || color || design || refImages.length > 0) && (
           <Section title={booking?.session_type === 'piercing' ? 'Piercing' : 'Tattoo'}>
@@ -1214,6 +1311,8 @@ export default function BookingDetailPanel({
             )}
           </Section>
         )}
+
+        </div>
 
         {/* ── Station picker ── */}
         {stationStep && (
@@ -1425,8 +1524,23 @@ export default function BookingDetailPanel({
         <AssignArtistModal booking={booking} artists={bookTimeArtists} onClose={() => setAssignOpen(false)}
           onAssigned={async name => { showFeedback(`Sent to ${name} to send times`, 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
       )}
+      {(() => {
+        // Phones: beside the main step (Mark complete / Confirm), the rest live behind ⋯.
+        const hasMain = (canComplete && onComplete) || (canConfirm && onConfirm);
+        const tucked = isPhone && hasMain ? [
+          canComplete && onNoShow && { label: t('bdp_no_show'), run: onNoShow },
+          canConfirm && onReassign && { label: t('reassign'), run: onReassign },
+          canReject && onReject && { label: t('reject'), run: onReject, danger: true },
+          (isFutureConfirmed || canComplete) && onCancel && { label: 'Cancel booking', run: onCancel, danger: true },
+        ].filter(Boolean) : [];
+        return (<>
       {!stationStep && (canAcceptReject || canComplete || isFutureConfirmed || canSendLink || canConfirm || canBookTime || canAssignArtist || canSendQuote) && (
-        <div className="studio-bdp-actions" style={p.actions}>
+        <div className="studio-bdp-actions" data-tucked={tucked.length ? '' : undefined} style={p.actions}>
+          {tucked.length > 0 && (
+            <button type="button" className="studio-bdp-tuck" aria-label="More actions" aria-expanded={actionsOpen} aria-haspopup="menu" onClick={() => setActionsOpen(v => !v)} disabled={actionLoading}>
+              <span aria-hidden="true">•••</span>
+            </button>
+          )}
           {canAssignArtist && (
             <Btn onClick={() => setAssignOpen(true)} disabled={actionLoading} variant="primary">Assign artist</Btn>
           )}
@@ -1444,29 +1558,43 @@ export default function BookingDetailPanel({
               {status === 'awaiting_payment' ? t('bdp_resend_link') : t('bdp_send_link')}
             </Btn>
           )}
-          {canReject && onReject && (
+          {!tucked.length && canReject && onReject && (
             <Btn onClick={onReject} disabled={actionLoading} variant="danger">{t('reject')}</Btn>
           )}
           {canConfirm && onConfirm && (
             <Btn onClick={onConfirm} disabled={actionLoading} variant="success" icon={CHECK_ICON}>{t('bdp_confirm')}</Btn>
           )}
-          {canConfirm && onReassign && (
+          {!tucked.length && canConfirm && onReassign && (
             <Btn onClick={onReassign} disabled={actionLoading} variant="neutral">{t('reassign')}</Btn>
           )}
-          {isFutureConfirmed && onCancel && (
+          {!tucked.length && isFutureConfirmed && onCancel && (
             <Btn onClick={onCancel} disabled={actionLoading} variant="danger">{t('cancel')}</Btn>
           )}
           {canComplete && onComplete && (
             <Btn onClick={onComplete} disabled={actionLoading} variant="success" icon={CHECK_ICON}>{t('bdp_mark_complete')}</Btn>
           )}
-          {canComplete && onNoShow && (
+          {!tucked.length && canComplete && onNoShow && (
             <Btn onClick={onNoShow} disabled={actionLoading} variant="neutral" quiet>{t('bdp_no_show')}</Btn>
           )}
-          {canComplete && onCancel && (
+          {!tucked.length && canComplete && onCancel && (
             <Btn onClick={onCancel} disabled={actionLoading} variant="danger">{t('cancel')}</Btn>
           )}
         </div>
       )}
+      {actionsOpen && tucked.length > 0 && (
+        <>
+          <div className="studio-bdp-sheet-backdrop" onClick={() => setActionsOpen(false)} />
+          <div className="studio-bdp-sheet" role="menu" aria-label="More actions">
+            {tucked.map(a => (
+              <button key={a.label} type="button" role="menuitem" className={a.danger ? 'studio-bdp-sheet-danger' : undefined}
+                onClick={() => { setActionsOpen(false); a.run(); }}>{a.label}</button>
+            ))}
+            <button type="button" className="studio-bdp-sheet-close" onClick={() => setActionsOpen(false)}>Close</button>
+          </div>
+        </>
+      )}
+        </>);
+      })()}
     </aside>
     </>
   );
@@ -1686,3 +1814,17 @@ const p = {
     color: 'var(--text)', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer',
   },
 };
+
+// True on a phone-width screen (the same 760px line as app/mobile.css). Starts false so
+// the static page and the first render match; follows the window as it changes.
+function useIsPhone() {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 760px)');
+    const update = () => setPhone(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return phone;
+}
