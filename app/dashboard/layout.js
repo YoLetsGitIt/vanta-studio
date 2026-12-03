@@ -304,13 +304,14 @@ function DashboardShell({ children }) {
   }
 
   return (
-    <div ref={shellRef} className="studio-dashboard-shell" style={s.shell}>
-      {viewAs && (
-        <div role="status" className="studio-view-as" style={s.viewAs}>
-          <span style={s.viewAsText}>Viewing as <strong>{viewAs.studioName || displayName}</strong> · view only</span>
-          <button type="button" onClick={handleSignOut} style={s.viewAsExit}>Exit</button>
-        </div>
-      )}
+    <>
+    {viewAs && (
+      <div role="status" className="studio-view-as" style={s.viewAs}>
+        <span style={s.viewAsText}>Viewing as <strong>{viewAs.studioName || displayName}</strong> · view only</span>
+        <button type="button" onClick={handleSignOut} style={s.viewAsExit}>Exit</button>
+      </div>
+    )}
+    <div ref={shellRef} className="studio-dashboard-shell" data-view-as={viewAs ? '' : undefined} style={s.shell}>
       <header ref={headerRef} className="studio-mobile-header">
         <Link href="/dashboard/schedule" aria-label="Vanta Studio home" style={s.logo} className="studio-brand">
           <SpaceAccent />
@@ -428,6 +429,7 @@ function DashboardShell({ children }) {
         />
       )}
     </div>
+    </>
   );
 }
 
@@ -623,16 +625,17 @@ const s = {
     background: 'var(--border)',
     animation: 'pulse 1.4s ease-in-out infinite',
   },
+  // A thin strip above the page (outside the shell, which is shortened by its height),
+  // so it never covers the header or what is being viewed.
   viewAs: {
-    position: 'fixed', top: 'max(8px, env(safe-area-inset-top))', left: '50%', transform: 'translateX(-50%)',
-    zIndex: 60, display: 'flex', alignItems: 'center', gap: 10, maxWidth: 'calc(100vw - 32px)',
-    padding: '4px 4px 4px 12px', borderRadius: 999, background: 'var(--accent)', color: 'var(--accent-contrast)',
-    fontSize: 13, boxShadow: '0 4px 16px rgba(0,0,0,.25)',
+    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxSizing: 'content-box', height: 26,
+    padding: 'env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px))',
+    background: 'var(--accent)', color: 'var(--accent-contrast)', fontSize: 12, lineHeight: 1.2,
   },
-  viewAsText: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 },
+  viewAsText: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, opacity: 0.9 },
   viewAsExit: {
-    flexShrink: 0, minHeight: 32, padding: '0 12px', border: 0, borderRadius: 999, cursor: 'pointer',
-    background: 'rgba(0,0,0,.18)', color: 'inherit', font: 'inherit', fontWeight: 600,
+    flexShrink: 0, padding: '0 6px', border: 0, background: 'none', cursor: 'pointer',
+    color: 'inherit', font: 'inherit', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 2,
   },
   shell: {
     display: 'flex',

@@ -817,3 +817,8 @@ textarea {
 .studio-day-block[data-open-ended="finalise"], .studio-day-block[data-open-ended="unrecorded"] { border-bottom: 2px dashed var(--border-strong) !important; }
 /* A walk-in waiting for its artist: a short dashed chip at when it arrived. */
 .studio-day-block[data-open-ended="waiting"] { border-style: dashed !important; opacity: 0.85; }
+
+/* View as studio: the strip sits above the dashboard, which gives up the strip's height.
+   Its Exit stays as small as the strip (founder-only, not a client control). */
+.studio-dashboard-shell[data-view-as] { height: calc(100dvh - 26px - env(safe-area-inset-top, 0px)) !important; }
+.studio-view-as button { min-height: 26px !important; min-width: 0 !important; }
