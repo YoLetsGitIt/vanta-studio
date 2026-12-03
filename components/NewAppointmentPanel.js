@@ -663,8 +663,8 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
           label: 'Send consent form',
           onClick: async () => {
             try {
-              await generateConsentLink(requesterEmail, undefined, requesterDob || undefined);
-              showFeedback('Consent form sent.', 'success');
+              const sent = await generateConsentLink(requesterEmail, undefined, requesterDob || undefined);
+              if (sent?.emailed !== false) showFeedback('Consent form sent.', 'success');
             } catch (sendError) { showError(sendError); }
           },
         });

@@ -226,7 +226,7 @@ function ClientsInner() {
   // }
 
   const handleSendConsentLink = useCallback(async (email, templateId, dob) => {
-    await generateConsentLink(email, templateId, dob);
+    return generateConsentLink(email, templateId, dob);
   }, []);
 
   return (
@@ -604,8 +604,8 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
     if (!client.email) return;
     setLinkGeneratingId(templateId);
     try {
-      await onSendConsentLink(client.email, templateId, client.dob || undefined);
-      setLinkSentId(templateId);
+      const sent = await onSendConsentLink(client.email, templateId, client.dob || undefined);
+      if (sent?.emailed !== false) setLinkSentId(templateId);
       setTimeout(() => setLinkSentId(null), 3000);
     } catch (e) {
       showError(e);

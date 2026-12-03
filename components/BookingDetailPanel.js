@@ -491,8 +491,8 @@ export default function BookingDetailPanel({
       const actualId = templateId === '__inline__'
         ? (consentTemplates[0]?.id || undefined)
         : (templateId || undefined);
-      await generateConsentLink(email, actualId);
-      setLinkSentId(templateId);
+      const sent = await generateConsentLink(email, actualId);
+      if (sent?.emailed !== false) setLinkSentId(templateId);
       setTimeout(() => setLinkSentId(null), 3000);
     } catch (e) { showError(e); }
     finally { setLinkGeneratingId(null); }
