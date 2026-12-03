@@ -16,6 +16,7 @@ import { useLanguage } from '@/lib/i18n';
 import { guideSeen, markGuideSeen } from '@/lib/guides';
 import { getStudioSession } from '@/lib/viewAs';
 import { showError } from '@/lib/feedback';
+import { piercingLabel } from '@/lib/appointmentTypes';
 
 const APP_STORE_URL = 'https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738';
 
@@ -703,7 +704,7 @@ function ArtistDetail({ artist, onBack, onApprove, onReject, onRemove, onToggleA
                     <div key={e.bookingId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0.75rem', background: 'var(--bg-chip)', border: '1px solid var(--border-faint)', borderRadius: 7 }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
                         <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text)' }}>{e.clientName}</span>
-                        {e.sessionType && <span style={{ fontSize: '0.72rem', color: 'var(--text-ghost)' }}>{e.sessionType}</span>}
+                        {piercingLabel(e.sessionType) && <span style={{ fontSize: '0.72rem', color: 'var(--text-ghost)' }}>{piercingLabel(e.sessionType)}</span>}
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block' }}>

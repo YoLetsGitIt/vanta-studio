@@ -20,7 +20,7 @@ import { useLanguage } from '@/lib/i18n';
 import { showError, showFeedback } from '@/lib/feedback';
 import { walkInLength } from '@/lib/walkin-length.mjs';
 import { normalizeBookingSource } from '@/lib/bookingType';
-import { bookingKind, useAppointmentTypes, formatTypeLength, offeredBy, priceBasis } from '@/lib/appointmentTypes';
+import { bookingKind, useAppointmentTypes, formatTypeLength, offeredBy, priceBasis, sessionKindLabel } from '@/lib/appointmentTypes';
 import { forgetBookings } from '@/lib/bookingCache';
 import Button, { IconButton } from '@/components/ui/Button';
 import MarketingConsent from '@/components/MarketingConsent';
@@ -1448,7 +1448,7 @@ export default function BookingDetailPanel({
               const ds = bk.chosen_time || bk.proposed_time_primary;
               const date = ds ? new Date(ds).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
               const parts = [
-                bk.session_type ? cap(bk.session_type.replace(/_/g, ' ')) : null,
+                sessionKindLabel(bk.session_type),
                 bk.body_location || null,
               ].filter(Boolean);
               return (

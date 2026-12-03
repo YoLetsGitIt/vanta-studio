@@ -131,7 +131,6 @@ function IntakeInner({ mode, onStyle }) {
   const [colorDetails, setColorDetails] = useState('');
   const [appointmentType, setAppointmentType] = useState('tattoo');
   const isPiercing = appointmentType === 'piercing';
-  const [retouch, setRetouch]       = useState(false);
   const [hasAllergies, setHasAllergies] = useState(false);
   const [allergyDetails, setAllergyDetails] = useState('');
   const [notes, setNotes]           = useState('');
@@ -473,7 +472,7 @@ function IntakeInner({ mode, onStyle }) {
         dob,
         skin_tone:            isPiercing ? '' : skinTone,
 
-        session_type:         isPiercing ? 'piercing' : retouch ? 'retouch' : '',
+        session_type:         isPiercing ? 'piercing' : 'tattoo',
         body_location:        placements.join(', '),
         design_details:       design,
         size:                 !isPiercing && size.trim() ? `${size.trim()}${sizeUnit}` : '',
@@ -765,13 +764,6 @@ function IntakeInner({ mode, onStyle }) {
                   </div>
                 </div>
               </Field>
-            )}
-
-            {!isPiercing && field('retouch').enabled && (
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-dim)', cursor: 'pointer' }}>
-                <input type="checkbox" checked={retouch} onChange={e => setRetouch(e.target.checked)} style={{ width: 16, height: 16, accentColor: 'var(--cf-accent)', cursor: 'pointer' }} />
-                This is a touch-up / retouch
-              </label>
             )}
 
             {!isPiercing && !walkIn && <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>

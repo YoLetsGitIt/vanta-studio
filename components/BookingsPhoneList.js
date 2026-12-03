@@ -7,10 +7,11 @@
 // Sizes are in rem so the whole list grows with the phone's text size.
 import styles from './BookingsPhoneList.module.css';
 import StatePanel from '@/components/ui/StatePanel';
-import { statusColors, statusLabel, capitalise } from '@/lib/status';
+import { statusColors, statusLabel } from '@/lib/status';
 import { getBookingStyle } from '@/lib/bookingType';
 import { hasArtist } from '@/lib/format';
 import { useSideScroll } from '@/lib/useSideScroll';
+import { piercingLabel } from '@/lib/appointmentTypes';
 
 export { usePhoneLayout } from '@/lib/usePhoneLayout';
 
@@ -133,7 +134,7 @@ function Row({ b, t, tab, selected, onSelect, label }) {
   // In a tab of one status the status goes without saying; labels like "Record payment" still show.
   const statusText = label ?? (tab === b.status ? null : statusLabel(displayStatus));
   const details = [
-    b.session_type ? capitalise(b.session_type.replace(/_/g, ' ')) : null,
+    piercingLabel(b.session_type),
     b.body_location || null,
     hasArtist(b.artist_id) ? b.artist_name : t('bdp_artist_unspecified'),
   ].filter(Boolean).join(' · ');

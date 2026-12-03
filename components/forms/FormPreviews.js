@@ -170,12 +170,6 @@ export function WidgetPreview({ bg: bgIn, accent: accentIn, studioName, logoUrl,
           </div>
         )}
 
-        {f('retouch').enabled && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0.3rem 0' }}>
-            <div style={{ width: 14, height: 14, borderRadius: 3, border: '1px solid rgba(var(--ink-rgb), 0.25)', background: 'rgba(var(--ink-rgb), 0.05)', flexShrink: 0 }} />
-            <span style={{ ...lbl, margin: 0 }}>This is a touch-up / retouch</span>
-          </div>
-        )}
 
         {/* Colour — always shown, hardcoded in actual form */}
         <div style={fld}>

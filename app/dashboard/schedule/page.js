@@ -5,7 +5,7 @@ import { SCHEDULE_GO_TO_DATE, SCHEDULE_SHOWN_DATE } from '@/components/SidebarCa
 import { useState, useEffect, useRef } from 'react';
 import { getStudioArtists, getStudioSchedule, getStudioScheduleRange, createManualBooking, getStations, getStripeStatus } from '@/lib/api';
 import { loadBooking } from '@/lib/bookingCache';
-import { entryStyle, useAppointmentTypes, UNTYPED_COLOR } from '@/lib/appointmentTypes';
+import { entryStyle, useAppointmentTypes, UNTYPED_COLOR, piercingLabel } from '@/lib/appointmentTypes';
 import BookingDetailPanel from '@/components/BookingDetailPanel';
 import ScheduleWeekView, { useScheduleFilterSlot } from '@/components/ScheduleWeekView';
 import { createPortal } from 'react-dom';
@@ -820,7 +820,7 @@ function DayView({ date, showAll, setShowAll }) {
                     {/* Narrower still (three side by side): the first name and the bare time. */}
                     <span className="studio-day-block-first" style={{ ...s.blockClient, color: nameColor }}>{(b.clientName || '').split(' ')[0]}</span>
                     <span className="studio-day-block-clock" style={s.blockMeta}>{slotTime(startMin).replace(/\s?[ap]m$/i, '')}</span>
-                    {height >= 96 && b.sessionType && <span style={s.blockMeta}>{b.sessionType.charAt(0).toUpperCase()}{b.sessionType.slice(1).replace(/_/g, ' ')}</span>}
+                    {height >= 96 && piercingLabel(b.sessionType) && <span style={s.blockMeta}>{piercingLabel(b.sessionType)}</span>}
                   </div>
                 );
               })}

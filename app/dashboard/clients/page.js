@@ -26,6 +26,7 @@ import DuplicateClientsReview from '@/components/DuplicateClientsReview';
 import { Pill, Section, Fact, SkeletonBar, DetailSkeleton, PanelBackdrop, detailStyles } from '@/components/ui/DetailParts';
 
 import panelLayout from '@/components/ui/DetailPanelLayout.module.css';
+import { sessionKindLabel } from '@/lib/appointmentTypes';
 
 const CLIENTS_PER_PAGE = 25;
 
@@ -885,7 +886,7 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
             <button key={b.id} type="button" onClick={() => router.push(`/dashboard/appointments?booking=${b.id}`)} style={s.historyRow} aria-label={`Open booking from ${new Date(b.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0, textAlign: 'left' }}>
                 <span style={{ fontSize: '0.95rem', color: 'var(--text)', fontWeight: 600 }}>
-                  {[b.session_type ? capitalise(b.session_type.replace(/_/g, ' ')) : null, b.artist_name || null].filter(Boolean).join(' · ') || '—'}
+                  {[sessionKindLabel(b.session_type), b.artist_name || null].filter(Boolean).join(' · ') || '—'}
                 </span>
                 <span style={detailStyles.hint}>
                   {new Date(b.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}

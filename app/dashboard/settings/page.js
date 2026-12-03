@@ -1440,7 +1440,6 @@ export default function SettingsPage() {
                       { key: 'artist_id',      label: 'Artist preference' },
                       { key: 'body_location',  label: 'Placement' },
                       { key: 'design_details', label: 'Design description' },
-                      { key: 'retouch',        label: 'Touch-up / retouch' },
                       { key: 'size',           label: 'Size' },
                       { key: 'skin_tone',      label: 'Skin tone' },
                       { key: 'notes',          label: 'Additional notes' },

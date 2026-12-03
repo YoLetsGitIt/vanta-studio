@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { listStudioBookings, getStudioArtists, getStripeStatus } from '@/lib/api';
 import { loadBooking } from '@/lib/bookingCache';
 import { getCached, setCached, invalidatePrefix } from '@/lib/cache';
-import { statusColors, statusLabel, capitalise } from '@/lib/status';
+import { statusColors, statusLabel } from '@/lib/status';
 import { getBookingStyle } from '@/lib/bookingType';
 import { hasArtist } from '@/lib/format';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
@@ -18,6 +18,7 @@ import { bookingActions } from '@/lib/bookingActions';
 import StatePanel from '@/components/ui/StatePanel';
 import { canCollectDeposits } from '@/lib/deposits';
 import BookingsPhoneList, { usePhoneLayout } from '@/components/BookingsPhoneList';
+import { piercingLabel } from '@/lib/appointmentTypes';
 
 const STATUS_FILTERS = [
   { value: 'pending',                              tKey: 'status_pending',            tone: 'warning' },
@@ -563,7 +564,7 @@ function BookingRow({ booking: b, selected, onSelect, labelOverride }) {
   const reqDay   = createdAt ? createdAt.getDate() : null;
 
   const sessionParts = [
-    b.session_type ? capitalise(b.session_type.replace(/_/g, ' ')) : null,
+    piercingLabel(b.session_type),
     b.body_location || null,
     hasArtist(b.artist_id) ? b.artist_name : t('bdp_artist_unspecified'),
   ].filter(Boolean);

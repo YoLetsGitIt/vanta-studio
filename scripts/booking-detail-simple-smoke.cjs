@@ -7,7 +7,9 @@ const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 const { setup, booking } = require('./polish-fixtures.cjs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
-const start = new Date(Date.now() - 37 * 60000);
+// 37 minutes ago, but never before today's midnight (a walk-in from yesterday reads differently).
+const midnight = new Date(); midnight.setHours(0, 1, 0, 0);
+const start = new Date(Math.max(Date.now() - 37 * 60000, midnight.getTime()));
 const local = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_time: local(start), length_open: true, duration_minutes: null, estimated_quote: null };
 

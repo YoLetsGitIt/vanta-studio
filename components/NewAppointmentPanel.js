@@ -228,7 +228,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
     if (presetId && !offeredBy(allPresets, artistId, presetKind).some(type => type.id === presetId)) setPresetId(null);
   }, [artistId, presetKind]); // eslint-disable-line react-hooks/exhaustive-deps
   const isPiercing = appointmentType === 'piercing';
-  const [retouch, setRetouch] = useState(false);
 
   // ── Pricing
   const [finalPrice, setFinalPrice] = useState('');
@@ -493,7 +492,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   const essentialsComplete = Boolean(clientName && artistId && bookingDate && startTime && durationMins && stationId && !artistConflict);
   // The station is picked automatically and the artist can come from the clicked slot, so
   // neither counts as an edit on its own.
-  const dirty = Boolean(selectedClient || firstName || lastName || clientEmail || clientPhone || clientDob || (artistId && artistId !== (initialSlot?.artistId || '')) || appointmentType || size || retouch || finalPrice || depositAmount || depositMode || notes || presetId);
+  const dirty = Boolean(selectedClient || firstName || lastName || clientEmail || clientPhone || clientDob || (artistId && artistId !== (initialSlot?.artistId || '')) || appointmentType || size || finalPrice || depositAmount || depositMode || notes || presetId);
   dirtyRef.current = dirty;
   const bodyRef = useRef(null);
   const lastStep = useRef(activeStep);
@@ -526,7 +525,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
     setStartTime(slot.time);
     setDurationMins(0);
     setStationId(''); setScheduleTouched(false); setPaymentFolded(false); setFoldTried([]);
-    setSize(''); setSizeUnit('cm'); setRetouch(false); setAppointmentType(null);
+    setSize(''); setSizeUnit('cm'); setAppointmentType(null);
     setFinalPrice(''); setDepositAmount(''); setDepositMode(null); setDepositMethod(null);
     setPresetId(null); setPriceFromRate(false);
     setNotes(''); setError('');
@@ -602,8 +601,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
         duration_minutes: durationMins,
         deposit_required: depositEnabled && da > 0,
       };
-      if (isPiercing) body.session_type = 'piercing';
-      else if (retouch) body.session_type = 'retouch';
+      body.session_type = isPiercing ? 'piercing' : 'tattoo';
       if (!isPiercing && size.trim()) { body.size = size.trim(); body.size_unit = sizeUnit; }
       if (clientEmail.trim()) body.requester_email = clientEmail.trim();
       if (clientPhone.trim()) body.requester_phone = clientPhone.trim();
@@ -990,10 +988,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                   <summary><span>{t('nap_additional_details')}</span><span className={styles.optionalBadge}>{t('optional')}</span></summary>
                   <div className={styles.additionalBody}>
                     {!isPiercing && <>
-                      <label style={bd.checkRow}>
-                        <input type="checkbox" checked={retouch} onChange={e => setRetouch(e.target.checked)} style={bd.checkbox} />
-                        <span>{t('nap_retouch')}</span>
-                      </label>
                       <div style={bd.field}>
                         <label htmlFor="new-appointment-size" style={bd.label}>{t('bdp_size')}</label>
                         <div style={{ display: 'flex', gap: '0.4rem' }}>
@@ -1040,7 +1034,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                     {quote > 0 && <strong>${quote.toFixed(2)}</strong>}
                   </div>
                   <span>{[
-                    !appointmentType ? null : isPiercing ? 'Piercing' : retouch ? 'Retouch' : 'Tattoo',
+                    !appointmentType ? null : isPiercing ? 'Piercing' : 'Tattoo',
                     artists.find(artist => (artist.artistId ?? artist.artist_id ?? artist.id) === artistId)?.name,
                     chosenDateTime?.toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }),
                     durationMins ? `${durationMins} min` : null,
