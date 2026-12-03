@@ -37,8 +37,9 @@ export function ConsentFlagNotice({ submissions = [] }) {
   );
 }
 
-// One signed consent form as the client completed it: answers (with the form's own
-// question labels where the template still has them), photo ID, signatures and a PDF.
+// One signed consent form as the client completed it: the whole form as signed (headings,
+// text, every question and answer, the agreement), photo ID, signatures, the signing
+// record and a PDF.
 // Shows its name and signing date; opening it shows the whole form in a window of its own,
 // so the side panel behind stays put.
 // compact: one row per form, for the booking and client panels.
@@ -49,6 +50,38 @@ export default function ConsentSubmissionCard({ sub, templates = [], compact = f
   const answers = Object.entries(sub.answers ?? {}).filter(([k, v]) => k !== '__agreed__' && k !== '__address_parts__' && v !== '' && v != null);
   const flagFor = id => (sub.flags ?? []).find(f => f.field_id === id);
   const flagged = (sub.flags ?? []).length;
+  // The form exactly as it was signed, when the server sent it: every heading, paragraph
+  // and question in order, answered or not. Older records fall back to the answers alone.
+  const formFields = Array.isArray(sub.form_fields) && sub.form_fields.length ? sub.form_fields : null;
+  const inForm = new Set((formFields ?? []).map(f => (f.type === 'address' ? '__address__' : f.id)));
+  const extra = formFields ? answers.filter(([k]) => !inForm.has(k)) : [];
+  const answerText = (v, type) => {
+    if (type === 'checkbox') return v === true || v === 'true' || (v && v !== 'false') ? 'Yes' : 'No';
+    if (v === '' || v == null) return null;
+    if (String(v).startsWith('ids/')) return 'Photo ID provided';
+    return v === true || v === 'true' ? 'Yes' : String(v);
+  };
+  const renderAnswer = (k, label, v, type) => {
+    if (sub.photo_id_urls?.[k]) return (
+      <div key={k}>
+        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0 0 0.3rem' }}>{label}</p>
+        <a href={sub.photo_id_urls[k]} target="_blank" rel="noopener noreferrer" title="Open full size">
+          <img src={sub.photo_id_urls[k]} alt="Client photo ID" style={{ maxWidth: '100%', maxHeight: 220, borderRadius: 8, border: '1px solid var(--border)', display: 'block' }} />
+        </a>
+      </div>
+    );
+    const flag = flagFor(k);
+    const text = answerText(v, type);
+    return (
+      <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', ...(flag ? { paddingLeft: '0.6rem', borderLeft: '3px solid var(--color-warning)' } : {}) }}>
+        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{flag?.label || label}</span>
+        <span style={{ fontSize: '0.9rem', color: flag ? 'var(--color-warning)' : text == null ? 'var(--text-muted)' : 'var(--text)', fontWeight: flag ? 650 : 400, lineHeight: 1.5, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
+          {text ?? 'Not answered'}
+          {flag && <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}> · expected {flag.expected}</span>}
+        </span>
+      </div>
+    );
+  };
   const [open, setOpen] = useState(false);
   const signed = `Signed ${new Date(sub.submitted_at).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' })}${sub.signer_name ? ` by ${sub.signer_name}` : ''}`;
   const pdfName = `consent-${(sub.signer_name || 'form').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf`;
@@ -102,24 +135,21 @@ export default function ConsentSubmissionCard({ sub, templates = [], compact = f
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
       {sub.is_minor && <div><Pill tone="warning">Minor</Pill></div>}
       <ConsentFlagNotice submissions={[sub]} />
-      {answers.length > 0 && (
+      {formFields ? (
+        <div className="studio-consent-form" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          {formFields.map(f => {
+            if (f.type === 'heading') return <h3 key={f.id} style={{ margin: '0.4rem 0 0', fontSize: '1rem', fontWeight: 700, color: 'var(--text)' }}>{f.label}</h3>;
+            if (f.type === 'paragraph') return <p key={f.id} style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.55, color: 'var(--text-dim)', whiteSpace: 'pre-wrap' }}>{f.label}</p>;
+            return renderAnswer(f.id, f.label, f.type === 'address' ? sub.answers?.__address__ : sub.answers?.[f.id], f.type);
+          })}
+          {extra.map(([k, v]) => renderAnswer(k, labelFor(k), v))}
+          {sub.answers?.__agreed__ && (
+            <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: 600, color: 'var(--text)' }}>☑ I have read and agreed to the above.</p>
+          )}
+        </div>
+      ) : answers.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          {answers.map(([k, v]) => sub.photo_id_urls?.[k] ? (
-            <div key={k}>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0 0 0.3rem' }}>{labelFor(k)}</p>
-              <a href={sub.photo_id_urls[k]} target="_blank" rel="noopener noreferrer" title="Open full size">
-                <img src={sub.photo_id_urls[k]} alt="Client photo ID" style={{ maxWidth: '100%', maxHeight: 220, borderRadius: 8, border: '1px solid var(--border)', display: 'block' }} />
-              </a>
-            </div>
-          ) : (
-            <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', ...(flagFor(k) ? { paddingLeft: '0.6rem', borderLeft: '3px solid var(--color-warning)' } : {}) }}>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{flagFor(k)?.label || labelFor(k)}</span>
-              <span style={{ fontSize: '0.9rem', color: flagFor(k) ? 'var(--color-warning)' : 'var(--text)', fontWeight: flagFor(k) ? 650 : 400, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
-                {String(v).startsWith('ids/') ? 'Photo ID provided' : v === true || v === 'true' ? 'Yes' : String(v)}
-                {flagFor(k) && <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}> · expected {flagFor(k).expected}</span>}
-              </span>
-            </div>
-          ))}
+          {answers.map(([k, v]) => renderAnswer(k, labelFor(k), v))}
         </div>
       )}
       {sub.client_signature_url && (
@@ -137,7 +167,14 @@ export default function ConsentSubmissionCard({ sub, templates = [], compact = f
           {sub.guardian_signature_url && <img src={sub.guardian_signature_url} alt="Guardian signature" style={signatureStyle} />}
         </div>
       )}
-      {answers.length === 0 && !sub.client_signature_url && <p style={d.hint}>No answers were saved with this form.</p>}
+      {(sub.esign_statement || sub.signer_name) && (
+        <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+          <span style={d.subLabel}>Signing record</span>
+          <span style={d.hint}>{signed}</span>
+          {sub.esign_statement && <span style={{ ...d.hint, lineHeight: 1.5 }}>{sub.esign_statement}</span>}
+        </div>
+      )}
+      {!formFields && answers.length === 0 && !sub.client_signature_url && <p style={d.hint}>No answers were saved with this form.</p>}
       </div>
       </Dialog>
       )}
