@@ -14,6 +14,7 @@ import PhotoIdField from '@/components/PhotoIdField';
 import AddressFields, { EMPTY_ADDRESS, addressProblem } from '@/components/forms/AddressFields';
 import { addressAnswers, addressFieldOf, withAddressField } from '@/lib/consent-address';
 import { uploadPhotoIdAnswers, signStudioPhotoId } from '@/lib/photoId';
+import AppPromo from '@/components/AppPromo';
 
 // The studio's reusable consent QR code lands here (/consent?s=<studioId>). Unlike the
 // emailed single-use link on vanta.tattoo, the client must sign in or create an account
@@ -255,8 +256,10 @@ function ConsentForm({ onStyle }) {
         <div style={{ ...s.statusIcon, color: 'var(--color-success)' }}>✓</div>
         <h2 style={s.heading}>Consent recorded</h2>
         <p style={s.muted}>
-          Your consent has been recorded for <strong style={{ color: 'var(--text)' }}>{info.studio_name}</strong>. You can close this page.
+          Your consent has been recorded for <strong style={{ color: 'var(--text)' }}>{info.studio_name}</strong>.
         </p>
+        {/* The same app promo clients see after booking on the website. */}
+        <AppPromo />
       </div>
     );
   }
