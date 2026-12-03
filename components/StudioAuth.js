@@ -9,6 +9,7 @@ import Field from '@/components/ui/Field';
 import StatePanel from '@/components/ui/StatePanel';
 import SpaceAccent from '@/components/SpaceAccent';
 import styles from './StudioAuth.module.css';
+import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 const marketing = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://vanta.tattoo').replace(/\/$/, '');
 
 
@@ -68,6 +69,7 @@ export default function StudioAuth({ initialTab = 'signin', mode = initialTab })
   async function handleSignIn(e) {
     e.preventDefault();
     setError('');
+    if (!validEmail(email)) { setError(EMAIL_ERROR); return; }
     setLoading(true);
     const supabase = getSupabase();
     const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
@@ -92,6 +94,7 @@ export default function StudioAuth({ initialTab = 'signin', mode = initialTab })
     e.preventDefault();
     setError('');
     setNotice('');
+    if (!validEmail(email)) { setError(EMAIL_ERROR); return; }
     setLoading(true);
     const address = email.trim();
     const { error: resetError } = await getSupabase().auth.resetPasswordForEmail(address, { redirectTo: `${window.location.origin}/reset-password` });

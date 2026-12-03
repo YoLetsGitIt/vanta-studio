@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import styles from './ContactEmailPrompt.module.css';
+import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 
 export function isApplePrivateEmail(email = '') {
   return /@(privaterelay\.appleid\.com|private\.icloud\.com)$/i.test(email.trim());
@@ -64,6 +65,7 @@ export default function ContactEmailPrompt({ session, backend, onComplete }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (!status.pending_email && !validEmail(email)) { setError(EMAIL_ERROR); return; }
     setBusy(true); setError('');
     try {
       if (status.pending_email) finish(await request('/verify', { code }));

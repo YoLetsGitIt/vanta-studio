@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
 import { checkStudioSignupEmail, registerStudio, searchStudios } from '@/lib/api';
+import { validEmail } from '@/lib/email.mjs';
 
 // ── Main flow ─────────────────────────────────────────────────────────────────
 
@@ -107,7 +108,7 @@ function AccountStep({ initial, onNext }) {
   const [checkingEmail, setCheckingEmail] = useState(false);
 
   function validateEmail(value) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+    return validEmail(value);
   }
 
   function handleEmailBlur() {

@@ -5,6 +5,7 @@ import { getSupabase } from '@/lib/supabase';
 import { ensureClientProfile } from '@/lib/client-account';
 import ConsentSocialSignIn from '@/app/consent/ConsentSocialSignIn';
 import DateOfBirthInput from '@/components/ui/DateOfBirthInput';
+import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 
 
 // onGuest: when set (booking links), clients can continue without an account.
@@ -26,12 +27,13 @@ export default function ClientAuthGate({ studioId, studioName, logoUrl, purpose 
   async function submit(e) {
     e.preventDefault();
     setErr(''); setNotice('');
+    if (!validEmail(email)) { setErr(EMAIL_ERROR); return; }
     if (mode === 'signup' && !agreed) { setErr('You must agree to the Terms of Use and Privacy Policy.'); return; }
     setBusy(true);
     const supabase = getSupabase();
     try {
       if (mode === 'signin') {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         // Covers a returning client whose app profile was never created.
         await ensureClientProfile(data.session);

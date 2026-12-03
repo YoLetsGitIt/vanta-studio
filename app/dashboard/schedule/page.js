@@ -41,6 +41,7 @@ import { statusColors } from '@/lib/status';
 import { useLiveRefresh } from '@/lib/useLiveRefresh';
 import { dayHourRange } from '@/lib/off-hours.mjs';
 import { TAIL_MINS, walkInLength, withWalkInLength } from '@/lib/walkin-length.mjs';
+import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 
 const HOUR_PX   = 64;
 const DAY_START = 8;
@@ -873,6 +874,7 @@ function ManualBookingModal({ artists, defaultDate, onClose, onCreated }) {
       setError('Artist, client name, date, and time are required');
       return;
     }
+    if (email.trim() && !validEmail(email)) { setError(EMAIL_ERROR); return; }
     setSaving(true);
     setError('');
     try {

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Field from '@/components/ui/Field';
+import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 import AddressFields, { EMPTY_ADDRESS, addressPayload, addressProblem } from '@/components/forms/AddressFields';
 import { addressAnswers, addressFieldOf, withAddressField } from '@/lib/consent-address';
 import Button from '@/components/ui/Button';
@@ -322,7 +323,7 @@ function IntakeInner({ mode, onStyle }) {
     missingTarget.current = '';
     if (!firstName.trim()) return miss('Please provide your first name.', 'input[autocomplete="given-name"]');
     if (!lastName.trim()) return miss('Please provide your last name.', 'input[autocomplete="family-name"]');
-    if (guest && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bookingEmail)) return miss('Please provide a valid email address.', 'input[type="email"]');
+    if (guest && !validEmail(bookingEmail)) return miss(bookingEmail ? EMAIL_ERROR : 'Please provide your email address.', 'input[type="email"]');
     if (!phoneNum.trim()) return miss('Please provide your phone number.', '#booking-phone');
     if (!dob) return miss('Please provide your date of birth.', '[data-need="dob"]');
     if (walkIn && !artistId) return miss('Please choose your artist.', '[data-need="artist"]');
@@ -363,6 +364,7 @@ function IntakeInner({ mode, onStyle }) {
       }
       if (isMinor) {
         if (!guardianName.trim()) return miss('Please provide the guardian\'s name.', `#guardian-name-${t.id}`);
+        if (guardianEmail.trim() && !validEmail(guardianEmail)) return miss(`Guardian email: ${EMAIL_ERROR}`, `#guardian-email-${t.id}`);
         if (!ts.guardianSigBlob) return miss(`Guardian signature required for "${t.name}".`, `[data-need="guardian-sign-${t.id}"]`);
       }
     }

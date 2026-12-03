@@ -27,6 +27,7 @@ import { Pill, Section, Fact, SkeletonBar, DetailSkeleton, PanelBackdrop, detail
 
 import panelLayout from '@/components/ui/DetailPanelLayout.module.css';
 import { sessionKindLabel } from '@/lib/appointmentTypes';
+import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 
 const CLIENTS_PER_PAGE = 25;
 
@@ -449,9 +450,9 @@ function ContactEditor({ client, onSave, onCancel }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const phone = joinPhone(phoneCountry, phoneNumber);
-  const emailBad = email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const emailBad = email.trim() && !validEmail(email);
   const phoneBad = phoneNumber.trim() && phone.replace(/[^0-9]/g, '').length < 8;
-  const problem = !firstName.trim() ? 'Enter the client’s first name.' : emailBad ? 'Enter a valid email address.' : phoneBad ? 'Enter a valid phone number.' : addressTouched ? addressProblem(address) : '';
+  const problem = !firstName.trim() ? 'Enter the client’s first name.' : emailBad ? EMAIL_ERROR : phoneBad ? 'Enter a valid phone number.' : addressTouched ? addressProblem(address) : '';
   const input = { width: '100%', boxSizing: 'border-box', minHeight: 44, padding: '0.6rem 0.75rem', borderRadius: 10, border: '1px solid var(--border-strong)', background: 'var(--bg-input)', color: 'var(--text)', font: 'inherit', fontSize: '0.95rem' };
   const label = { fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-dim)' };
   const field = { display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: 0 };
