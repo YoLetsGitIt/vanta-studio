@@ -120,6 +120,8 @@ export default function BookingDetailPanel({
   const [assignOpen, setAssignOpen] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  // Phones: whether More details is open, for this booking only.
+  const [more, setMore] = useState({ booking: null, open: false });
   const [resending, setResending] = useState(false);
   const [changeSaving, setChangeSaving] = useState(false); // closing a reschedule request / marking a refund sent
   // Offering the client times to choose from (up to three), as local date + time.
@@ -615,6 +617,7 @@ export default function BookingDetailPanel({
     );
   }
 
+  const moreOpen = more.booking === bookingId && more.open;
   const offeredTimes = !chosenTime && currentOffer?.times?.length ? currentOffer.times : null;
   const heroTime = chosenTime ?? (offeredTimes ? null : proposedTime) ?? null;
   const heroCaption = chosenTime ? 'Appointment' : offeredTimes ? `Times offered · waiting for ${clientName !== '—' ? clientName.split(' ')[0] : 'the client'} to choose` : proposedTime ? 'Proposed time' : 'Time to be arranged';
@@ -673,7 +676,7 @@ export default function BookingDetailPanel({
   return (
     <>
     {!embedded && <PanelBackdrop onClose={onClose} />}
-    <aside className={`studio-booking-detail ${panelLayout.panel}`} aria-label={`${clientName} booking details`} style={panelStyle}>
+    <aside className={`studio-booking-detail ${panelLayout.panel}`} aria-label={`${clientName} booking details`} data-more={moreOpen ? 'open' : undefined} style={panelStyle}>
       <div className="studio-bdp-header" style={p.header}>
         <div className="studio-bdp-headtext" style={p.headerText}>
           {/* On a phone the name is the way to the client's page (no separate View client row). */}
@@ -724,7 +727,7 @@ export default function BookingDetailPanel({
             })()}
             {source && (
               // Studio, walk-in or personal: decides how the money is counted.
-              <span style={{ ...p.typeTag, color: 'var(--text-muted)' }} title="Booking source">
+              <span className="studio-bdp-source" style={{ ...p.typeTag, color: 'var(--text-muted)' }} title="Booking source">
                 {{ studio: 'Studio booking', walkin: 'Walk-in', personal: 'Personal booking', app: 'Booked in the app', import: 'Imported booking' }[normalizeBookingSource(source)]}
               </span>
             )}
@@ -762,7 +765,7 @@ export default function BookingDetailPanel({
                     {!ended && <span style={p.heroRelative}>{relativeDay(start)}</span>}
                   </span>
                   <span className="studio-bdp-hero-time" style={p.heroTime}>{open ? `${open.since ?? 'Since'} ${clock(start)}` : clock(start)}{end ? ` – ${clock(end)}` : ''}</span>
-                  {open && <span style={p.hint}>{open.label}{open.kind === 'finalise' ? '' : open.kind === 'waiting' ? '. It starts by itself when the artist is free.' : open.kind === 'running' ? '. Its length is recorded when it’s finished.' : '.'}</span>}
+                  {open && <span style={p.hint}>{open.label}<span className="studio-bdp-explain">{open.kind === 'finalise' ? '' : open.kind === 'waiting' ? '. It starts by itself when the artist is free.' : open.kind === 'running' ? '. Its length is recorded when it’s finished.' : '.'}</span></span>}
                 </div>
                 {/* Edits what this card shows: the time, length, artist and station. */}
                 {canEdit && (
@@ -1000,7 +1003,7 @@ export default function BookingDetailPanel({
                       <span style={p.summaryMuted}>{money(quote)}</span>
                     </div>
                   )}
-                  <div className="studio-summary-row" style={p.summaryRow}>
+                  <div className={`studio-summary-row${hasDeposit ? '' : ' studio-pay-none'}`} style={p.summaryRow}>
                     <span style={p.factLabel}>{t('bdp_deposit')}</span>
                     {hasDeposit
                       ? <span style={{ ...p.factValue, fontWeight: 600, ...(paid ? {} : { color: 'var(--text-dim)' }) }}>{depositAmount != null ? money(depositAmount) : '—'}</span>
@@ -1065,7 +1068,7 @@ export default function BookingDetailPanel({
                       {(canSend || earlier > 0) && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                           {canSend && (
-                            <Button variant="secondary" size="sm" onClick={() => handleSendConsentLink('__inline__')}
+                            <Button variant="secondary" size="sm" className={needsForm ? undefined : 'studio-bdp-resend'} onClick={() => handleSendConsentLink('__inline__')}
                               loading={linkGeneratingId === '__inline__'} loadingLabel="Sending…" disabled={linkSentId === '__inline__'}>
                               {linkSentId === '__inline__' ? 'Link sent ✓' : needsForm ? 'Send consent link' : 'Send consent link again'}
                             </Button>
@@ -1189,7 +1192,7 @@ export default function BookingDetailPanel({
         {/* ── Tattoo ── */}
         {(sessionType || placement || size || color || design || refImages.length > 0) && (
           <Section title={booking?.session_type === 'piercing' ? 'Piercing' : 'Tattoo'}>
-            {sessionType && <Fact label={t('bdp_session')}>{cap(sessionType.replace(/_/g, ' '))}</Fact>}
+            {sessionType && !['tattoo', 'piercing'].includes(String(sessionType).toLowerCase()) && <Fact label={t('bdp_session')}>{cap(sessionType.replace(/_/g, ' '))}</Fact>}
             {placement   && <Fact label={t('bdp_placement')}>{placement}</Fact>}
             {size        && <Fact label={t('bdp_size')}>{size}</Fact>}
             {color       && <Fact label={t('bdp_style')}>{color.replace(/^Color\b/, 'Colour')}</Fact>}
@@ -1234,8 +1237,9 @@ export default function BookingDetailPanel({
         )}
         {stationError && <p style={{ fontSize: '0.9rem', color: 'var(--color-danger)', margin: 0 }}>{stationError}</p>}
 
-        {/* ── Marketing ── */}
+        {/* ── Marketing ── (on a phone, under More details) */}
         {(booking?.id || hasMarketing) && (
+          <div className="studio-bdp-extra">
           <Section title="Marketing">
             <MarketingConsent
               email={email}
@@ -1248,10 +1252,13 @@ export default function BookingDetailPanel({
 
             {booking?.id && <BookingSMS key={booking.id} bookingId={booking.id} divider={hasMarketing} />}
           </Section>
+          </div>
         )}
 
         {/* ── Notes: the booking's own notes, the studio's notes, and a box to add one ── */}
         {(bookingId || notes) && (
+          // On a phone, an empty Notes section waits under More details.
+          <div className={notes || studioNotes?.length ? undefined : 'studio-bdp-extra'}>
           <Section title={t('bdp_notes')}>
             {notes && (
               <div style={p.subCard}>
@@ -1289,11 +1296,13 @@ export default function BookingDetailPanel({
               </div>
             </>}
           </Section>
+          </div>
         )}
         </div>
         <div className={panelLayout.column}>
         {/* ── Timeline ── */}
         {hasTimeline && (
+          <div className="studio-bdp-extra">
           <Section title="Timeline">
             {/* The latest thing that happened is marked; what's still to come is hollow. On
                 opening, the steps draw in from the top (studio-tl-* in globals.css). */}
@@ -1329,10 +1338,12 @@ export default function BookingDetailPanel({
               </div>
             )}
           </Section>
+          </div>
         )}
 
         {/* ── Other bookings ── */}
         {clientHistory.length > 0 && (
+          <div className="studio-bdp-extra">
           <Section title={`${t('bdp_other_bookings')} (${historyTotal})`}>
             {(showAllHistory ? clientHistory : clientHistory.slice(0, HISTORY_SHOWN)).map(bk => {
               const bsc = statusColors(bk.status);
@@ -1358,10 +1369,16 @@ export default function BookingDetailPanel({
               </button>
             )}
           </Section>
+          </div>
         )}
 
         </div>
         </div>
+        {/* Phones only: notes, timeline, marketing and other bookings wait behind this. */}
+        <button type="button" className="studio-bdp-more" aria-expanded={moreOpen} onClick={() => setMore(m => ({ booking: bookingId, open: !(m.booking === bookingId && m.open) }))}>
+          {moreOpen ? 'Fewer details' : 'More details'}
+          <span aria-hidden="true">{moreOpen ? '▴' : '▾'}</span>
+        </button>
       </div>
 
       {/* ── Actions ── */}
@@ -1449,7 +1466,7 @@ export default function BookingDetailPanel({
             <Btn onClick={onComplete} disabled={actionLoading} variant="success" icon={CHECK_ICON}>{t('bdp_mark_complete')}</Btn>
           )}
           {canComplete && onNoShow && (
-            <Btn onClick={onNoShow} disabled={actionLoading} variant="neutral">{t('bdp_no_show')}</Btn>
+            <Btn onClick={onNoShow} disabled={actionLoading} variant="neutral" quiet>{t('bdp_no_show')}</Btn>
           )}
           {canComplete && onCancel && (
             <Btn onClick={onCancel} disabled={actionLoading} variant="danger">{t('cancel')}</Btn>
@@ -1561,12 +1578,12 @@ const CHECK_ICON = (
 // Action bar order by importance: the main step (complete, confirm, offer times) is
 // filled and sits on the right; other steps are outlined beside it; destructive ones
 // (cancel, reject) are quiet red text on the far left, away from the main step.
-function Btn({ onClick, disabled, variant, icon, children }) {
+function Btn({ onClick, disabled, variant, icon, quiet, children }) {
   const main = variant === 'success' || variant === 'primary';
   const danger = variant === 'danger';
   return (
     <Button onClick={onClick} disabled={disabled} variant={main ? 'primary' : danger ? 'ghost' : 'secondary'}
-      className={`studio-bdp-action${main ? ' studio-bdp-action--main' : danger ? ' studio-bdp-action--danger' : ''}`}>
+      className={`studio-bdp-action${main ? ' studio-bdp-action--main' : danger ? ' studio-bdp-action--danger' : ''}${quiet ? ' studio-bdp-action--quiet' : ''}`}>
       {icon}{children}
     </Button>
   );

@@ -609,3 +609,34 @@
   .studio-boot-phone { display: block; padding-top: var(--mobile-header-h, 61px); }
   .studio-boot-desktop { display: none !important; }
 }
+
+/* ── Phone first: booking details, simplified (3 December 2026) ────────────────
+   The first screen holds what the session needs: who, when, price, consent, health.
+   Notes, timeline, marketing and other bookings wait behind "More details"; email (on
+   the client's page), "Deposit: None", explanations and repeat facts are left out. */
+.studio-bdp-more { display: none; }
+@media (max-width: 760px) {
+  .studio-booking-detail .studio-bdp-email,
+  .studio-booking-detail .studio-bdp-email + .studio-bdp-sep { display: none !important; }
+  .studio-booking-detail .studio-bdp-explain,
+  .studio-booking-detail .studio-pay-none { display: none !important; }
+  /* Studio booking / booked in the app: the status and time say enough. A walk-in's
+     "Since" time says it's a walk-in. */
+  .studio-booking-detail .studio-bdp-source { display: none !important; }
+  .studio-booking-detail:not([data-more]) .studio-bdp-extra { display: none; }
+  .studio-booking-detail .studio-bdp-more {
+    display: flex; align-items: center; justify-content: center; gap: 6px; align-self: center;
+    margin-top: 24px; padding: 0 16px; min-height: 44px; border: 0; border-radius: 999px;
+    background: var(--bg-chip); color: var(--text-dim); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+  }
+  /* A signed form is one plain row in its card, not a card inside a card. */
+  .studio-booking-detail .studio-consent-row { background: none !important; border: 0 !important; padding: 4px 0 !important; border-radius: 0 !important; }
+  .studio-booking-detail .studio-consent-row > span:first-child { display: none !important; }
+  /* Sending the link again is a small link once a form is signed. */
+  .studio-booking-detail .studio-bdp-resend {
+    min-height: 32px !important; padding: 0 !important; border: 0 !important; background: none !important;
+    color: var(--color-info) !important; font-weight: 600; font-size: 0.875rem !important;
+  }
+  /* No show sits beside the main step as quietly as Cancel. */
+  .studio-booking-detail .studio-bdp-action--quiet { border-color: transparent !important; background: transparent !important; color: var(--text-dim) !important; flex: 0 0 auto !important; padding-inline: 8px !important; }
+}
