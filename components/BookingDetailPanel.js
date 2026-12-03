@@ -991,11 +991,12 @@ export default function BookingDetailPanel({
             const sorted = [...consentSubmissions].sort((x, y) => new Date(y.submitted_at || 0) - new Date(x.submitted_at || 0));
             const consentLoadingNow = consentLoading || submissionsLoading;
             const needsForm = email && !consentLoadingNow && (consentStatus === 'none' || consentStatus === 'outdated');
-            // What the session is, always on the first screen: Tattoo or Piercing, then the
-            // session (e.g. Small), size, placement and colour when the booking has them.
+            // What the session is, always on the first screen: Tattoo or Piercing, then size,
+            // placement and colour when the booking has them. session_type's old size buckets
+            // (small, medium, large, touch_up) are a stored default, not the studio's choice:
+            // the appointment type beside the status says what kind of session it is.
             const piercing = String(sessionType ?? booking?.session_type ?? '').toLowerCase() === 'piercing';
-            const sessionName = sessionType && !['tattoo', 'piercing'].includes(String(sessionType).toLowerCase()) ? cap(String(sessionType).replace(/_/g, ' ')) : null;
-            const session = [piercing ? 'Piercing' : 'Tattoo', sessionName, size, placement, color && color.replace(/^Color\b/, 'Colour')].filter(Boolean).join(' · ');
+            const session = [piercing ? 'Piercing' : 'Tattoo', size, placement, color && color.replace(/^Color\b/, 'Colour')].filter(Boolean).join(' · ');
             const Row = ({ label, children, sub, className }) => (
               <div className={`studio-bdp-row${className ? ` ${className}` : ''}`}>
                 <span className="studio-bdp-row-label">{label}</span>
@@ -1288,9 +1289,9 @@ export default function BookingDetailPanel({
 
         <div className={isPhone ? 'studio-bdp-extra' : undefined} style={isPhone ? undefined : { display: 'contents' }}>
         {/* ── Tattoo ── */}
-        {(sessionType || placement || size || color || design || refImages.length > 0) && (
+        {/* The old session_type size bucket isn't shown (see the phone summary's Session row). */}
+        {(placement || size || color || design || refImages.length > 0 || earliestDate || availability.length > 0) && (
           <Section title={booking?.session_type === 'piercing' ? 'Piercing' : 'Tattoo'}>
-            {sessionType && !['tattoo', 'piercing'].includes(String(sessionType).toLowerCase()) && <Fact label={t('bdp_session')}>{cap(sessionType.replace(/_/g, ' '))}</Fact>}
             {placement   && <Fact label={t('bdp_placement')}>{placement}</Fact>}
             {size        && <Fact label={t('bdp_size')}>{size}</Fact>}
             {color       && <Fact label={t('bdp_style')}>{color.replace(/^Color\b/, 'Colour')}</Fact>}

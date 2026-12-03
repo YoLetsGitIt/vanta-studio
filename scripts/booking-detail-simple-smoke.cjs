@@ -9,7 +9,7 @@ const { setup, booking } = require('./polish-fixtures.cjs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
 const start = new Date(Date.now() - 37 * 60000);
 const local = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
-const walkin = { ...booking, source: 'walkin', chosen_time: local(start), length_open: true, duration_minutes: null, estimated_quote: null };
+const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_time: local(start), length_open: true, duration_minutes: null, estimated_quote: null };
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE || undefined });
@@ -36,7 +36,8 @@ const walkin = { ...booking, source: 'walkin', chosen_time: local(start), length
         assert.equal(await visible('Marketing'), false, 'marketing waits behind More details');
         await panel.locator('.studio-bdp-row', { hasText: 'Price' }).waitFor();
         // What the session is shows without opening More details.
-        assert.equal(await panel.locator('.studio-bdp-row', { hasText: 'Session' }).getByText('Tattoo · Upper arm').isVisible(), true);
+        assert.equal(await panel.locator('.studio-bdp-row', { hasText: 'Session' }).getByText('Tattoo · Upper arm', { exact: true }).isVisible(), true);
+        assert.equal(await panel.getByText(/Small/).count(), 0, "the old session_type size isn't shown");
         assert.equal(await panel.locator('.studio-detail-section', { hasText: 'Payment' }).count(), 0, 'no Payment card');
         assert.equal(await panel.locator('.studio-bdp-row', { hasText: /^Type/ }).count(), 0, 'the type is beside the status, not a row');
         // The main step, with No show and Cancel behind •••.
