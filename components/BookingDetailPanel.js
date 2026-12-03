@@ -991,7 +991,11 @@ export default function BookingDetailPanel({
             const sorted = [...consentSubmissions].sort((x, y) => new Date(y.submitted_at || 0) - new Date(x.submitted_at || 0));
             const consentLoadingNow = consentLoading || submissionsLoading;
             const needsForm = email && !consentLoadingNow && (consentStatus === 'none' || consentStatus === 'outdated');
-            const tattoo = [size, placement, color && color.replace(/^Color\b/, 'Colour')].filter(Boolean).join(' · ');
+            // What the session is, always on the first screen: Tattoo or Piercing, then the
+            // session (e.g. Small), size, placement and colour when the booking has them.
+            const piercing = String(sessionType ?? booking?.session_type ?? '').toLowerCase() === 'piercing';
+            const sessionName = sessionType && !['tattoo', 'piercing'].includes(String(sessionType).toLowerCase()) ? cap(String(sessionType).replace(/_/g, ' ')) : null;
+            const session = [piercing ? 'Piercing' : 'Tattoo', sessionName, size, placement, color && color.replace(/^Color\b/, 'Colour')].filter(Boolean).join(' · ');
             const Row = ({ label, children, sub, className }) => (
               <div className={`studio-bdp-row${className ? ` ${className}` : ''}`}>
                 <span className="studio-bdp-row-label">{label}</span>
@@ -1060,7 +1064,7 @@ export default function BookingDetailPanel({
                   </>
                 ))}
                 {allergies && <Row label={t('bdp_allergies')} className="studio-bdp-row--warning">{allergies}</Row>}
-                {tattoo && <Row label={booking?.session_type === 'piercing' ? 'Piercing' : 'Tattoo'}>{tattoo}</Row>}
+                <Row label="Session">{session}</Row>
               </div>
             );
           }

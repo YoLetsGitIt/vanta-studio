@@ -36,7 +36,7 @@ const svg = colour => `<svg xmlns="http://www.w3.org/2000/svg" width="400" heigh
         const panel = page.getByRole('complementary', { name: 'Finished Test booking details' });
         await panel.waitFor();
         await page.waitForFunction(() => document.querySelector('.studio-booking-detail')?.getAttribute('aria-busy') !== 'true');
-        await panel.getByText('Arm', { exact: true }).first().waitFor(); // phones also show it in the summary
+        await panel.getByText(/(^| · )Arm$/).first().waitFor(); // phones: in the Session row ('Tattoo · Arm')
         await page.waitForTimeout(600);
         const links = panel.getByRole('link', { name: /Finished work photo/ });
         assert.equal(await links.count(), shown, kind);

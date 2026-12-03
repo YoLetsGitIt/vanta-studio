@@ -35,6 +35,8 @@ const walkin = { ...booking, source: 'walkin', chosen_time: local(start), length
         assert.equal(await visible('Timeline'), false, 'timeline waits behind More details');
         assert.equal(await visible('Marketing'), false, 'marketing waits behind More details');
         await panel.locator('.studio-bdp-row', { hasText: 'Price' }).waitFor();
+        // What the session is shows without opening More details.
+        assert.equal(await panel.locator('.studio-bdp-row', { hasText: 'Session' }).getByText('Tattoo · Upper arm').isVisible(), true);
         assert.equal(await panel.locator('.studio-detail-section', { hasText: 'Payment' }).count(), 0, 'no Payment card');
         assert.equal(await panel.locator('.studio-bdp-row', { hasText: /^Type/ }).count(), 0, 'the type is beside the status, not a row');
         // The main step, with No show and Cancel behind •••.
