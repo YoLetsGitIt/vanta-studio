@@ -624,8 +624,7 @@ export default function BookingDetailPanel({
   }
 
   const moreOpen = more.booking === bookingId && more.open;
-  // The studio's appointment type, in its schedule colour; change it here (header on
-  // desktop, a row of the summary on phones).
+  // The studio's appointment type, in its schedule colour, beside the status; change it here.
   const typeChip = bookingId && booking && (activeTypes.length > 0 || appointmentTypeId) ? (() => {
               // The studio's appointment type, in its schedule colour; change it here.
               const current = appointmentTypeId ? typesById[appointmentTypeId] : null;
@@ -733,7 +732,7 @@ export default function BookingDetailPanel({
           )}
           <div style={p.headerPills}>
             {status && <Pill colors={sc}>{statusLabel(displayStatus)}</Pill>}
-            {!isPhone && typeChip}
+            {typeChip}
             {source && (
               // Studio, walk-in or personal: decides how the money is counted.
               <span className="studio-bdp-source" style={{ ...p.typeTag, color: 'var(--text-muted)' }} title="Booking source">
@@ -1058,7 +1057,6 @@ export default function BookingDetailPanel({
                     )}
                   </>
                 ))}
-                {typeChip && <div className="studio-bdp-row studio-bdp-row--type"><span className="studio-bdp-row-label">Type</span>{typeChip}</div>}
                 {allergies && <Row label={t('bdp_allergies')} className="studio-bdp-row--warning">{allergies}</Row>}
                 {tattoo && <Row label={booking?.session_type === 'piercing' ? 'Piercing' : 'Tattoo'}>{tattoo}</Row>}
               </div>

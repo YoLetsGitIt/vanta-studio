@@ -1,5 +1,5 @@
 // Booking details on a phone: the appointment, then one list of rows (price, deposit,
-// consent, type, allergies, the tattoo); email, "Deposit: None", the source pill and long
+// consent, allergies, the tattoo; the type sits beside the status); email, "Deposit: None", the source pill and long
 // explanations are left out; notes, timeline, marketing and other bookings wait behind
 // "More details", which opens and closes them; No show and Cancel wait behind •••. Desktop keeps everything in view. Booking details have no
 // SMS reminder switch, and email marketing is shown read only. All requests mocked.
@@ -36,6 +36,7 @@ const walkin = { ...booking, source: 'walkin', chosen_time: local(start), length
         assert.equal(await visible('Marketing'), false, 'marketing waits behind More details');
         await panel.locator('.studio-bdp-row', { hasText: 'Price' }).waitFor();
         assert.equal(await panel.locator('.studio-detail-section', { hasText: 'Payment' }).count(), 0, 'no Payment card');
+        assert.equal(await panel.locator('.studio-bdp-row', { hasText: /^Type/ }).count(), 0, 'the type is beside the status, not a row');
         // The main step, with No show and Cancel behind •••.
         assert.equal(await panel.getByRole('button', { name: /No show/ }).count(), 0);
         await page.getByRole('button', { name: 'More actions' }).click();

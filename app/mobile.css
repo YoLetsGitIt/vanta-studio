@@ -643,7 +643,7 @@
 
 /* ── Phone first: booking details, one summary list (3 December 2026) ──────────
    BookingDetailPanel renders a phone layout (useIsPhone): the appointment, then one
-   list of rows (price, deposit, consent, type, allergies, the tattoo), each a label
+   list of rows (price, deposit, consent, allergies, the tattoo); the type sits beside the status, each a label
    and its answer, with at most one action under it. Everything else waits under More
    details; No show and Cancel wait behind ••• beside the main step. */
 @media (max-width: 760px) {
@@ -681,8 +681,6 @@
   .studio-bdp-row--consent .studio-consent-row-name { font-size: 0.9375rem; font-weight: 600; }
   .studio-bdp-row--consent .studio-consent-row-meta { font-size: 0.8125rem; }
 
-  /* Type: the colour chip as the row's answer. */
-  .studio-bdp-row--type > label { justify-self: end; }
 
   /* ••• beside the main step, and the sheet it opens. */
   .studio-bdp-actions[data-tucked] { flex-wrap: nowrap !important; }
