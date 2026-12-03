@@ -1378,7 +1378,8 @@ function PhoneDateStrip({ date, setDate, week, onView, locale, busyDays }) {
 
   return (
     <div className={ps.stripWrap}>
-      <p className={ps.month} aria-live="polite">{inView.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</p>
+      {/* The month only when the strip shows another one than the heading's date. */}
+      <p className={ps.month} aria-live="polite" hidden={!week && inView.getMonth() === date.getMonth() && inView.getFullYear() === date.getFullYear()}>{inView.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</p>
       <button type="button" className={ps.weekNav} aria-label="Previous week" onClick={() => setDate(calendarDayAfter(date, -7))}><ChevronIcon dir="left" /></button>
       <div ref={setScroller} className={ps.strip} role="group" aria-label="Dates" onScroll={onScroll}>
         {days.map(d => {
@@ -1479,7 +1480,9 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
           const now = nowTick >= at.getTime() && nowTick < end.getTime() && e.status !== 'cancelled';
           const past = !now && end.getTime() <= nowTick;
           const statusKey = { awaiting_payment: 'status_awaiting_payment', requires_confirmation: 'status_needs_confirmation', completed: 'status_completed', cancelled: 'status_cancelled' }[e.status];
-          const what = [e.sessionType ? `${e.sessionType.charAt(0).toUpperCase()}${e.sessionType.slice(1).replace(/_/g, ' ')}` : null, e.stationName].filter(Boolean).join(' · ');
+          // Under the name: the appointment type (in its colour), or Walk-in. The session,
+          // station and other sources are in the booking itself.
+          const tag = ss.typed ? ss.tag : String(e.source ?? '').toLowerCase() === 'walkin' ? ss.tag : null;
           const artist = artists.find(a => a.artistId === e.artistId);
           const avatar = e.profileImage || artist?.profileImage;
           return (
@@ -1492,10 +1495,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
               <span className={ps.bar} style={{ '--bar': ss.border }} data-dashed={unconfirmed || undefined} data-open-ended={open?.kind} aria-hidden="true" />
               <span className={ps.info}>
                 <span className={ps.client}>{e.clientName}</span>
-                <span className={ps.what}>
-                  {ss.tag && <strong style={{ color: ss.typed ? ss.border : undefined }}>{ss.tag}</strong>}
-                  {ss.tag && what ? ' · ' : ''}{what}
-                </span>
+                {tag && <span className={ps.what}><strong style={{ color: ss.typed ? ss.border : undefined }}>{tag}</strong></span>}
                 <span className={ps.who}>
                   {e.artistName && (
                     <span className={ps.whoName}>
