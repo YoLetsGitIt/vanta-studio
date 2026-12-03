@@ -651,6 +651,7 @@
   .studio-booking-detail .studio-bdp-hero { background: none !important; border: 0 !important; box-shadow: none !important; padding: 8px 0 4px !important; margin-top: 0 !important; gap: 6px !important; }
   .studio-booking-detail .studio-bdp-hero > div:last-of-type:not(:first-child) { border-top: 0 !important; padding-top: 0 !important; }
 
+  .studio-bdp-skel-when { display: flex; flex-direction: column; gap: 10px; padding: 8px 0 4px; }
   .studio-bdp-summary { display: flex; flex-direction: column; margin-top: 12px; border-top: 1px solid var(--border-faint); }
   .studio-bdp-summary > [role="note"] { margin: 12px 0 4px; }
   .studio-bdp-row { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr); align-items: center; column-gap: 16px; min-height: 52px; padding: 10px 0; border-bottom: 1px solid var(--border-faint); }

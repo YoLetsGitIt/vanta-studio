@@ -38,6 +38,12 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3059';
           // exercises the missing-ID render instead of relying on network timing.
           await page.locator('.studio-booking-detail[aria-busy="true"]').waitFor({ timeout: 10000 });
           assert.deepEqual(errors, [], 'Loading a booking without summary data must not crash');
+          // Phones: the loading screen has the loaded page's shape (summary rows, action bar), no cards.
+          if (width < 760) {
+            await page.locator('.studio-bdp-skeleton .studio-bdp-row').first().waitFor();
+            assert.equal(await page.locator('.studio-bdp-skeleton .studio-bdp-row').count(), 4);
+            assert.equal(await page.locator('.studio-booking-detail[aria-busy="true"] .studio-bdp-actions').count(), 1);
+          }
           releaseDetails();
           const panel = page.getByRole('complementary', { name: 'Pending Test booking details' });
           await panel.waitFor();

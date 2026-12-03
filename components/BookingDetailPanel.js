@@ -609,15 +609,17 @@ export default function BookingDetailPanel({
       <>
       {!embedded && <PanelBackdrop onClose={onClose} />}
       <aside className={`studio-booking-detail ${panelLayout.panel}`} aria-label={`${clientName} booking details`} aria-busy="true" style={panelStyle}>
-        <div style={p.header}>
-          <div style={p.headerText}>
+        <div className="studio-bdp-header" style={p.header}>
+          <div className="studio-bdp-headtext" style={p.headerText}>
             <span style={p.title}>{clientName}</span>
-            <div style={p.contact}><SkeletonBar w={210} h={13} /></div>
-            <div style={p.headerPills}><SkeletonBar w={92} h={26} round /><SkeletonBar w={120} h={26} round /></div>
+            <div style={p.contact}><SkeletonBar w={isPhone ? 118 : 210} h={13} /></div>
+            <div style={p.headerPills}><SkeletonBar w={92} h={26} round /><SkeletonBar w={isPhone ? 84 : 120} h={26} round /></div>
           </div>
           <IconButton onClick={onClose} aria-label="Close booking details">✕</IconButton>
         </div>
-        <BookingSkeleton label={t('loading')} />
+        <BookingSkeleton label={t('loading')} phone={isPhone} />
+        {/* Phones: where the action bar will be, so nothing jumps when it loads. */}
+        {isPhone && <div className="studio-bdp-actions" aria-hidden="true" style={p.actions}><SkeletonBar w={52} h={48} /><span style={{ flex: 1, display: 'flex' }}><SkeletonBar w="100%" h={48} /></span></div>}
       </aside>
       </>
     );
@@ -1648,8 +1650,26 @@ function EditableQuote({ label, value, money, disabled, onSave }) {
 
 // Loading placeholder in the shape of the loaded panel (appointment, payment and consent,
 // then the booking and its timeline side by side), so nothing jumps when it arrives.
-function BookingSkeleton({ label }) {
+function BookingSkeleton({ label, phone = false }) {
   const B = SkeletonBar;
+  // Phones: the same shape as the loaded page (useIsPhone): the appointment, flat, then
+  // the summary rows (label left, answer right, hairlines between) and More details.
+  if (phone) return (
+    <div className={`studio-bdp-body studio-bdp-skeleton ${panelLayout.body}`} style={p.body} role="status" aria-busy="true" aria-label={label}>
+      <div className="studio-bdp-skel-when">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><B w={150} h={15} /><B w={52} h={20} round /></div>
+        <B w={190} h={30} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><B w={28} h={28} round /><B w={96} h={15} /></div>
+      </div>
+      <div className="studio-bdp-summary">
+        {[[44, 72], [62, 96], [66, 150], [52, 110]].map(([label, value], i) => (
+          <div key={i} className="studio-bdp-row"><B w={label} h={13} /><span className="studio-bdp-row-value"><B w={value} h={14} /></span></div>
+        ))}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}><B w={140} h={44} round /></div>
+      <span className="sr-only">{label}</span>
+    </div>
+  );
   const card = (title, rows) => (
     <div style={{ ...p.summaryCard, gap: '0.85rem' }}>
       <B w={title} h={16} />
