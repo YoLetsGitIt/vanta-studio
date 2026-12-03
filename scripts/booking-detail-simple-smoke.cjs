@@ -1,7 +1,8 @@
 // Booking details on a phone, simplified: the first screen holds the appointment, price,
 // consent and health; email, "Deposit: None", the source pill and long explanations are
 // left out; notes, timeline, marketing and other bookings wait behind "More details",
-// which opens and closes them. Desktop keeps everything in view. All requests mocked.
+// which opens and closes them. Desktop keeps everything in view. Booking details have no
+// SMS reminder switch, and email marketing is shown read only. All requests mocked.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 const { setup, booking } = require('./polish-fixtures.cjs');
@@ -17,6 +18,7 @@ const walkin = { ...booking, source: 'walkin', chosen_time: local(start), length
       const context = await browser.newContext({ viewport: phone ? { width: 402, height: 874 } : { width: 1440, height: 900 }, isMobile: phone, hasTouch: phone });
       await setup(context);
       await context.route('**/studio/me/bookings/booking-1', r => r.fulfill({ json: walkin }));
+      await context.route('**/studio/me/clients', r => r.fulfill({ json: { clients: [{ id: 'client-1', name: booking.requester_name, email: booking.requester_email, email_marketing_opt_in: true, sms_marketing_opt_in: false, email_unsubscribed: false }] } }));
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(base + '/dashboard/appointments?booking=booking-1', { waitUntil: 'networkidle' });
@@ -44,6 +46,11 @@ const walkin = { ...booking, source: 'walkin', chosen_time: local(start), length
         assert.equal(await visible('Timeline'), true);
         assert.equal(await visible(/Its length is recorded/), true);
       }
+      if (phone) await more.click();
+      assert.equal(await panel.getByText('SMS reminder').count(), 0, 'no SMS reminder');
+      assert.equal(await panel.getByRole('switch').count(), 0, 'no switches in booking details');
+      await panel.getByText('Email marketing').waitFor();
+      assert.equal(await visible('Subscribed'), true, 'marketing in words');
       assert.deepEqual(errors, []);
       console.log(`PASS booking details ${phone ? 'phone' : 'desktop'}`);
       await context.close();

@@ -13,8 +13,9 @@ import { Fact, Pill, Switch } from '@/components/ui/DetailParts';
  * passed through unchanged.
  * Once a client has unsubscribed themselves, the studio can't turn email back on: only
  * the client can.
+ * readOnly (booking details): the client's choice in words, no switch.
  */
-export default function MarketingConsent({ email, clientKey, marketing, onChange }) {
+export default function MarketingConsent({ email, clientKey, marketing, onChange, readOnly = false }) {
   const [saving, setSaving] = useState(false);
   const [state, setState] = useState({ optIn: !!marketing?.optIn, smsOptIn: !!marketing?.smsOptIn });
   useEffect(() => { setState({ optIn: !!marketing?.optIn, smsOptIn: !!marketing?.smsOptIn }); }, [marketing?.optIn, marketing?.smsOptIn, clientKey]);
@@ -35,6 +36,11 @@ export default function MarketingConsent({ email, clientKey, marketing, onChange
   }
 
   const optedOut = <span title="The client opted out. Only they can opt back in."><Pill>Opted out</Pill></span>;
+  if (readOnly) return (
+    <Fact label="Email marketing">
+      {marketing.unsubscribed ? optedOut : state.optIn ? 'Subscribed' : 'Not subscribed'}
+    </Fact>
+  );
   return (
     <Fact label="Email marketing" control>
       {marketing.unsubscribed ? optedOut : (

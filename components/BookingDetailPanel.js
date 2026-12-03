@@ -23,7 +23,6 @@ import { normalizeBookingSource } from '@/lib/bookingType';
 import { bookingKind, useAppointmentTypes, formatTypeLength, offeredBy, priceBasis } from '@/lib/appointmentTypes';
 import { forgetBookings } from '@/lib/bookingCache';
 import Button, { IconButton } from '@/components/ui/Button';
-import BookingSMS from '@/components/BookingSMS';
 import MarketingConsent from '@/components/MarketingConsent';
 import { Pill, Section, Fact, SkeletonBar, DetailSkeleton, PanelBackdrop, detailStyles } from '@/components/ui/DetailParts';
 import ConsentSubmissionCard, { ConsentFlagNotice } from '@/components/ConsentSubmissionCard';
@@ -153,7 +152,6 @@ export default function BookingDetailPanel({
 
   // ── Contact-book profile (allergies / preferences / pain tolerance) ─────────
   const [clientProfile, setClientProfile] = useState(null);
-  const [marketingOverride, setMarketingOverride] = useState(null);
   const [stationName,   setStationName]   = useState(null);
   const [studioArtists, setStudioArtists] = useState(null);
   // The studio's appointment type for this booking (its colour on the schedule).
@@ -415,7 +413,6 @@ export default function BookingDetailPanel({
   // Match this booking's client against the contact book for their saved profile.
   useEffect(() => {
     setClientProfile(null);
-    setMarketingOverride(null);
     if (!email && !phone) return;
     const emailKey = email ? email.toLowerCase() : null;
     const phoneKey = phone ? phone.replace(/[^0-9+]/g, '') : null;
@@ -1237,20 +1234,17 @@ export default function BookingDetailPanel({
         )}
         {stationError && <p style={{ fontSize: '0.9rem', color: 'var(--color-danger)', margin: 0 }}>{stationError}</p>}
 
-        {/* ── Marketing ── (on a phone, under More details) */}
-        {(booking?.id || hasMarketing) && (
+        {/* ── Marketing ── (on a phone, under More details). Read only: what the client
+            chose; it changes only on the client's page or by the client themselves. */}
+        {hasMarketing && (
           <div className="studio-bdp-extra">
           <Section title="Marketing">
             <MarketingConsent
+              readOnly
               email={email}
-              clientKey={clientProfile?.id}
-              marketing={clientProfile && clientProfile.email_marketing_opt_in !== undefined
-                ? { optIn: marketingOverride?.optIn ?? clientProfile.email_marketing_opt_in === true, smsOptIn: marketingOverride?.smsOptIn ?? clientProfile.sms_marketing_opt_in === true, unsubscribed: clientProfile.email_unsubscribed === true }
-                : null}
-              onChange={setMarketingOverride}
+              clientKey={clientProfile.id}
+              marketing={{ optIn: clientProfile.email_marketing_opt_in === true, smsOptIn: clientProfile.sms_marketing_opt_in === true, unsubscribed: clientProfile.email_unsubscribed === true }}
             />
-
-            {booking?.id && <BookingSMS key={booking.id} bookingId={booking.id} divider={hasMarketing} />}
           </Section>
           </div>
         )}
