@@ -672,7 +672,7 @@
   .studio-bdp-row--quote > .studio-summary-row { display: flex !important; justify-content: space-between; align-items: center; gap: 12px; }
   .studio-bdp-row--quote > .studio-summary-row > :first-child { font-size: 0.9375rem; color: var(--text-muted); }
   .studio-bdp-row--quote .studio-bdp-row-sub { display: block; }
-  .studio-bdp-row--quote .studio-quote-edit { min-height: 32px !important; }
+  .studio-bdp-row--quote .studio-quote-edit { min-height: 44px !important; min-width: 44px !important; }
 
   /* Consent: the newest form, as the row's answer; it opens the whole form. */
   .studio-bdp-row--consent .studio-consent-row { justify-self: end; width: auto !important; max-width: 100%; min-height: 32px; background: none !important; border: 0 !important; padding: 0 !important; text-align: right !important; }

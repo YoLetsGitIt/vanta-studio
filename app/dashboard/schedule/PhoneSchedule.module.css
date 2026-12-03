@@ -14,7 +14,7 @@
 .date { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); line-height: 1.2; }
 .headActions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto; }
 .todayBtn {
-  min-height: 36px !important; min-width: 0 !important; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border-strong);
+  min-height: 44px !important; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong);
   background: transparent; color: var(--text); font: inherit; font-size: 0.8125rem; font-weight: 650; cursor: pointer;
 }
 
@@ -26,7 +26,7 @@
 /* List / Day / Week */
 .views { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: var(--bg-chip); }
 .views button {
-  min-height: 34px !important; min-width: 0 !important; padding: 0 10px; border: 0; border-radius: 8px; background: transparent;
+  min-height: 44px !important; padding: 0 10px; border: 0; border-radius: 8px; background: transparent;
   color: var(--text-muted); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer;
 }
 .views button[aria-pressed="true"] { background: var(--bg-card); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 14%); }
@@ -76,7 +76,7 @@
 .artists::after { content: ''; flex: 0 0 16px; }
 .artists::-webkit-scrollbar { display: none; }
 .artist {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 36px !important; padding: 0 12px 0 4px;
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px !important; padding: 0 12px 0 4px;
   border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-dim);
   font: inherit; font-size: 0.875rem; font-weight: 600; white-space: nowrap; cursor: pointer;
 }
