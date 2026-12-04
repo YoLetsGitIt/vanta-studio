@@ -76,6 +76,7 @@ button.menuCard:active { background: color-mix(in srgb, var(--type-color) 14%, v
 .inlineName { font-weight: 650; }
 .inlineField { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 .inlineField > span { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+.inlineHint { font-size: 0.75rem; color: var(--text-muted); }
 .inlineGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
 @media (max-width: 760px) { .inlineGrid { grid-template-columns: 1fr 1fr; } }
 .inlineActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }

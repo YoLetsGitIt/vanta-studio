@@ -27,7 +27,7 @@ import {
   setAppointmentTypeOffered, updateAppointmentType,
 } from '@/lib/api';
 import { getCached, setCached } from '@/lib/cache';
-import { PRICE_BASES, TYPE_COLORS, appointmentTypeRemoved, formatMoney, formatTypeLength, priceBasis, refreshAppointmentTypes, useAppointmentTypes } from '@/lib/appointmentTypes';
+import { PRICE_BASES, TYPE_COLORS, appointmentTypeRemoved, formatMoney, formatTypeLength, priceBasis, refreshAppointmentTypes, useAppointmentTypes, useArtistRates } from '@/lib/appointmentTypes';
 import ArtistRatesSettings from '@/components/ArtistRatesSettings';
 import { showError, showFeedback } from '@/lib/feedback';
 import styles from './AppointmentTypesSettings.module.css';
@@ -63,7 +63,7 @@ function useStudioArtists() {
 function typePriceLabel(type) {
   const basis = priceBasis(type.price_basis);
   if (basis) return basis.short;
-  return type.price == null ? 'Quoted' : Number(type.price) === 0 ? 'Free' : formatMoney(type.price);
+  return type.price == null ? 'No price' : Number(type.price) === 0 ? 'Free' : formatMoney(type.price);
 }
 const typeMeta = type => [formatTypeLength(type.duration_minutes), typePriceLabel(type), type.deposit ? `${formatMoney(type.deposit)} deposit` : null].filter(Boolean).join(' · ');
 // Who offers a studio type: the artists it's for, less any it's turned off for.
@@ -308,12 +308,14 @@ function InlineTypeEditor({ type, artistId, defaultColor, onDone }) {
   const [problem, setProblem] = useState('');
   const [confirming, setConfirming] = useState(false);
   const length = Number(hours) * 60 + Number(minutes);
+  const hourly = useHourlyPrice(artistId, type, length, setPrice);
 
   async function save(event) {
     event?.preventDefault();
     if (!name.trim()) { setProblem('Give it a name.'); return; }
     if (length < 15) { setProblem('Make it at least 15 minutes long.'); return; }
-    if ([price, deposit].some(v => v.trim() !== '' && !(Number(v) >= 0))) { setProblem('Price and deposit must be numbers.'); return; }
+    if (!(price.trim() !== '' && Number(price) >= 0)) { setProblem('Enter the price.'); return; }
+    if (deposit.trim() !== '' && !(Number(deposit) >= 0)) { setProblem('The deposit must be a number.'); return; }
     setSaving(true); setProblem('');
     try {
       const body = { name: name.trim(), duration_minutes: length, color, price: money(price), deposit: money(deposit), price_basis: null, artist_id: artistId };
@@ -351,7 +353,8 @@ function InlineTypeEditor({ type, artistId, defaultColor, onDone }) {
           </Select>
         </label>
         <label className={styles.inlineField}><span>Price ($)</span>
-          <Input inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} placeholder="Quoted" />
+          <Input inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} placeholder="0" />
+          {hourly && <small className={styles.inlineHint}>{hourlyHint(hourly, length)}</small>}
         </label>
         <label className={styles.inlineField}><span>Deposit ($)</span>
           <Input inputMode="decimal" value={deposit} onChange={e => setDeposit(e.target.value)} placeholder="None" />
@@ -380,6 +383,25 @@ const basisForLength = minutes => (minutes >= 420 ? 'full_day' : minutes >= 210 
 const money = v => (String(v ?? '').trim() === '' ? null : Number(v));
 const moneyText = v => (v != null ? String(v) : '');
 
+// An artist's type priced from their hourly rate: the price follows the length when the
+// length changes (and starts there for a new type), and can still be typed over.
+function useHourlyPrice(artistId, type, length, setPrice) {
+  const { byArtist } = useArtistRates();
+  const hourly = artistId ? Number(byArtist[artistId]?.hourly_rate) || null : null;
+  const priceFor = minutes => String(Math.round(hourly * minutes / 60 * 100) / 100);
+  // A saved type keeps its price until the length changes; a new one also follows the artist.
+  const last = useRef(type ? `${length}` : null);
+  useEffect(() => {
+    if (!hourly) return;
+    const key = type ? `${length}` : `${artistId}:${length}`;
+    if (last.current === key) return;
+    last.current = key;
+    setPrice(priceFor(length));
+  }, [hourly, length, artistId]); // eslint-disable-line react-hooks/exhaustive-deps
+  return hourly;
+}
+const hourlyHint = (hourly, length) => `${formatMoney(hourly)}/h × ${formatTypeLength(length)}`;
+
 // A studio type (forId 'tattoo' / 'piercing', or 'everyone' from before) or one artist's.
 // "For" picks which; a studio type can move between tattooers and piercers.
 function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose }) {
@@ -388,9 +410,9 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
   const [hours, setHours] = useState(type ? Math.floor(type.duration_minutes / 60) : 1);
   const [minutes, setMinutes] = useState(type ? type.duration_minutes % 60 : 0);
   const [color, setColor] = useState(type?.color ?? defaultColor);
-  // '' quoted, 'fixed' a set price, or one of the artist's rates (studio types only).
+  // 'fixed' a set price, or one of the artist's rates (studio types only).
   // null: a new studio type follows its length; an artist's is a set price.
-  const [basis, setBasis] = useState(type ? (type.price_basis ?? (type.price != null ? 'fixed' : '')) : null);
+  const [basis, setBasis] = useState(type ? (type.price_basis ?? 'fixed') : null);
   const [price, setPrice] = useState(type?.price != null && !type?.price_basis ? String(type.price) : '');
   const [deposit, setDeposit] = useState(moneyText(type?.deposit));
   const [ticked, setTicked] = useState(() => new Set(type ? offeredBy(type, artists) : artists.filter(isAudience(forId) ? inAudience(forId) : () => false).map(artistKey)));
@@ -404,7 +426,8 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
   const length = Number(hours) * 60 + Number(minutes);
   const chosenBasis = basis ?? (forStudio ? basisForLength(length) : 'fixed');
   const settable = artists.filter(a => studioSetsFor.includes(artistKey(a)));
-  const bases = [{ value: 'fixed', label: 'Set price' }, ...(forStudio ? PRICE_BASES : []), { value: '', label: 'Quoted' }];
+  const bases = [{ value: 'fixed', label: 'Set price' }, ...(forStudio ? PRICE_BASES : [])];
+  const hourly = useHourlyPrice(forStudio ? null : owner, type, length, setPrice);
   const toggle = id => setTicked(cur => { const next = new Set(cur); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   // Choosing who it's for: a studio type ticks everyone in that group to start.
   function chooseFor(value) {
@@ -522,22 +545,23 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
         </fieldset>
         <fieldset className={styles.fieldset}>
           <legend className="studio-field-label">Price</legend>
-          <div className={styles.bases} role="radiogroup" aria-label="Priced by">
-            {bases.map(b => (
-              <button key={b.value || 'none'} type="button" role="radio" aria-checked={chosenBasis === b.value}
-                className={styles.basis} onClick={() => setBasis(b.value)}>{b.label}</button>
-            ))}
-          </div>
+          {bases.length > 1 && (
+            <div className={styles.bases} role="radiogroup" aria-label="Priced by">
+              {bases.map(b => (
+                <button key={b.value} type="button" role="radio" aria-checked={chosenBasis === b.value}
+                  className={styles.basis} onClick={() => setBasis(b.value)}>{b.label}</button>
+              ))}
+            </div>
+          )}
           {chosenBasis !== 'fixed' && (
             <p className={styles.basisHint}>
               {chosenBasis === 'hourly' ? 'Each artist’s hourly rate × the booking’s length. Rates are set under Artist rates.'
-                : chosenBasis ? `Each artist’s ${priceBasis(chosenBasis).label.toLowerCase()}, set under Artist rates.`
-                : 'Enter the price on each booking.'}
+                : `Each artist’s ${priceBasis(chosenBasis).label.toLowerCase()}, set under Artist rates.`}
             </p>
           )}
           <div className={styles.moneyRow}>
             {chosenBasis === 'fixed' && (
-              <Field label="Price ($)">
+              <Field label="Price ($)" hint={hourly ? hourlyHint(hourly, length) : undefined}>
                 <Input inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} placeholder="0" />
               </Field>
             )}
