@@ -1,15 +1,16 @@
 /* Find, filter by artist, and Add type. The search takes its own line on phones. */
 .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 0.75rem; margin-bottom: 0.9rem; }
-.search { flex: 1 1 14rem; min-width: 0; }
-.filter { flex: 0 1 13rem; min-width: 0; margin-right: auto; }
+.search { flex: 1 1 0; min-width: 0; }
 .toolbar > .add { margin-left: auto; }
 
-/* Shared, then each artist's own folded under their name. */
-.sections { display: flex; flex-direction: column; gap: 0.6rem; }
-.sections > .group + .fold { margin-top: 0.5rem; }
+/* Everyone at the studio, then Tattooers / Piercers: each artist folded. */
+.sections { display: flex; flex-direction: column; gap: 1.4rem; }
+.sectionHead { display: flex; flex-direction: column; gap: 0.1rem; padding-inline: 0.15rem; }
+.sectionHint { margin: 0; font-size: 0.82rem; line-height: 1.4; color: var(--text-muted); }
+.folds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
 .fold { display: flex; flex-direction: column; gap: 0.45rem; }
 .foldHead {
-  display: flex; align-items: center; gap: 0.65rem; width: 100%; min-height: 3.1rem; padding: 0.4rem 0.9rem;
+  display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 3.6rem; padding: 0.5rem 0.9rem;
   border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--text);
   font: inherit; text-align: left; cursor: pointer; transition: background-color 100ms ease;
 }
@@ -17,11 +18,21 @@
 @media (hover: hover) and (pointer: fine) { .foldHead:hover { background: var(--bg-row-hover); } }
 .foldHead:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .foldHead:disabled { cursor: default; opacity: 1; }
-.foldName { flex: 1; min-width: 0; font-size: 0.93rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.foldCount { font-size: 0.84rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.foldName { font-size: 0.95rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foldHead > .face { width: 2.1rem; height: 2.1rem; font-size: 0.72rem; }
+.lock { flex-shrink: 0; color: var(--text-muted); }
 .foldChevron { flex-shrink: 0; color: var(--text-ghost); transition: transform 160ms var(--ease-out); }
 .fold[data-open] .foldChevron { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .foldChevron { transition: none; } }
+.foldBody { display: flex; flex-direction: column; gap: 0.45rem; padding-left: 1.1rem; }
+.foldHint { margin: 0; padding-inline: 0.15rem; font-size: 0.82rem; line-height: 1.45; color: var(--text-muted); }
+.addFor {
+  align-self: flex-start; min-height: 44px; padding: 0 0.9rem; border: 1px dashed var(--border-strong); border-radius: 10px;
+  background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.addFor:active { background: var(--bg-row-active); }
+@media (hover: hover) and (pointer: fine) { .addFor:hover { background: var(--bg-row-hover); color: var(--text); } }
+.addFor:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 /* Who offers a type: overlapping faces. */
 .faces { display: inline-flex; align-items: center; flex-shrink: 0; padding-left: 0.3rem; }
@@ -131,6 +142,8 @@
   .rateLabel { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.2rem; }
   .rateSave { grid-column: 1 / -1; }
   .removeBtn { margin-right: 0; }
-  .group, .fold { margin-inline: -0.75rem; }
+  .group { margin-inline: -0.75rem; }
+  .sectionHead { padding-inline: 0.9rem; }
+  .foldBody { padding-left: 0.6rem; }
   .groupHead, .subTitle { padding-inline: 0.75rem; }
 }
