@@ -78,8 +78,12 @@ const template = () => ({
       await menu.getByRole('button', { name: /Short answer/ }).click();
       await page.keyboard.type('Medications');
 
-      // Move up with the button: the short answer goes above the tick box.
-      await editor.getByRole('toolbar', { name: 'Short answer 5 options' }).getByRole('button', { name: 'Move up' }).click();
+      // No arrow buttons; the drag handle sits with the actions and also moves with the arrow keys.
+      const tools5 = editor.getByRole('toolbar', { name: 'Short answer 5 options' });
+      assert.equal(await tools5.getByRole('button', { name: /^Move (up|down)$/ }).count(), 0, 'no move arrows');
+      const names = await tools5.getByRole('button').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label') || b.textContent.trim()));
+      assert.deepEqual(names.slice(-3), ['Drag to move Short answer 5', 'Duplicate', 'Delete'], 'handle sits before Duplicate and Delete');
+      await tools5.getByRole('button', { name: 'Drag to move Short answer 5' }).press('ArrowUp');
 
       // Drag the tick box (now 5th) to the very top by its grip.
       await editor.getByRole('textbox', { name: 'Tick box 5' }).click();

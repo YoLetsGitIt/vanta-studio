@@ -49,8 +49,6 @@ function Icon({ d, size = 16 }) {
   );
 }
 const ICONS = {
-  up: 'M12 19V5M5 12l7-7 7 7',
-  down: 'M12 5v14M19 12l-7 7-7-7',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   plus: 'M12 5v14M5 12h14',
@@ -386,15 +384,14 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
 
                 {on && (
                   <div className={st.tools} role="toolbar" aria-label={`${typeName(f.type)} ${idx + 1} options`}>
-                    <button type="button" className={st.grip} aria-label={f.type === 'heading' ? `Drag to move section ${idx + 1}` : `Drag to move ${typeName(f.type)} ${idx + 1}`}
-                      onPointerDown={e => startDrag(e, f.id)} onKeyDown={e => gripKey(e, idx, f.id)}>
-                      <Grip />
-                    </button>
                     <span className={st.kind}>{typeName(f.type)}</span>
                     {hasRequired(f.type) && <Switch on={!!f.required} onChange={v => update(f.id, { required: v })} label="Required" />}
                     <span className={st.spacer} />
-                    <button type="button" className={st.tool} aria-label="Move up" title="Move up" disabled={idx === 0} onClick={() => moveTo(f.id, idx - 1)}><Icon d={ICONS.up} /></button>
-                    <button type="button" className={st.tool} aria-label="Move down" title="Move down" disabled={idx === fields.length - 1} onClick={() => moveTo(f.id, idx + 1)}><Icon d={ICONS.down} /></button>
+                    <button type="button" className={st.grip} title={f.type === 'heading' ? 'Drag to move this section' : 'Drag to move'}
+                      aria-label={f.type === 'heading' ? `Drag to move section ${idx + 1}` : `Drag to move ${typeName(f.type)} ${idx + 1}`}
+                      onPointerDown={e => startDrag(e, f.id)} onKeyDown={e => gripKey(e, idx, f.id)}>
+                      <Grip />
+                    </button>
                     <button type="button" className={st.tool} aria-label="Duplicate" title={f.type === 'address' ? 'A form asks for the address once' : 'Duplicate'} disabled={f.type === 'address'} onClick={() => duplicate(f)}><Icon d={ICONS.copy} /></button>
                     <button type="button" className={`${st.tool} ${st.danger}`} aria-label="Delete" title="Delete" onClick={() => remove(f)}><Icon d={ICONS.trash} /></button>
                   </div>
