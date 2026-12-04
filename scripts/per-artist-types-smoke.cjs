@@ -1,5 +1,6 @@
 // Per-artist appointment types: Settings shows each artist's own types (their one list,
-// set in the Vanta app, so shown but not edited here) and the shared ones (with a switch
+// set in the Vanta app, so shown but not edited here, unless the artist works only at
+// this studio: then the studio adds and edits them too) and the shared ones (with a switch
 // for whether that artist offers each), and New appointment only offers the chosen
 // artist's types. A pretend backend follows the server's rules; nothing real is called.
 const assert = require('node:assert/strict');
@@ -25,9 +26,11 @@ function fakeTypes(context) {
       t.not_offered_by = body.offered ? t.not_offered_by.filter(a => a !== m[2]) : [...t.not_offered_by, m[2]];
       return route.fulfill({ json: { offered: body.offered } });
     }
+    if (method === 'PATCH') { const t = types.find(x => x.id === m[1]); Object.assign(t, body); return route.fulfill({ json: t }); }
     if (method === 'POST') { const t = { id: `new-${++n}`, archived: false, not_offered_by: [], ...body }; types.push(t); return route.fulfill({ status: 201, json: t }); }
     if (method === 'DELETE') { types.find(t => t.id === m[1]).archived = true; return route.fulfill({ status: 204 }); }
-    const json = JSON.parse(JSON.stringify({ types }));
+    // Sam works only at this studio, so the studio sets Sam's types.
+    const json = JSON.parse(JSON.stringify({ types, studio_sets_for: ['artist-0'] }));
     if (slow.next) { slow.next = false; await new Promise(r => setTimeout(r, 1500)); }
     return route.fulfill({ json }).catch(() => {});
   });
@@ -69,6 +72,36 @@ function fakeTypes(context) {
       // The old "Artists can edit their own types" switch is gone, and nothing was written but the switch.
       assert.equal(await page.getByRole('switch', { name: 'Artists can edit their own types' }).count(), 0, `${width}: no edit switch`);
       assert.deepEqual(fake.writes.map(w => w.method), ['PUT'], `${width}: only the consultation switch saved`);
+
+      // Sam works only here: the studio edits and adds Sam's types (set price or quoted, no rates).
+      const sam = picker.getByRole('radio', { name: /Sam/ });
+      await sam.click();
+      await page.getByText(/Works only at your studio, so you can set these/).waitFor();
+      await page.getByRole('button', { name: /Full day/ }).click();
+      let dialog = page.getByRole('dialog');
+      await dialog.waitFor();
+      assert.equal(await dialog.getByLabel('For').count(), 0, `${width}: no "For" on an artist's type`);
+      assert.equal(await dialog.getByRole('radio', { name: /rate/i }).count(), 0, `${width}: no rate pricing on an artist's type`);
+      await dialog.getByLabel('Price ($)').fill('1500');
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await dialog.waitFor({ state: 'detached' });
+      const patch = fake.writes.at(-1);
+      assert.equal(patch.method, 'PATCH', `${width}: saved with PATCH`);
+      assert.equal(patch.path.endsWith('/sam-1'), true);
+      assert.equal(patch.body.artist_id, 'artist-0', `${width}: stays Sam's`);
+      assert.equal(patch.body.price, 1500);
+      assert.equal(patch.body.audience, undefined, `${width}: no audience on an artist's type`);
+      await page.getByRole('button', { name: /Add a type for Sam/ }).click();
+      dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Name').fill('Flash piece');
+      await dialog.getByLabel('Price ($)').fill('250');
+      await dialog.getByRole('button', { name: 'Add type' }).click();
+      await dialog.waitFor({ state: 'detached' });
+      const post = fake.writes.at(-1);
+      assert.equal(post.method, 'POST');
+      assert.equal(post.body.artist_id, 'artist-0', `${width}: added for Sam`);
+      assert.equal(post.body.price, 250);
+      await page.getByRole('button', { name: /Flash piece/ }).waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}: no sideways scroll`);
       assert.deepEqual(errors, []);
       console.log(`PASS per-artist types settings ${width}px`);
