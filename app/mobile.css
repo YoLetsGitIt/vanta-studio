@@ -701,7 +701,15 @@
 /* Booking details on phones (4 December 2026): the appointment type is the Session row's
    answer, with the session under it; Notes and Timeline get room to breathe. */
 @media (max-width: 760px) {
-  .studio-bdp-row--type > label { justify-self: end; }
+  /* Session: "Tattoo · ● Touch-up ⌄" on one line, the type as plain text with its colour dot
+     (the select over it still opens the picker), not a bordered chip. */
+  .studio-bdp-session { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .studio-bdp-session-kind { color: var(--text); }
+  .studio-bdp-session-sep { color: var(--text-muted); }
+  .studio-bdp-session .studio-type-chip {
+    border: 0 !important; background: none !important; padding: 0 !important; min-height: 44px; margin-block: -12px;
+    font-size: 0.9375rem !important; font-weight: 600 !important; color: var(--text) !important; gap: 6px !important;
+  }
   .studio-booking-detail .studio-bdp-notes .studio-detail-section,
   .studio-booking-detail .studio-bdp-timeline .studio-detail-section { padding: 14px 16px !important; gap: 12px !important; }
   /* No hairlines between a note, the note box and Add note; each keeps its own padding. */

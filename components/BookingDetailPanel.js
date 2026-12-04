@@ -996,7 +996,9 @@ export default function BookingDetailPanel({
             // (small, medium, large, touch_up) are a stored default, not the studio's choice:
             // the appointment type beside the status says what kind of session it is.
             const piercing = String(sessionType ?? booking?.session_type ?? '').toLowerCase() === 'piercing';
-            const session = [piercing ? 'Piercing' : 'Tattoo', size, placement, color && color.replace(/^Color\b/, 'Colour')].filter(Boolean).join(' · ');
+            const kind = piercing ? 'Piercing' : 'Tattoo';
+            const tattooDetails = [size, placement, color && color.replace(/^Color\b/, 'Colour')].filter(Boolean).join(' · ');
+            const session = [kind, tattooDetails].filter(Boolean).join(' · ');
             const Row = ({ label, children, sub, className }) => (
               <div className={`studio-bdp-row${className ? ` ${className}` : ''}`}>
                 <span className="studio-bdp-row-label">{label}</span>
@@ -1067,10 +1069,16 @@ export default function BookingDetailPanel({
                 {allergies && <Row label={t('bdp_allergies')} className="studio-bdp-row--warning">{allergies}</Row>}
                 {/* The appointment type (pick or change it here) with what the session is under it. */}
                 {typeChip ? (
+                  // One line like the other rows: "Tattoo · ● Touch-up ⌄" (tap the type to change
+                  // it); size, placement and colour under it when the booking has them.
                   <div className="studio-bdp-row studio-bdp-row--type">
                     <span className="studio-bdp-row-label">Session</span>
-                    {typeChip}
-                    <span className="studio-bdp-row-sub">{session}</span>
+                    <span className="studio-bdp-row-value studio-bdp-session">
+                      <span className="studio-bdp-session-kind">{kind}</span>
+                      <span aria-hidden="true" className="studio-bdp-session-sep">·</span>
+                      {typeChip}
+                    </span>
+                    {tattooDetails && <span className="studio-bdp-row-sub">{tattooDetails}</span>}
                   </div>
                 ) : <Row label="Session">{session}</Row>}
               </div>
