@@ -4,6 +4,7 @@
 // pieces adds one there, and the selected piece gets a small toolbar (drag to move,
 // Required, move up/down, duplicate, delete). The fields saved are the same list as before.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { previewColours, isLightColor } from './FormPreviews';
 import st from './ConsentFormEditor.module.css';
 
@@ -175,7 +176,9 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
   const [selected, setSelected] = useState(null);
   const [menuAt, setMenuAt] = useState(null);
   const [focusId, setFocusId] = useState(null);
-  const [drag, setDrag] = useState(null); // { id, to }
+  const [drag, setDrag] = useState(null); // { ids, to, x, y }
+  const fieldsRef = useRef(fields);
+  fieldsRef.current = fields;
   const rootRef = useRef(null);
   const blockRefs = useRef({});
   const inputRefs = useRef({});
@@ -199,13 +202,24 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
   }, [focusId, fields]);
 
   const update = (id, changes) => onFields(fields.map(f => f.id === id ? { ...f, ...changes } : f));
-  const moveTo = (id, to) => {
-    const from = fields.findIndex(f => f.id === id);
-    if (from < 0) return;
-    const rest = fields.filter(f => f.id !== id);
+  // Moves one piece, or a group of pieces kept together, to a place among the rest.
+  const moveGroup = (ids, to) => {
+    const list = fieldsRef.current;
+    const group = list.filter(f => ids.includes(f.id));
+    const rest = list.filter(f => !ids.includes(f.id));
     const at = Math.max(0, Math.min(to, rest.length));
-    if (at === from) return;
-    onFields([...rest.slice(0, at), fields[from], ...rest.slice(at)]);
+    if (list.findIndex(f => f.id === ids[0]) === at) return;
+    onFields([...rest.slice(0, at), ...group, ...rest.slice(at)]);
+  };
+  const moveTo = (id, to) => moveGroup([id], to);
+  // A heading carries its section: everything under it up to the next heading.
+  const sectionOf = id => {
+    const list = fieldsRef.current;
+    const i = list.findIndex(f => f.id === id);
+    if (list[i]?.type !== 'heading') return [id];
+    const ids = [id];
+    for (let j = i + 1; j < list.length && list[j].type !== 'heading'; j++) ids.push(list[j].id);
+    return ids;
   };
   const insert = (type, at) => {
     if (type === 'address' && hasAddress) return;
@@ -227,7 +241,8 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
     setSelected(fields[idx + 1]?.id ?? fields[idx - 1]?.id ?? null);
   };
 
-  // Dragging by the grip: works for mouse and touch. The drop line shows where it lands.
+  // Dragging: by a grip straight away, or by pressing and holding anywhere on a piece.
+  // Mouse and touch alike. A line shows where it lands and a label follows the pointer.
   function scrollParent(el) {
     for (let p = el?.parentElement; p; p = p.parentElement) {
       const o = getComputedStyle(p).overflowY;
@@ -235,36 +250,77 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
     }
     return document.scrollingElement;
   }
-  function startDrag(e, id) {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    e.preventDefault();
-    const handle = e.currentTarget;
-    handle.setPointerCapture?.(e.pointerId);
+  function beginDrag(ids, pointerId, x, y) {
     const scroller = scrollParent(rootRef.current);
-    const others = fields.filter(f => f.id !== id);
-    const target = y => others.filter(f => {
+    const others = fieldsRef.current.filter(f => !ids.includes(f.id));
+    const target = py => others.filter(f => {
       const r = blockRefs.current[f.id]?.getBoundingClientRect();
-      return r && r.top + r.height / 2 < y;
+      return r && r.top + r.height / 2 < py;
     }).length;
-    setDrag({ id, to: fields.findIndex(f => f.id === id) });
+    document.activeElement?.blur?.();
+    window.getSelection?.()?.removeAllRanges();
+    setSelected(null);
+    setMenuAt(null);
+    setDrag({ ids, to: target(y), x, y });
     const move = ev => {
+      if (ev.pointerId !== pointerId) return;
       const edge = 70;
       const top = scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
       const bottom = scroller === document.scrollingElement ? innerHeight : scroller.getBoundingClientRect().bottom;
       if (ev.clientY < top + edge) scroller.scrollBy(0, -12);
       else if (ev.clientY > bottom - edge) scroller.scrollBy(0, 12);
-      setDrag({ id, to: target(ev.clientY) });
+      setDrag({ ids, to: target(ev.clientY), x: ev.clientX, y: ev.clientY });
     };
-    const up = ev => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', up);
-      handle.removeEventListener('pointercancel', up);
-      if (ev.type === 'pointerup') moveTo(id, target(ev.clientY));
+    const stopScroll = ev => ev.preventDefault();
+    const end = ev => {
+      if (ev.pointerId !== pointerId) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      document.removeEventListener('touchmove', stopScroll);
+      document.removeEventListener('contextmenu', stopScroll);
+      if (ev.type === 'pointerup') moveGroup(ids, target(ev.clientY));
       setDrag(null);
     };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', up);
-    handle.addEventListener('pointercancel', up);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    // While dragging by touch the page mustn't scroll or open the long-press menu.
+    document.addEventListener('touchmove', stopScroll, { passive: false });
+    document.addEventListener('contextmenu', stopScroll);
+  }
+  function startDrag(e, id) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    beginDrag(sectionOf(id), e.pointerId, e.clientX, e.clientY);
+  }
+  // Press and hold (still) on a piece picks it up; moving first is typing or scrolling.
+  function holdStart(e, id) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('button, [role="toolbar"], [role="radiogroup"]')) return;
+    const { pointerId, clientX: sx, clientY: sy } = e;
+    let last = { x: sx, y: sy };
+    const timer = setTimeout(() => {
+      cancel();
+      navigator.vibrate?.(8);
+      beginDrag(sectionOf(id), pointerId, last.x, last.y);
+    }, 380);
+    const moved = ev => {
+      if (ev.pointerId !== pointerId) return;
+      last = { x: ev.clientX, y: ev.clientY };
+      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) cancel();
+    };
+    const lifted = ev => { if (ev.pointerId === pointerId) cancel(); };
+    function cancel() {
+      clearTimeout(timer);
+      window.removeEventListener('pointermove', moved);
+      window.removeEventListener('pointerup', lifted);
+      window.removeEventListener('pointercancel', lifted);
+    }
+    window.addEventListener('pointermove', moved);
+    window.addEventListener('pointerup', lifted);
+    window.addEventListener('pointercancel', lifted);
   }
   // The grip also moves with the arrow keys.
   function gripKey(e, idx, id) {
@@ -273,7 +329,15 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
   }
 
   // Where the drop line goes, counted among the pieces that aren't being dragged.
-  const dropBefore = drag ? fields.filter(f => f.id !== drag.id)[drag.to]?.id ?? 'end' : null;
+  const dropBefore = drag ? fields.filter(f => !drag.ids.includes(f.id))[drag.to]?.id ?? 'end' : null;
+  const dragLabel = (() => {
+    if (!drag) return '';
+    const first = fields.find(f => f.id === drag.ids[0]);
+    const text = (first?.label || typeName(first?.type)).split('\n')[0];
+    const short = text.length > 42 ? `${text.slice(0, 40)}…` : text;
+    const more = drag.ids.length - 1;
+    return more ? `${short} + ${more} more` : short;
+  })();
 
   return (
     <div ref={rootRef} className={st.wrap}>
@@ -295,11 +359,14 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
                 ref={el => { blockRefs.current[f.id] = el; }}
                 className={st.block}
                 data-selected={on || undefined}
-                data-dragged={drag?.id === f.id || undefined}
+                data-dragged={drag?.ids.includes(f.id) || undefined}
                 data-type={f.type}
-                onPointerDown={() => { if (!on) { setSelected(f.id); setMenuAt(null); } }}
+                onPointerDown={e => { holdStart(e, f.id); if (!on) { setSelected(f.id); setMenuAt(null); } }}
                 onFocusCapture={() => { if (!on) { setSelected(f.id); setMenuAt(null); } }}
               >
+                <button type="button" className={st.gutter} tabIndex={-1} aria-hidden="true"
+                  title={f.type === 'heading' ? 'Drag to move this section' : 'Drag to move'}
+                  onPointerDown={e => startDrag(e, f.id)}><Grip /></button>
                 <BlockBody f={f} idx={idx} update={c => update(f.id, c)} inputRef={el => { inputRefs.current[f.id] = el; }} />
 
                 {!on && f.type === 'yesno' && f.expected && (
@@ -319,7 +386,7 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
 
                 {on && (
                   <div className={st.tools} role="toolbar" aria-label={`${typeName(f.type)} ${idx + 1} options`}>
-                    <button type="button" className={st.grip} aria-label={`Drag to move ${typeName(f.type)} ${idx + 1}`}
+                    <button type="button" className={st.grip} aria-label={f.type === 'heading' ? `Drag to move section ${idx + 1}` : `Drag to move ${typeName(f.type)} ${idx + 1}`}
                       onPointerDown={e => startDrag(e, f.id)} onKeyDown={e => gripKey(e, idx, f.id)}>
                       <Grip />
                     </button>
@@ -339,6 +406,10 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
           );
         })}
         {dropBefore === 'end' && <div className={st.drop} aria-hidden="true" />}
+        {drag && createPortal(
+          <div className={st.ghost} style={{ transform: `translate(${drag.x + 14}px, ${drag.y - 18}px)`, '--cfe-accent': accent, '--cfe-accent-text': accentText }} aria-hidden="true">
+            <Grip />{dragLabel}
+          </div>, document.body)}
 
         {fields.length === 0 && (
           <Inserter index={0} last empty open={menuAt === 0} onOpen={setMenuAt} onClose={() => setMenuAt(null)} onPick={insert} hasAddress={hasAddress} />

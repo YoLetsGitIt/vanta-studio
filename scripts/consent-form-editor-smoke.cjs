@@ -94,8 +94,9 @@ const template = () => ({
 
       // Signature off, then save.
       await editor.getByRole('switch', { name: 'Ask for a signature' }).click();
-      await page.getByText('Unsaved changes').waitFor();
-      await page.getByRole('button', { name: 'Save form' }).click();
+      await page.getByRole('status').filter({ hasText: 'Unsaved' }).waitFor();
+      if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: `${shots}/consent-savebar-${width}-${theme}.png` }); }
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
       await page.getByText('All changes saved').waitFor();
       const body = patches.at(-1);
       assert.equal(body.name, 'Tattoo consent form');
@@ -108,14 +109,42 @@ const template = () => ({
         ['text', 'Medications', false, ''],
       ]);
 
+      assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).count(), 0, 'saved: no Save button');
+
+      // Press and hold on a heading, then drag: its whole section moves (heading + 3 under it).
+      const heading = editor.getByRole('textbox', { name: 'Heading 2' });
+      await editor.getByRole('textbox', { name: 'Tick box 1' }).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(200);
+      const h = await heading.boundingBox();
+      const first = await editor.getByRole('textbox', { name: 'Tick box 1' }).boundingBox();
+      const x = h.x + 20, y = h.y + h.height / 2, endY = first.y - 8;
+      // A finger on phones (the page must not scroll), the mouse on desktop.
+      const cdp = phone ? await context.newCDPSession(page) : null;
+      const press = async () => phone ? cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }) : (await page.mouse.move(x, y), page.mouse.down());
+      const moveTo = async py => phone ? cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: py }] }) : page.mouse.move(x, py);
+      const lift = async () => phone ? cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) : page.mouse.up();
+      await press();
+      await page.waitForTimeout(500);
+      await page.locator('[class*="ghost"]').filter({ hasText: 'Your health + 3 more' }).waitFor();
+      for (let i = 1; i <= 10; i++) { await moveTo(y + (endY - y) * i / 10); await page.waitForTimeout(20); }
+      await lift();
+      assert.equal(await editor.getByRole('textbox', { name: 'Heading 1' }).inputValue(), 'Your health');
+      assert.equal(await editor.getByRole('textbox', { name: 'Tick box 5' }).inputValue(), 'I am over 18');
+      // A quick click still just edits.
+      await editor.getByRole('textbox', { name: 'Paragraph 2' }).click();
+      await editor.getByRole('toolbar', { name: 'Paragraph 2 options' }).waitFor();
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.getByText('All changes saved').waitFor();
+      assert.deepEqual(patches.at(-1).fields.map(f => f.type), ['heading', 'paragraph', 'yesno', 'text', 'checkbox']);
+
       // Escape puts the form back to reading.
-      await editor.getByRole('textbox', { name: 'Heading 2' }).click();
+      await editor.getByRole('textbox', { name: 'Heading 1' }).click();
       await page.keyboard.press('Escape');
       assert.equal(await editor.getByRole('toolbar').count(), 0);
 
       if (phone) {
         // Toolbar buttons are big enough to tap.
-        await editor.getByRole('textbox', { name: 'Heading 2' }).click();
+        await editor.getByRole('textbox', { name: 'Heading 1' }).click();
         const small = await editor.getByRole('toolbar').locator('button').evaluateAll(bs => bs.map(b => b.getBoundingClientRect()).filter(r => r.height < 43).length);
         assert.equal(small, 0, 'toolbar buttons are at least 44px');
       }

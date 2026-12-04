@@ -1575,12 +1575,14 @@ export default function SettingsPage() {
           {templateError && <p role="alert" style={{ fontSize: '0.8rem', color: 'var(--color-danger)', margin: 0 }}>{templateError}</p>}
           <div className="studio-consent-savebar" data-dirty={consentDirty || undefined} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
             <span role="status" style={{ marginRight: 'auto', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              {consentDirty ? 'Unsaved changes' : consentForm ? 'All changes saved' : 'Not saved yet'}
+              {consentDirty ? <>Unsaved<span className="studio-consent-savebar-more"> changes</span></> : consentForm ? 'All changes saved' : 'Not saved yet'}
             </span>
             {consentDirty && consentForm && <button type="button" style={{ ...s.cancelBtn, flex: "none" }} disabled={templateSaving} onClick={resetConsentForm}>Discard</button>}
-            <button type="button" style={s.saveBtn} onClick={saveTemplate} disabled={templateSaving || (!consentDirty && !!consentForm)}>
-              {templateSaving ? 'Saving…' : consentForm ? 'Save form' : 'Create form'}
-            </button>
+            {(consentDirty || !consentForm) && (
+              <button type="button" style={s.saveBtn} onClick={saveTemplate} disabled={templateSaving}>
+                {templateSaving ? 'Saving…' : consentForm ? 'Save' : 'Create form'}
+              </button>
+            )}
           </div>
         </section>
 

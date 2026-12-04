@@ -13,7 +13,8 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 28px rgba(0, 0, 0, 0.06);
   transition: background-color 0.2s ease;
 }
-.page[data-dragging] { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.page[data-dragging] { cursor: grabbing; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.page[data-dragging] * { cursor: grabbing !important; }
 
 .studio { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cfe-accent); margin-bottom: 0.2rem; }
 
@@ -254,3 +255,35 @@
   .title { font-size: 1.35rem; }
   .heading { font-size: 17px; }
 }
+
+/* ── Dragging ────────────────────────────────────────────────────────────── */
+/* Hover handle in the left margin (mouse only; phones use the toolbar or press and hold). */
+.gutter { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .gutter {
+    display: inline-flex; align-items: center; justify-content: center;
+    position: absolute; left: -22px; top: 0.7rem;
+    width: 20px; height: 26px; padding: 0; border: 0; border-radius: 6px;
+    background: transparent; color: rgba(var(--ink-rgb), 0.35);
+    cursor: grab; opacity: 0;
+    transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+  }
+  .block:hover .gutter { opacity: 1; }
+  .gutter:hover { background: rgba(var(--ink-rgb), 0.07); color: var(--text); }
+  .page[data-dragging] .gutter { opacity: 0; }
+}
+.ghost {
+  position: fixed; left: 0; top: 0; z-index: 10000;
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  max-width: min(320px, 70vw);
+  padding: 0.45rem 0.75rem 0.45rem 0.55rem;
+  border-radius: 10px;
+  background: var(--cfe-accent); color: var(--cfe-accent-text);
+  font-size: 0.8rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  animation: ghostIn 0.14s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.ghost svg { flex-shrink: 0; opacity: 0.7; }
+@keyframes ghostIn { from { opacity: 0; scale: 0.96; } }
+@media (prefers-reduced-motion: reduce) { .ghost { animation: none; } }
