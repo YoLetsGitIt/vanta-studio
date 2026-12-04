@@ -1030,18 +1030,21 @@ export default function BookingDetailPanel({
                   <Row label="Deposit" className={`studio-bdp-row--${pill?.tone ?? 'plain'}`}
                     sub={depositState === 'claimed' && clientSaysPaid ? (
                       <span role="status">{firstNm} says they’ve paid · {clientSaysPaid.method === 'payid' ? 'PayID' : 'Bank transfer'} · {new Date(clientSaysPaid.recorded_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
-                    ) : depositState === 'paid' && note ? note.split('. ')[0].replace(/\.?$/, '.') : note}>
+                    ) : depositState === 'paid' && note ? note.split('. ')[0].replace(/\.?$/, '.')
+                      : depositState === 'due' || depositState === 'overdue' ? null : note}>
                     {depositAmount != null ? money(depositAmount) : '—'} <span className="studio-bdp-row-state">{depositWord}</span>
                   </Row>
                 )}
                 {canRecord && (
-                  <div className="studio-bdp-row-action">
-                    <MarkDepositReceivedButton bookingId={bookingId} clientName={clientName !== '—' ? clientName : undefined} disabled={actionLoading}
-                      label={clientSaysPaid ? 'Mark received' : 'Mark deposit received'}
-                      onReceived={result => setReceivedDeposit({ id: bookingId, at: new Date().toISOString(), status: result?.status, method: result?.method })} />
+                  // Under the deposit: Cancel deposit as a quiet link, then Mark received (outlined,
+                  // not the page's main step).
+                  <div className="studio-bdp-row-action studio-bdp-deposit-actions">
                     {chosenTime && status !== 'deposit_expired' && (
-                      <CancelDepositButton bookingId={bookingId} variant="ghost" className="studio-quiet-link" onCancelled={() => setCancelledDepositId(bookingId)} disabled={actionLoading} />
+                      <CancelDepositButton bookingId={bookingId} variant="ghost" className="studio-bdp-text-action" onCancelled={() => setCancelledDepositId(bookingId)} disabled={actionLoading} />
                     )}
+                    <MarkDepositReceivedButton bookingId={bookingId} clientName={clientName !== '—' ? clientName : undefined} disabled={actionLoading}
+                      label="Mark received" variant="secondary"
+                      onReceived={result => setReceivedDeposit({ id: bookingId, at: new Date().toISOString(), status: result?.status, method: result?.method })} />
                   </div>
                 )}
                 {showConsent && (consentLoadingNow ? (
