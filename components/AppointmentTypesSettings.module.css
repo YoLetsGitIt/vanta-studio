@@ -32,6 +32,9 @@ button.chip:active { transform: scale(0.97); background: var(--bg-row-active); }
 .artistRows > li + li { border-top: 1px solid var(--border); }
 .artistRow { display: grid; grid-template-columns: minmax(11rem, 15rem) 1fr; align-items: center; gap: 0.5rem 1rem; padding: 0.6rem 0.75rem; }
 .artistRow .chip { background: var(--bg-card); }
+/* "All tattooers": the studio's types for the whole group, first in its section. */
+.artistRow[data-all] { background: color-mix(in srgb, var(--text) 3%, transparent); border-radius: 12px 12px 0 0; }
+.allName { display: flex; align-items: center; min-height: 44px; font-size: 0.93rem; font-weight: 650; color: var(--text); }
 .artistName {
   display: flex; align-items: center; gap: 0.6rem; min-width: 0; min-height: 44px; padding: 0.25rem 0.4rem; margin: -0.25rem -0.4rem;
   border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
@@ -194,6 +197,5 @@ button.menuCard:active { background: color-mix(in srgb, var(--type-color) 14%, v
   .removeBtn { margin-right: 0; }
   .group { margin-inline: -0.75rem; }
   .sectionHead { padding-inline: 0.9rem; }
-  .group > .chips { padding-inline: 0.75rem; }
   .groupHead, .subTitle { padding-inline: 0.75rem; }
 }

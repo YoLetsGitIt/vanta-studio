@@ -3,8 +3,10 @@
 // Settings → Appointment types. One rule: a type is either the studio's (for everyone
 // it's ticked for, one price) or one artist's (their price).
 //
-//   Everyone at the studio   the studio's types as chips
-//   Tattooers / Piercers     a row per artist: name, then their types as chips
+//   Tattooers   "All tattooers": the studio's types for them, then a row per tattooer
+//   Piercers    "All piercers": the same for piercers
+// An artist who does both is in both. (Studio types saved before this for everyone,
+// audience "everyone", show in both "All" rows.)
 //
 // Everything shows at a glance; tap a chip to change it, + to add. Tap an artist's name
 // for their menu as clients see it when booking them, changed in place (ArtistMenu).
@@ -32,13 +34,16 @@ import styles from './AppointmentTypesSettings.module.css';
 
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
 const MINUTES = [0, 15, 30, 45];
-const EVERYONE = 'everyone';
+// A studio type is for all tattooers or all piercers (or, from before, everyone).
+const AUDIENCE_FOR = { tattoo: 'All tattooers', piercing: 'All piercers', everyone: 'Tattooers and piercers' };
+const isAudience = v => v in AUDIENCE_FOR;
 const artistKey = artist => String(artist.artistId ?? artist.artist_id ?? artist.id);
 const firstName = name => (name || 'This artist').split(' ')[0];
 const initials = name => (name || '?').split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase();
 // Unknown counts as both, as on the server.
 const tattoos = a => a.serviceType !== 'piercing';
-const pierces = a => !a.serviceType || a.serviceType === 'piercing' || a.serviceType === 'both';
+const pierces = a => a.serviceType === 'piercing' || a.serviceType === 'both';
+const inAudience = audience => a => audience === 'everyone' || (audience === 'tattoo' ? tattoos(a) : pierces(a));
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 function useStudioArtists() {
@@ -105,20 +110,21 @@ export default function AppointmentTypesSettings({ styles: s }) {
   const nextColor = TYPE_COLORS.find(c => !usedColors.has(c.value))?.value ?? TYPE_COLORS[0].value;
   const menuArtist = menuOf && artists?.find(a => artistKey(a) === menuOf);
 
-  const artistRow = a => {
+  const artistRow = (a, section) => {
     const id = artistKey(a), sets = canSet(id), own = ownOf(id).filter(matches);
     if (q && !own.length) return null;
+    const also = a.serviceType === 'both' ? (section === 'tattoo' ? 'Also pierces' : 'Also tattoos') : null;
     return (
-      <li key={id} className={styles.artistRow}>
+      <li key={`${section}-${id}`} className={styles.artistRow}>
         <button type="button" className={styles.artistName} onClick={() => setMenuOf(id)} aria-label={`Open ${a.name}’s menu`}>
           <Face artist={a} />
           <span className={styles.rowText}>
             <span className={styles.foldName}>{a.name}{!sets && lockIcon}</span>
-            <span className={styles.rowMeta}>{[a.serviceType === 'both' ? 'Also pierces' : null, sets ? null : 'Set in the Vanta app'].filter(Boolean).join(' · ') || plural(ownOf(id).length, 'type')}</span>
+            <span className={styles.rowMeta}>{[also, sets ? null : 'Set in the Vanta app'].filter(Boolean).join(' · ') || plural(ownOf(id).length, 'type')}</span>
           </span>
           {chevronRight}
         </button>
-        <div className={styles.chips} aria-label={`${a.name}’s types`} role="group">
+        <div className={styles.chips} aria-label={`${a.name}’s types${a.serviceType === 'both' && section === 'piercing' ? ' (piercers)' : ''}`} role="group">
           {own.map(t => <Chip key={t.id} type={t} onClick={sets ? () => setEditing({ type: t }) : null} />)}
           {!own.length && <span className={styles.chipNone}>No types of their own yet</span>}
           {sets && !q && <button type="button" className={styles.chipAdd} onClick={() => setEditing({ for: id })} aria-label={`Add a type for ${a.name}`}>+</button>}
@@ -127,14 +133,18 @@ export default function AppointmentTypesSettings({ styles: s }) {
     );
   };
 
-  const tattooers = (artists ?? []).filter(tattoos);
-  const piercers = (artists ?? []).filter(a => !tattoos(a));
-  const artistGroups = [
-    { key: 'tattoo', title: piercers.length ? 'Tattooers' : 'Artists', list: tattooers },
-    { key: 'piercing', title: 'Piercers', list: piercers },
-  ].map(g => ({ ...g, rows: g.list.map(artistRow).filter(Boolean) })).filter(g => g.rows.length);
-  const shownStudio = studioTypes.filter(matches);
-  const nothing = q && !shownStudio.length && !artistGroups.length;
+  // Each section: the studio's types for that kind ("All tattooers"), then its artists.
+  const sections = ['tattoo', 'piercing'].map(kind => {
+    const list = (artists ?? []).filter(kind === 'tattoo' ? tattoos : pierces);
+    const all = studioTypes.filter(t => (t.audience ?? 'everyone') === kind || (t.audience ?? 'everyone') === 'everyone');
+    return {
+      kind, title: kind === 'tattoo' ? 'Tattooers' : 'Piercers', label: AUDIENCE_FOR[kind], hasArtists: list.length > 0,
+      // A section shows when it has artists, or types just for that kind.
+      all: all.filter(matches), allCount: all.filter(t => t.audience === kind).length,
+      rows: list.map(a => artistRow(a, kind)).filter(Boolean),
+    };
+  }).filter(sec => (sec.hasArtists || sec.allCount) && (!q || sec.all.length || sec.rows.length));
+  const nothing = q && !sections.length;
 
   return (
     <>
@@ -160,26 +170,25 @@ export default function AppointmentTypesSettings({ styles: s }) {
         )}
         {nothing ? <p className={styles.empty}>No types match “{query.trim()}”.</p> : (
           <div className={styles.sections}>
-            {(!q || shownStudio.length > 0) && (
-              <div className={styles.group}>
+            {sections.map(sec => (
+              <div key={sec.kind} className={styles.group}>
                 <div className={styles.sectionHead}>
-                  <h3 className={styles.subTitle}>Everyone at the studio</h3>
-                  <p className={styles.sectionHint}>One price, for every artist you tick</p>
+                  <h3 className={styles.subTitle}>{sec.title}</h3>
+                  {!q && sec === sections[0] && <p className={styles.sectionHint}>Tap a name to see what clients see.</p>}
                 </div>
-                <div className={styles.chips} role="group" aria-label="Everyone at the studio">
-                  {shownStudio.map(t => <Chip key={t.id} type={t} onClick={() => setEditing({ type: t })} />)}
-                  {!shownStudio.length && <span className={styles.chipNone}>None yet, like a consultation</span>}
-                  {!q && <button type="button" className={styles.chipAdd} onClick={() => setEditing({ for: EVERYONE })} aria-label="Add a type for everyone at the studio">+</button>}
-                </div>
-              </div>
-            )}
-            {artistGroups.map(g => (
-              <div key={g.key} className={styles.group}>
-                <div className={styles.sectionHead}>
-                  <h3 className={styles.subTitle}>{g.title}</h3>
-                  {g.key === 'tattoo' && !q && <p className={styles.sectionHint}>Each artist’s own types and prices. Tap a name to see what clients see.</p>}
-                </div>
-                <ul className={styles.artistRows} aria-label={g.title}>{g.rows}</ul>
+                <ul className={styles.artistRows} aria-label={sec.title}>
+                  {(!q || sec.all.length > 0) && (
+                    <li className={styles.artistRow} data-all="">
+                      <span className={styles.allName}>{sec.label}</span>
+                      <div className={styles.chips} role="group" aria-label={sec.label}>
+                        {sec.all.map(t => <Chip key={t.id} type={t} onClick={() => setEditing({ type: t })} />)}
+                        {!sec.all.length && <span className={styles.chipNone}>{sec.kind === 'tattoo' ? 'None yet, like a consultation' : 'None yet, like a jewellery change'}</span>}
+                        {!q && <button type="button" className={styles.chipAdd} onClick={() => setEditing({ for: sec.kind })} aria-label={`Add a type for ${sec.label.toLowerCase()}`}>+</button>}
+                      </div>
+                    </li>
+                  )}
+                  {sec.rows}
+                </ul>
               </div>
             ))}
           </div>
@@ -187,7 +196,7 @@ export default function AppointmentTypesSettings({ styles: s }) {
       </>}
 
       {editing && artists && (
-        <TypeDialog type={editing.type ?? null} forId={editing.type ? (editing.type.artist_id ?? EVERYONE) : editing.for}
+        <TypeDialog type={editing.type ?? null} forId={editing.type ? (editing.type.artist_id ?? editing.type.audience ?? 'everyone') : editing.for}
           artists={artists} studioSetsFor={studioSetsFor} defaultColor={nextColor} onClose={() => setEditing(null)} />
       )}
     </section>
@@ -371,7 +380,8 @@ const basisForLength = minutes => (minutes >= 420 ? 'full_day' : minutes >= 210 
 const money = v => (String(v ?? '').trim() === '' ? null : Number(v));
 const moneyText = v => (v != null ? String(v) : '');
 
-// A studio type (forId EVERYONE) or one artist's. For a new one, "For" picks which.
+// A studio type (forId 'tattoo' / 'piercing', or 'everyone' from before) or one artist's.
+// "For" picks which; a studio type can move between tattooers and piercers.
 function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose }) {
   const [owner, setOwner] = useState(forId);
   const [name, setName] = useState(type?.name ?? '');
@@ -383,27 +393,24 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
   const [basis, setBasis] = useState(type ? (type.price_basis ?? (type.price != null ? 'fixed' : '')) : null);
   const [price, setPrice] = useState(type?.price != null && !type?.price_basis ? String(type.price) : '');
   const [deposit, setDeposit] = useState(moneyText(type?.deposit));
-  const [ticked, setTicked] = useState(() => new Set(type ? offeredBy(type, artists) : artists.map(artistKey)));
+  const [ticked, setTicked] = useState(() => new Set(type ? offeredBy(type, artists) : artists.filter(isAudience(forId) ? inAudience(forId) : () => false).map(artistKey)));
   const [saving, setSaving] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [problem, setProblem] = useState('');
 
-  const forStudio = owner === EVERYONE;
+  const forStudio = isAudience(owner);
+  const eligible = forStudio ? artists.filter(inAudience(owner)) : [];
   const artist = forStudio ? null : artists.find(a => artistKey(a) === owner) ?? null;
   const length = Number(hours) * 60 + Number(minutes);
   const chosenBasis = basis ?? (forStudio ? basisForLength(length) : 'fixed');
   const settable = artists.filter(a => studioSetsFor.includes(artistKey(a)));
   const bases = [{ value: 'fixed', label: 'Set price' }, ...(forStudio ? PRICE_BASES : []), { value: '', label: 'Quoted' }];
   const toggle = id => setTicked(cur => { const next = new Set(cur); if (next.has(id)) next.delete(id); else next.add(id); return next; });
-  const tickOnly = pick => setTicked(new Set(artists.filter(pick).map(artistKey)));
-
-  // The audience the ticks describe: everyone, or exactly the tattooers or the piercers.
-  function audienceFor(set) {
-    const same = pick => { const ids = artists.filter(pick).map(artistKey); return ids.length === set.size && ids.every(id => set.has(id)); };
-    if (set.size === artists.length) return 'everyone';
-    if (artists.some(a => !tattoos(a)) && same(tattoos)) return 'tattoo';
-    if (artists.some(a => !pierces(a)) && same(pierces)) return 'piercing';
-    return 'everyone';
+  // Choosing who it's for: a studio type ticks everyone in that group to start.
+  function chooseFor(value) {
+    setOwner(value);
+    if (!type) setBasis(null);
+    if (isAudience(value)) setTicked(new Set(artists.filter(inAudience(value)).map(artistKey)));
   }
 
   async function save(event) {
@@ -412,7 +419,7 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
     if (length < 15) { setProblem('Make it at least 15 minutes long.'); return; }
     if (chosenBasis === 'fixed' && !(price.trim() !== '' && Number(price) >= 0)) { setProblem('Enter the price, or choose another way to price it.'); return; }
     if (deposit.trim() !== '' && !(Number(deposit) >= 0)) { setProblem('The deposit must be a number.'); return; }
-    if (forStudio && !ticked.size) { setProblem('Tick at least one artist.'); return; }
+    if (forStudio && eligible.length && !eligible.some(a => ticked.has(artistKey(a)))) { setProblem('Tick at least one artist.'); return; }
     setSaving(true); setProblem('');
     try {
       const rate = forStudio && chosenBasis && chosenBasis !== 'fixed' ? chosenBasis : null;
@@ -421,12 +428,11 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
         price: chosenBasis === 'fixed' ? Number(price) : null, price_basis: rate,
       };
       if (forStudio) {
-        const audience = audienceFor(ticked);
+        const audience = owner;
         const saved = type ? await updateAppointmentType(type.id, { ...body, artist_id: null, audience }) : await createAppointmentType({ ...body, artist_id: null, audience });
         const id = saved?.id ?? type?.id;
-        const inAudience = a => audience === 'everyone' || (audience === 'tattoo' ? tattoos(a) : pierces(a));
         const wasOff = new Set(type?.not_offered_by ?? []);
-        for (const a of artists.filter(inAudience)) {
+        for (const a of eligible) {
           const aid = artistKey(a), want = ticked.has(aid);
           if (want !== !wasOff.has(aid)) await setAppointmentTypeOffered(id, aid, want);
         }
@@ -470,7 +476,7 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
   const previewPrice = chosenBasis === 'fixed' ? (Number(price) > 0 ? formatMoney(Number(price)) : null) : priceBasis(chosenBasis)?.short;
   return (
     <Dialog title={type ? 'Edit appointment type' : 'New appointment type'} onClose={onClose} maxWidth={520}
-      description={type ? (artist ? `${artist.name}’s, also in the Vanta app` : 'For everyone at the studio you tick') : undefined}
+      description={type && artist ? `${artist.name}’s, also in the Vanta app` : undefined}
       footer={<>
         {type && <Button variant="ghost" className={styles.removeBtn} onClick={() => setConfirmRemove(true)}>Remove</Button>}
         <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -481,11 +487,13 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
           <span className={styles.previewTitle}>{name.trim() || 'Appointment type'}</span>
           <span className={styles.previewMeta}>{[formatTypeLength(length), previewPrice].filter(Boolean).join(' · ')}</span>
         </div>
-        {!type && (
-          <Field label="For" hint={settable.length < artists.length ? 'Artists who also work at another studio add their own in the Vanta app.' : undefined}>
-            <Select value={owner} onChange={e => { setOwner(e.target.value); setBasis(null); }}>
-              <option value={EVERYONE}>Everyone at the studio</option>
-              {settable.map(a => <option key={artistKey(a)} value={artistKey(a)}>{a.name}</option>)}
+        {(!type || forStudio) && (
+          <Field label="For" hint={!type && settable.length < artists.length ? 'Artists who also work at another studio add their own in the Vanta app.' : undefined}>
+            <Select value={owner} onChange={e => chooseFor(e.target.value)}>
+              <option value="tattoo">{AUDIENCE_FOR.tattoo}</option>
+              <option value="piercing">{AUDIENCE_FOR.piercing}</option>
+              {forId === 'everyone' && <option value="everyone">{AUDIENCE_FOR.everyone}</option>}
+              {!type && settable.map(a => <option key={artistKey(a)} value={artistKey(a)}>{a.name}</option>)}
             </Select>
           </Field>
         )}
@@ -541,15 +549,9 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
         {forStudio && (
           <fieldset className={styles.fieldset}>
             <legend className="studio-field-label">Who offers it</legend>
-            {artists.some(a => !tattoos(a)) && artists.some(a => !pierces(a)) && (
-              <div className={styles.bases}>
-                <button type="button" className={styles.basis} onClick={() => tickOnly(() => true)}>Everyone</button>
-                <button type="button" className={styles.basis} onClick={() => tickOnly(tattoos)}>Tattooers</button>
-                <button type="button" className={styles.basis} onClick={() => tickOnly(pierces)}>Piercers</button>
-              </div>
-            )}
+            {eligible.length === 0 ? <p className={styles.basisHint}>No {owner === 'piercing' ? 'piercers' : 'tattooers'} at your studio yet. New ones get it.</p> : (
             <ul className={styles.list}>
-              {artists.map(a => (
+              {eligible.map(a => (
                 <li key={artistKey(a)}>
                   <label className={styles.who}>
                     <input type="checkbox" checked={ticked.has(artistKey(a))} onChange={() => toggle(artistKey(a))} />
@@ -559,6 +561,7 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
                 </li>
               ))}
             </ul>
+            )}
           </fieldset>
         )}
         {problem && <p role="alert" className="studio-field-error">{problem}</p>}

@@ -47,11 +47,12 @@ function fakeTypes(context) {
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
       await page.locator('[data-tour-settings-tab="types"]').first().click();
-      const studio = page.getByRole('group', { name: 'Everyone at the studio' });
+      const studio = page.getByRole('group', { name: 'All tattooers' });
       await studio.waitFor();
       const chipNames = g => g.locator('[class*="chipName"]').allTextContents();
       // Everything at a glance: the studio's types, then each artist's as chips.
       assert.deepEqual(await chipNames(studio), ['Consultation'], `${width}: studio chips`);
+      assert.equal(await page.getByRole('list', { name: 'Piercers' }).count(), 0, `${width}: no piercers, no Piercers section`);
       const jamie = page.getByRole('group', { name: 'Jamie Lee’s types' });
       const sam = page.getByRole('group', { name: 'Sam Anderson’s types' });
       assert.deepEqual(await chipNames(jamie), ['Small tattoo']);
@@ -89,9 +90,9 @@ function fakeTypes(context) {
       await dialog.waitFor({ state: 'detached' });
       assert.ok(fake.types[0].not_offered_by.includes('artist-1'), `${width}: consultation off for Jamie`);
       assert.equal(fake.writes.at(-2).body.artist_id, null, `${width}: stays the studio's`);
-      await studio.getByRole('button', { name: 'Add a type for everyone at the studio' }).click();
+      await studio.getByRole('button', { name: 'Add a type for all tattooers' }).click();
       dialog = page.getByRole('dialog');
-      assert.deepEqual(await dialog.getByLabel('For').locator('option').allTextContents(), ['Everyone at the studio', 'Sam Anderson'], `${width}: For lists only artists the studio sets`);
+      assert.deepEqual(await dialog.getByLabel('For').locator('option').allTextContents(), ['All tattooers', 'All piercers', 'Sam Anderson'], `${width}: For: the groups and only artists the studio sets`);
       await dialog.getByRole('button', { name: 'Cancel' }).click();
 
       // Sam's menu, as clients see it, changed in place.
@@ -129,7 +130,7 @@ function fakeTypes(context) {
       const search = page.getByRole('searchbox', { name: 'Find a type' });
       await search.fill('full');
       assert.deepEqual(await chipNames(page.getByRole('group', { name: 'Sam Anderson’s types' })), ['Full day'], `${width}: search finds Sam's`);
-      assert.equal(await page.getByRole('group', { name: 'Everyone at the studio' }).count(), 0, `${width}: sections with no match hide`);
+      assert.equal(await page.getByRole('group', { name: 'All tattooers' }).count(), 0, `${width}: rows with no match hide`);
       assert.equal(await page.getByRole('group', { name: 'Jamie Lee’s types' }).count(), 0);
       await search.fill('zzz');
       await page.getByText('No types match “zzz”.').waitFor();
@@ -179,29 +180,34 @@ function fakeTypes(context) {
     // Settings: a piercers-only studio type isn't offered by Sam; unticking one artist turns it off for them.
     await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
     await page.locator('[data-tour-settings-tab="types"]').first().click();
-    const list = page.getByRole('group', { name: 'Everyone at the studio' });
+    const list = page.getByRole('group', { name: 'All tattooers' });
     await list.waitFor();
-    await list.getByRole('button', { name: /^Jewellery change/ }).click();
-    assert.equal(await page.getByRole('dialog').getByRole('checkbox', { name: 'Sam Anderson' }).isChecked(), false, 'not for Sam');
+    // A piercers' type shows under Piercers even with no piercers yet.
+    const piercing = page.getByRole('group', { name: 'All piercers' });
+    // (Consultation was saved for everyone before, so it shows in both "All" rows.)
+    assert.deepEqual(await piercing.locator('[class*="chipName"]').allTextContents(), ['Consultation', 'Jewellery change']);
+    assert.ok(!(await list.locator('[class*="chipName"]').allTextContents()).includes('Jewellery change'), "not under tattooers");
+    await piercing.getByRole('button', { name: /^Jewellery change/ }).click();
+    await page.getByRole('dialog').getByText('No piercers at your studio yet. New ones get it.').waitFor();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
-    await list.getByRole('button', { name: 'Add a type for everyone at the studio' }).click();
+    await list.getByRole('button', { name: 'Add a type for all tattooers' }).click();
     const dlg = page.getByRole('dialog');
     await dlg.getByLabel('Name').fill('Downsize');
     await dlg.getByRole('checkbox', { name: 'Sam Anderson' }).uncheck();
     await dlg.getByRole('button', { name: 'Add type' }).click();
     await dlg.waitFor({ state: 'hidden' });
     const made = fake.writes.find(w => w.body?.name === 'Downsize');
-    assert.deepEqual([made.body.artist_id, made.body.audience], [null, 'everyone']);
+    assert.deepEqual([made.body.artist_id, made.body.audience], [null, 'tattoo']);
     assert.ok(fake.writes.some(w => w.method === 'PUT' && w.path.endsWith('/artists/artist-0') && w.body.offered === false), 'Sam unticked');
     // Removing shows straight away, even when an earlier reload answers late.
     fake.slow.next = true;
-    await list.getByRole('button', { name: /^Jewellery change/ }).click();
+    await piercing.getByRole('button', { name: /^Jewellery change/ }).click();
     await dlg.getByRole('button', { name: 'Remove' }).click();
     await page.getByRole('dialog', { name: 'Remove Jewellery change?' }).getByRole('button', { name: 'Remove' }).click();
     await page.waitForTimeout(400);
-    assert.equal(await list.getByText('Jewellery change').count(), 0, 'removed at once');
+    assert.equal(await page.locator('[class*="chipName"]', { hasText: 'Jewellery change' }).count(), 0, 'removed at once');
     await page.waitForTimeout(2000);
-    assert.equal(await list.getByText('Jewellery change').count(), 0, "a late reload doesn't bring it back");
+    assert.equal(await page.locator('[class*="chipName"]', { hasText: 'Jewellery change' }).count(), 0, "a late reload doesn't bring it back");
     console.log('PASS New appointment offers the chosen artist\'s types');
     await context.close();
   } finally {
