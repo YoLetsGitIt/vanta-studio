@@ -1027,7 +1027,7 @@ export default function BookingDetailPanel({
                   </Row>
                 )}
                 {hasDeposit && (
-                  <Row label="Deposit" className={`studio-bdp-row--${pill?.tone ?? 'plain'}`}
+                  <Row label="Deposit" className={`studio-bdp-tone--${pill?.tone ?? 'plain'}`}
                     sub={depositState === 'claimed' && clientSaysPaid ? (
                       <span role="status">{firstNm} says they’ve paid · {clientSaysPaid.method === 'payid' ? 'PayID' : 'Bank transfer'} · {new Date(clientSaysPaid.recorded_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                     ) : depositState === 'paid' && note ? note.split('. ')[0].replace(/\.?$/, '.')
@@ -1053,7 +1053,7 @@ export default function BookingDetailPanel({
                   </div>
                 ) : (
                   // One line, like the deposit: the state, then Send link when there's an email.
-                  <Row label="Consent" className="studio-bdp-row--danger">
+                  <Row label="Consent" className="studio-bdp-tone--danger">
                     <span className="studio-bdp-deposit">
                       <span className="studio-bdp-row-state">{consentStatus === 'outdated' ? 'Older form signed' : 'Not signed'}</span>
                       {email && (

@@ -731,3 +731,24 @@
   /* Alone (no main step to sit beside), ••• reads "More actions" and takes the bar. */
   .studio-bdp-tuck[data-alone] { flex: 1 1 auto !important; font-size: 0.9375rem; letter-spacing: 0; font-weight: 600; }
 }
+
+/* Deposit and consent rows, polished (4 December 2026): the amount in plain text, the
+   state as a small tinted pill, and the action as a text button like Price's Edit
+   (full 44px tap area, no box). */
+@media (max-width: 760px) {
+  .studio-booking-detail .studio-bdp-deposit { gap: 10px; }
+  .studio-booking-detail .studio-bdp-deposit > span:first-child:not(.studio-bdp-row-state) { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); }
+  .studio-booking-detail [class*="studio-bdp-tone--"] .studio-bdp-row-state {
+    margin: 0; padding: 2px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 650; line-height: 1.5;
+    color: var(--text-dim); background: var(--bg-chip);
+  }
+  .studio-booking-detail .studio-bdp-tone--success .studio-bdp-row-state { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 14%, transparent); }
+  .studio-booking-detail .studio-bdp-tone--warning .studio-bdp-row-state { color: var(--color-warning); background: color-mix(in srgb, var(--color-warning) 16%, transparent); }
+  .studio-booking-detail .studio-bdp-tone--danger .studio-bdp-row-state { color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 14%, transparent); }
+  .studio-booking-detail .studio-bdp-tone--info .studio-bdp-row-state { color: var(--color-info); background: color-mix(in srgb, var(--color-info) 14%, transparent); }
+  .studio-booking-detail .studio-bdp-deposit .studio-button--secondary {
+    border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 2px !important; min-width: 0 !important;
+    color: var(--color-info) !important; font-size: 0.875rem !important; font-weight: 650 !important;
+  }
+  .studio-booking-detail .studio-bdp-row:has(.studio-bdp-deposit .studio-button) { min-height: 56px; padding-block: 6px; }
+}
