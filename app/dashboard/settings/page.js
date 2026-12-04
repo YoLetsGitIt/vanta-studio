@@ -2,10 +2,10 @@
 
 import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
-import { WidgetPreview, ConsentFormPreview, CONSENT_DEFAULT_BG, CONSENT_DEFAULT_ACCENT } from '@/components/forms/FormPreviews';
+import { WidgetPreview, CONSENT_DEFAULT_BG, CONSENT_DEFAULT_ACCENT } from '@/components/forms/FormPreviews';
 import { isLightHex as isLightColorHex, DEFAULT_LIGHT_ACCENT } from '@/lib/formTheme';
 import StudioLogoUpload from '@/components/StudioLogoUpload';
-import StickyPreview from '@/components/StickyPreview';
+import ConsentFormEditor from '@/components/forms/ConsentFormEditor';
 // import SmartSchedulingSettings from '@/components/SmartSchedulingSettings'; // smart scheduling temporarily hidden
 import SMSSettings from '@/components/SMSSettings';
 import ConsentCopySettings from '@/components/ConsentCopySettings';
@@ -657,34 +657,6 @@ export default function SettingsPage() {
     setTemplateRequiresSig(consentSaved.requiresSig);
     setTemplateFields(consentSaved.fields);
     setTemplateError('');
-  }
-
-  function addField(type) {
-    // Photo ID and Address start labelled (Photo ID also required); studios can change both.
-    // A form asks for the address once.
-    if (type === 'address' && templateFields.some(f => f.type === 'address')) return;
-    const label = { photo_id: 'Photo ID', address: 'Address' }[type] ?? '';
-    setTemplateFields(prev => [...prev, { id: `f_${Date.now()}`, type, label, required: type === 'photo_id' }]);
-  }
-
-  function updateField(id, changes) {
-    setTemplateFields(prev => prev.map(f => f.id === id ? { ...f, ...changes } : f));
-  }
-
-  function removeField(id) {
-    setTemplateFields(prev => prev.filter(f => f.id !== id));
-  }
-
-  function moveField(id, dir) {
-    setTemplateFields(prev => {
-      const idx = prev.findIndex(f => f.id === id);
-      if (idx < 0) return prev;
-      const next = [...prev];
-      const swap = idx + dir;
-      if (swap < 0 || swap >= next.length) return prev;
-      [next[idx], next[swap]] = [next[swap], next[idx]];
-      return next;
-    });
   }
 
   async function saveTemplate() {
@@ -1581,117 +1553,27 @@ export default function SettingsPage() {
 
         <ConsentCopySettings styles={s} />
 
-        <section className="settings-span-12 studio-consent-editor" style={s.card} aria-label="Consent form editor">
-          <p style={{ ...s.sectionDesc, margin: 0 }}>Clients fill in and sign this before their appointment. The preview shows what they see.</p>
-              <div className="studio-feature-grid studio-consent-editor-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', alignItems: 'start' }}>
-                {/* Left — editor */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  <div style={s.field}>
-                    <label htmlFor="consent-form-name" style={s.label}>Form name <span style={{ color: 'var(--color-danger)' }}>*</span></label>
-                    <input id="consent-form-name" required style={s.input} type="text" value={templateName} onChange={e => setTemplateName(e.target.value)} placeholder="e.g. Tattoo Consent" />
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                    <label style={s.toggleRow}>
-                      <input type="checkbox" checked={templateRequiresSig} onChange={e => setTemplateRequiresSig(e.target.checked)}
-                        style={{ accentColor: 'var(--accent)' }} />
-                      <span style={{ fontSize: '0.83rem', color: 'var(--text-secondary)' }}>Require client signature</span>
-                    </label>
-                    <p style={{ fontSize: '0.85rem', color: 'var(--text-ghost)', margin: 0, lineHeight: 1.5 }}>
-                      Guardian consent fields appear automatically when the client's date of birth indicates they are under 18.
-                    </p>
-                  </div>
-
-                  <div style={{ borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
-                    <div className="studio-consent-field-toolbar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Fields ({templateFields.length})</span>
-                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                        {[['heading','Heading'],['paragraph','Paragraph'],['checkbox','Checkbox'],['text','Text'],['textarea','Textarea'],['yesno','Yes/No'],['photo_id','Photo ID'],['address','Address']].map(([type, label]) => {
-                          const added = type === 'address' && templateFields.some(f => f.type === 'address');
-                          return (
-                            <button key={type} type="button" style={{ ...s.addFieldBtn, ...(added ? { opacity: 0.45, cursor: 'default' } : {}) }} onClick={() => addField(type)} disabled={added}
-                              title={added ? 'This form already asks for the address' : undefined}>+ {label}</button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {templateFields.length === 0 && (
-                      <p style={{ fontSize: '0.85rem', color: 'var(--text-ghost)', fontStyle: 'italic' }}>No fields yet. Add fields using the buttons above.</p>
-                    )}
-
-                    {templateFields.map((f, idx) => (
-                      <div key={f.id} style={s.fieldEditorRow}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.4rem' }}>
-                          <span style={s.fieldTypeBadge}>{f.type === 'photo_id' ? 'photo ID' : f.type}</span>
-                          <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.25rem' }}>
-                            <button aria-label={`Move field ${idx + 1} up`} style={s.fieldMoveBtn} onClick={() => moveField(f.id, -1)} disabled={idx === 0}>↑</button>
-                            <button aria-label={`Move field ${idx + 1} down`} style={s.fieldMoveBtn} onClick={() => moveField(f.id, 1)} disabled={idx === templateFields.length - 1}>↓</button>
-                            <button aria-label={`Remove field ${idx + 1}`} style={{ ...s.fieldMoveBtn, color: 'var(--color-danger)' }} onClick={() => removeField(f.id)}>✕</button>
-                          </div>
-                        </div>
-                        {['heading','paragraph','checkbox'].includes(f.type) ? (
-                          <textarea
-                            aria-label={`Field ${idx + 1} ${f.type} content`}
-                            style={{ ...s.input, minHeight: f.type === 'paragraph' ? 72 : 38, resize: 'vertical', fontSize: '0.82rem' }}
-                            value={f.label}
-                            onChange={e => updateField(f.id, { label: e.target.value })}
-                            placeholder={f.type === 'heading' ? 'Section heading…' : f.type === 'paragraph' ? 'Paragraph text…' : 'Checkbox label (e.g. I agree to…)'}
-                          />
-                        ) : (
-                          <input aria-label={`Field ${idx + 1} label`} style={{ ...s.input, fontSize: '0.82rem' }} type="text" value={f.label}
-                            onChange={e => updateField(f.id, { label: e.target.value })}
-                            placeholder="Field label…" />
-                        )}
-                        {f.type === 'address' && (
-                          <p style={{ fontSize: '0.78rem', color: 'var(--text-ghost)', margin: '0.3rem 0 0', lineHeight: 1.45 }}>Clients fill in their street, suburb, state, postcode and country. It’s saved to their client record too.</p>
-                        )}
-                        {!['heading','paragraph'].includes(f.type) && (
-                          <label style={{ ...s.toggleRow, marginTop: '0.3rem' }}>
-                            <input type="checkbox" checked={!!f.required} onChange={e => updateField(f.id, { required: e.target.checked })}
-                              style={{ accentColor: 'var(--accent)' }} />
-                            <span style={{ fontSize: '0.82rem', color: 'var(--text-ghost)' }}>Required</span>
-                          </label>
-                        )}
-                        {f.type === 'yesno' && (
-                          // An answer other than this one is flagged on the booking and the client.
-                          <div role="radiogroup" aria-label={`Field ${idx + 1} expected answer`} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
-                            <span style={{ fontSize: '0.82rem', color: 'var(--text-ghost)' }}>Expected answer</span>
-                            {[['', 'Any'], ['yes', 'Yes'], ['no', 'No']].map(([value, text]) => {
-                              const on = (f.expected ?? '') === value;
-                              return (
-                                <button key={text} type="button" role="radio" aria-checked={on} onClick={() => updateField(f.id, { expected: value })}
-                                  style={{ padding: '0.2rem 0.65rem', borderRadius: 99, border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}`, background: on ? 'var(--accent-soft, var(--bg-chip))' : 'transparent', color: on ? 'var(--text)' : 'var(--text-muted)', fontSize: '0.78rem', fontWeight: on ? 650 : 500, cursor: 'pointer', fontFamily: 'inherit' }}>
-                                  {text}
-                                </button>
-                              );
-                            })}
-                            {f.expected && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Answering {f.expected === 'yes' ? 'No' : 'Yes'} flags the booking.</span>}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  <p style={{ ...s.colourNote, borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>Colours and logo are set once for all your forms in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
-                </div>
-
-                {/* Right — preview */}
-                <StickyPreview>
-                  <ConsentFormPreview
-                    name={templateName}
-                    fields={templateFields}
-                    requiresSig={templateRequiresSig}
-                    requiresGuardian={templateRequiresGuardian}
-                    bg={validHex(widgetBgColor) ? widgetBgColor : CONSENT_DEFAULT_BG}
-                    accent={validHex(widgetAccentColor) ? widgetAccentColor : CONSENT_DEFAULT_ACCENT}
-                    studioName={name}
-                  />
-                </StickyPreview>
-              </div>
+        <section className="settings-span-12" style={s.card} aria-label="Consent form editor">
+          <div>
+            <h2 style={s.sectionTitle}>Your consent form</h2>
+            <p style={{ ...s.sectionDesc, margin: '0.25rem 0 0' }}>This is the form clients fill in and sign. Click anything to change it, or use + to add to it.</p>
+          </div>
+          <ConsentFormEditor
+            name={templateName}
+            onName={setTemplateName}
+            fields={templateFields}
+            onFields={setTemplateFields}
+            requiresSig={templateRequiresSig}
+            onRequiresSig={setTemplateRequiresSig}
+            requiresGuardian={templateRequiresGuardian}
+            bg={validHex(widgetBgColor) ? widgetBgColor : CONSENT_DEFAULT_BG}
+            accent={validHex(widgetAccentColor) ? widgetAccentColor : CONSENT_DEFAULT_ACCENT}
+            studioName={name}
+          />
+          <p style={{ ...s.colourNote, margin: 0 }}>Clients under 18 also give a guardian’s details. Colours and logo are set once for all your forms in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
 
           {templateError && <p role="alert" style={{ fontSize: '0.8rem', color: 'var(--color-danger)', margin: 0 }}>{templateError}</p>}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
+          <div className="studio-consent-savebar" data-dirty={consentDirty || undefined} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
             <span role="status" style={{ marginRight: 'auto', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
               {consentDirty ? 'Unsaved changes' : consentForm ? 'All changes saved' : 'Not saved yet'}
             </span>
@@ -2098,10 +1980,6 @@ const s = {
   modalOverlay: { position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '2rem 1rem', overflowY: 'auto' },
   templateModal: { background: 'var(--bg-modal)', border: '1px solid var(--border)', borderRadius: 16, padding: '1.75rem', width: '100%', maxWidth: 600, display: 'flex', flexDirection: 'column', gap: '1rem' },
   toggleRow: { display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' },
-  addFieldBtn: { background: 'var(--bg-chip)', border: '1px solid var(--border)', borderRadius: 6, padding: '0.25rem 0.55rem', fontSize: '0.8rem', color: 'var(--text-muted)', cursor: 'pointer' },
-  fieldEditorRow: { background: 'var(--bg-card)', border: '1px solid var(--border-faint)', borderRadius: 8, padding: '0.65rem 0.75rem', marginBottom: '0.4rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' },
-  fieldTypeBadge: { fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '0.1rem 0.45rem', borderRadius: 4, background: 'var(--bg-chip)', color: 'var(--text-ghost)' },
-  fieldMoveBtn: { background: 'var(--bg-chip)', border: '1px solid var(--border)', borderRadius: 4, padding: '0.1rem 0.35rem', fontSize: '0.8rem', color: 'var(--text-muted)', cursor: 'pointer' },
   cancelBtn: { flex: 1, background: 'var(--bg-chip)', border: '1px solid var(--border)', borderRadius: 8, padding: '0.6rem 1rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', cursor: 'pointer' },
   formFieldRow: { display: 'flex', alignItems: 'center', gap: '1rem', minHeight: 48, padding: '0 0 0 0.1rem', borderBottom: '1px solid var(--border-faint)' },
   fieldToggleBtn: { border: '1px solid', borderRadius: 6, padding: '0.25rem 0.75rem', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', minWidth: 42, textAlign: 'center' },

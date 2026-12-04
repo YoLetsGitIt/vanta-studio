@@ -3,13 +3,13 @@ import { hexRgb, formThemeMode, DEFAULT_LIGHT_ACCENT, DEFAULT_DARK_ACCENT } from
 
 // The form's own colours as clients see them: light unless the studio chose a dark
 // background, with the matching default highlight.
-function previewColours(bg, accent) {
+export function previewColours(bg, accent) {
   const card = hexRgb(bg) ? bg : '#ffffff';
   const mode = formThemeMode({ bg_color: card });
   return { bg: card, mode, accent: hexRgb(accent) ? accent : mode === 'dark' ? DEFAULT_DARK_ACCENT : DEFAULT_LIGHT_ACCENT };
 }
 
-function isLightColor(hex) {
+export function isLightColor(hex) {
   if (!hex || hex[0] !== '#') return false;
   const h = hex.slice(1);
   const r = parseInt(h.slice(0, 2), 16);
