@@ -42,7 +42,13 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3029';
       await dialog.getByText('$150/h × 1 h').waitFor();
       await dialog.getByLabel('Hours').selectOption('3');
       assert.equal(await price.inputValue(), '450', `${width}: 3 h`);
-      await price.fill('400'); // typed over
+      await price.fill('400'); // typed over: the sum goes
+      assert.equal(await dialog.getByText(/\/h ×/).count(), 0, `${width}: sum hidden once typed over`);
+      await dialog.getByLabel('Minutes').selectOption('30');
+      assert.equal(await price.inputValue(), '525', `${width}: length change prices it again`);
+      await dialog.getByText('$150/h × 3 h 30 min').waitFor();
+      await dialog.getByLabel('Minutes').selectOption('0');
+      await price.fill('400');
       await dialog.getByLabel('Name').fill('Half day');
       await dialog.getByRole('button', { name: 'Add type' }).click();
       await dialog.waitFor({ state: 'detached' });

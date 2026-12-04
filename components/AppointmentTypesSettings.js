@@ -354,7 +354,7 @@ function InlineTypeEditor({ type, artistId, defaultColor, onDone }) {
         </label>
         <label className={styles.inlineField}><span>Price ($)</span>
           <Input inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} placeholder="0" />
-          {hourly && <small className={styles.inlineHint}>{hourlyHint(hourly, length)}</small>}
+          {showsHourly(hourly, price, length) && <small className={styles.inlineHint}>{hourlyHint(hourly, length)}</small>}
         </label>
         <label className={styles.inlineField}><span>Deposit ($)</span>
           <Input inputMode="decimal" value={deposit} onChange={e => setDeposit(e.target.value)} placeholder="None" />
@@ -400,6 +400,9 @@ function useHourlyPrice(artistId, type, length, setPrice) {
   }, [hourly, length, artistId]); // eslint-disable-line react-hooks/exhaustive-deps
   return hourly;
 }
+// The rate sum shows while the price is the one it gives: typing over it hides the sum,
+// and changing the length puts both back.
+const showsHourly = (hourly, price, length) => !!hourly && price.trim() !== '' && Number(price) === Math.round(hourly * length / 60 * 100) / 100;
 const hourlyHint = (hourly, length) => `${formatMoney(hourly)}/h × ${formatTypeLength(length)}`;
 
 // A studio type (forId 'tattoo' / 'piercing', or 'everyone' from before) or one artist's.
@@ -561,7 +564,7 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
           )}
           <div className={styles.moneyRow}>
             {chosenBasis === 'fixed' && (
-              <Field label="Price ($)" hint={hourly ? hourlyHint(hourly, length) : undefined}>
+              <Field label="Price ($)" hint={showsHourly(hourly, price, length) ? hourlyHint(hourly, length) : undefined}>
                 <Input inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} placeholder="0" />
               </Field>
             )}
