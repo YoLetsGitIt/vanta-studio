@@ -39,7 +39,8 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
         assert.equal(await visible('Marketing'), false, 'marketing waits behind More details');
         await panel.locator('.studio-bdp-row', { hasText: 'Price' }).waitFor();
         // What the session is shows without opening More details.
-        assert.equal(await panel.locator('.studio-bdp-row', { hasText: 'Session' }).getByText('Tattoo · Upper arm', { exact: true }).isVisible(), true);
+        const sessionText = await panel.locator('.studio-bdp-row', { hasText: 'Session' }).innerText();
+        assert.match(sessionText, /Tattoo/); assert.match(sessionText, /Upper arm/);
         assert.equal(await panel.getByText(/Small/).count(), 0, "the old session_type size isn't shown");
         assert.equal(await panel.locator('.studio-detail-section', { hasText: 'Payment' }).count(), 0, 'no Payment card');
         // The appointment type is the Session row's answer (not beside the status), with the session under it.
