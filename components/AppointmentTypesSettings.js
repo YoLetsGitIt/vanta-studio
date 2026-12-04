@@ -1,7 +1,10 @@
 'use client';
 
 // Settings → Appointment types, one list like Acuity: each row is something clients can
-// book, with who offers it. Tap one to change it and tick who offers it.
+// book, with who offers it. Tap one to change it and tick who offers it. The list is in
+// groups so it stays short: Shared (the studio's own, and types more than one artist
+// offers) open at the top, then each artist's own folded under their name. A search box
+// appears once there are more than 10, and opens the groups to show what matches.
 //
 // Underneath there are two kinds, and the editor shows which by how it's priced:
 // - "Same for everyone": one of the studio's shared types (artist_id null). One price, a
@@ -117,25 +120,72 @@ export default function AppointmentTypesSettings({ styles: s }) {
   const { active, loading, error, studioSetsFor } = useAppointmentTypes();
   const artists = useStudioArtists();
   const [filter, setFilter] = useState(ALL);
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(() => new Set()); // artists whose own types are shown
   const [editing, setEditing] = useState(null); // null | { row } | { row: null } (new)
 
   const rows = artists ? groupTypes(active, artists) : [];
-  const shown = filter === ALL ? rows : rows.filter(row => row.offeredBy.includes(filter));
+  const q = query.trim().toLowerCase();
+  const matching = rows.filter(row => (!q || row.name.toLowerCase().includes(q)) && (filter === ALL || row.offeredBy.includes(filter)));
   const ready = !loading && !error && artists;
   const usedColors = new Set(rows.map(row => row.color));
   const nextColor = TYPE_COLORS.find(c => !usedColors.has(c.value))?.value ?? TYPE_COLORS[0].value;
+  // Search once the list is long; a search shows every match, folded groups too.
+  const searchable = rows.length > 10;
+  const toggleOpen = id => setOpen(cur => { const next = new Set(cur); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+
+  // All artists: Shared (the studio's own, and types more than one artist offers) open at
+  // the top, then each artist's own types folded under their name.
+  const sections = [];
+  if (ready && filter === ALL) {
+    const solo = row => !row.shared && row.offeredBy.length === 1;
+    sections.push({ key: 'shared', title: 'Shared', rows: matching.filter(row => !solo(row)) });
+    for (const a of artists) {
+      const id = artistKey(a);
+      const own = matching.filter(row => solo(row) && row.offeredBy[0] === id);
+      if (own.length) sections.push({ key: id, artist: a, title: a.name, rows: own });
+    }
+  } else if (ready) {
+    sections.push({ key: 'one', rows: matching });
+  }
+
+  const typeRow = (row, faces = true) => {
+    const price = groupPriceLabel(row);
+    return (
+      <li key={row.key}>
+        <button type="button" className={styles.row} onClick={() => setEditing({ row })}>
+          <span className={styles.swatch} style={{ background: row.color }} aria-hidden="true" />
+          <span className={styles.rowBody}>
+            <span className={styles.rowText}>
+              <span className={styles.rowName}>{row.name}</span>
+              <span className={styles.rowMeta}>{[groupLength(row), price ?? 'Quoted'].join(' · ')}</span>
+            </span>
+            {faces && <Faces ids={row.offeredBy} artists={artists} />}
+          </span>
+          <svg className={styles.chevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        </button>
+      </li>
+    );
+  };
+  const filteredName = firstName(artists?.find(a => artistKey(a) === filter)?.name);
+  const emptyText = q ? `No types match “${query.trim()}”.`
+    : filter !== ALL ? `${filteredName} doesn’t offer any yet.`
+    : 'None yet. Add what clients can book, like a consultation or a small tattoo.';
 
   return (
     <>
     <section className="settings-span-12" style={s.card} aria-labelledby="appointment-types-title">
       <h2 id="appointment-types-title" style={s.visuallyHidden}>Appointment types</h2>
       <div className={styles.toolbar}>
-        {artists && artists.length > 1 ? (
+        {searchable && (
+          <Input type="search" className={styles.search} value={query} onChange={e => setQuery(e.target.value)} placeholder="Find a type" aria-label="Find a type" enterKeyHint="search" />
+        )}
+        {artists && artists.length > 1 && (
           <Select aria-label="Show types offered by" className={styles.filter} value={filter} onChange={e => setFilter(e.target.value)}>
             <option value={ALL}>All artists</option>
             {artists.map(a => <option key={artistKey(a)} value={artistKey(a)}>{a.name}</option>)}
           </Select>
-        ) : <span />}
+        )}
         <Button size="sm" className={styles.add} onClick={() => setEditing({ row: null })}>Add type</Button>
       </div>
 
@@ -145,29 +195,32 @@ export default function AppointmentTypesSettings({ styles: s }) {
           {[0, 1, 2].map(i => <div key={i} className={`skeleton ${styles.rowSkeleton}`} />)}
         </div>
       )}
-      {ready && (shown.length > 0 ? (
-        <ul className={styles.list} aria-label="Appointment types">
-          {shown.map(row => {
-            const price = groupPriceLabel(row);
+      {ready && (matching.length === 0 ? <p className={styles.empty}>{emptyText}</p> : (
+        <div className={styles.sections}>
+          {sections.filter(sec => sec.rows.length > 0).map(sec => {
+            if (!sec.artist) {
+              return (
+                <div key={sec.key} className={styles.group}>
+                  {sec.title && <h3 className={styles.subTitle}>{sec.title}</h3>}
+                  <ul className={styles.list} aria-label={sec.title ?? 'Appointment types'}>{sec.rows.map(row => typeRow(row))}</ul>
+                </div>
+              );
+            }
+            const isOpen = !!q || open.has(sec.key);
+            const listId = `types-of-${sec.key}`;
             return (
-              <li key={row.key}>
-                <button type="button" className={styles.row} onClick={() => setEditing({ row })}>
-                  <span className={styles.swatch} style={{ background: row.color }} aria-hidden="true" />
-                  <span className={styles.rowBody}>
-                    <span className={styles.rowText}>
-                      <span className={styles.rowName}>{row.name}</span>
-                      <span className={styles.rowMeta}>{[groupLength(row), price ?? 'Quoted'].join(' · ')}</span>
-                    </span>
-                    <Faces ids={row.offeredBy} artists={artists} />
-                  </span>
-                  <svg className={styles.chevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+              <div key={sec.key} className={styles.fold} data-open={isOpen ? '' : undefined}>
+                <button type="button" className={styles.foldHead} aria-label={`${sec.title}, ${sec.rows.length} of their own`} aria-expanded={isOpen} aria-controls={listId} disabled={!!q} onClick={() => toggleOpen(sec.key)}>
+                  {sec.artist.profileImage ? <img src={sec.artist.profileImage} alt="" className={styles.face} /> : <span className={styles.face} aria-hidden="true">{initials(sec.artist.name)}</span>}
+                  <span className={styles.foldName}>{sec.title}</span>
+                  <span className={styles.foldCount}>{sec.rows.length}</span>
+                  <svg className={styles.foldChevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                 </button>
-              </li>
+                {isOpen && <ul id={listId} className={styles.list} aria-label={`${sec.title}’s own types`}>{sec.rows.map(row => typeRow(row, false))}</ul>}
+              </div>
             );
           })}
-        </ul>
-      ) : (
-        <p className={styles.empty}>{filter === ALL ? 'None yet. Add what clients can book, like a consultation or a small tattoo.' : `${firstName(artists.find(a => artistKey(a) === filter)?.name)} doesn’t offer any yet.`}</p>
+        </div>
       ))}
 
       {editing && artists && (

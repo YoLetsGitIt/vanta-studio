@@ -49,21 +49,31 @@ function fakeTypes(context) {
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
       await page.locator('[data-tour-settings-tab="types"]').first().click();
-      const list = page.getByRole('list', { name: 'Appointment types' });
+      const list = page.getByRole('list', { name: 'Shared' });
       await list.waitFor();
-      // One list: each type once, with who offers it.
-      const rowNames = () => list.locator(':scope > li').evaluateAll(lis => lis.map(li => li.querySelector('button span span span').textContent));
-      assert.deepEqual(await rowNames(), ['Consultation', 'Small tattoo', 'Full day'], `${width}: one row per type`);
+      // Shared first: the studio's own and what more than one artist offers, each once.
+      const rowNames = l => l.locator(':scope > li').evaluateAll(lis => lis.map(li => li.querySelector('button span span span').textContent));
+      assert.deepEqual(await rowNames(list), ['Consultation', 'Small tattoo'], `${width}: shared group`);
+      // Then each artist's own, folded under their name: only Sam has one of his own.
+      const samFold = page.getByRole('button', { name: 'Sam Anderson, 1 of their own' });
+      assert.equal(await samFold.getAttribute('aria-expanded'), 'false', `${width}: folded`);
+      assert.equal(await page.getByRole('button', { name: /^Jamie Lee, / }).count(), 0, `${width}: no fold for Jamie, who has none of his own`);
+      await samFold.click();
+      const samList = page.getByRole('list', { name: 'Sam Anderson’s own types' });
+      assert.deepEqual(await rowNames(samList), ['Full day'], `${width}: Sam's own`);
+      assert.equal(await samList.getByRole('img').count(), 0, `${width}: no faces in an artist's own group`);
       const small = list.getByRole('button', { name: /^Small tattoo/ });
       assert.ok(await small.getByRole('img', { name: 'Offered by Jamie Lee, Sam Anderson' }).isVisible(), `${width}: small tattoo shows both`);
       assert.ok(await small.getByText('2 h · from $250').isVisible(), `${width}: lowest price when they differ`);
       assert.equal(await page.getByRole('radiogroup', { name: 'Whose appointment types' }).count(), 0, `${width}: no artist tabs`);
       // Filter to one artist.
+      const flat = page.getByRole('list', { name: 'Appointment types' });
       await page.getByLabel('Show types offered by').selectOption('artist-0');
-      assert.deepEqual(await rowNames(), ['Consultation', 'Small tattoo', 'Full day'], `${width}: Sam's`);
+      assert.deepEqual(await rowNames(flat), ['Consultation', 'Small tattoo', 'Full day'], `${width}: Sam's`);
       await page.getByLabel('Show types offered by').selectOption('artist-1');
-      assert.deepEqual(await rowNames(), ['Consultation', 'Small tattoo'], `${width}: Jamie's`);
+      assert.deepEqual(await rowNames(flat), ['Consultation', 'Small tattoo'], `${width}: Jamie's`);
       await page.getByLabel('Show types offered by').selectOption('all');
+      assert.equal(await page.getByRole('searchbox').count(), 0, `${width}: no search for a short list`);
 
       // A shared type: untick Jamie.
       await list.getByRole('button', { name: /^Consultation/ }).click();
@@ -101,7 +111,17 @@ function fakeTypes(context) {
       await dialog.waitFor({ state: 'detached' });
       const post = fake.writes.at(-1);
       assert.deepEqual([post.method, post.body.artist_id, post.body.price, post.body.audience], ['POST', 'artist-0', 200, undefined], `${width}: added to Sam's list`);
-      await list.getByRole('button', { name: /^Flash piece/ }).waitFor();
+      await samList.getByRole('button', { name: /^Flash piece/ }).waitFor(); // Sam's group stays open
+
+      // A long list gets a search, which opens the groups to show what matches.
+      for (let i = 0; i < 9; i++) fake.types.push({ id: `extra-${i}`, name: `Sam extra ${i}`, duration_minutes: 60, color: '#10b981', price: 100, archived: false, artist_id: 'artist-0', artist_owned: true, not_offered_by: [] });
+      await page.reload({ waitUntil: 'networkidle' }); // stays on the types tab
+      const search = page.getByRole('searchbox', { name: 'Find a type' });
+      await search.fill('full');
+      assert.deepEqual(await rowNames(page.getByRole('list', { name: 'Sam Anderson’s own types' })), ['Full day'], `${width}: search opens Sam's group`);
+      assert.equal(await page.getByRole('list', { name: 'Shared' }).count(), 0, `${width}: groups with no match hide`);
+      await search.fill('zzz');
+      await page.getByText('No types match “zzz”.').waitFor();
 
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}: no sideways scroll`);
       assert.deepEqual(errors, []);
@@ -148,7 +168,7 @@ function fakeTypes(context) {
     // Settings: a piercers-only shared type isn't offered by Sam; ticking only piercers saves it for piercers.
     await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
     await page.locator('[data-tour-settings-tab="types"]').first().click();
-    const list = page.getByRole('list', { name: 'Appointment types' });
+    const list = page.getByRole('list', { name: 'Shared' });
     await list.waitFor();
     assert.ok(await list.getByRole('button', { name: /^Jewellery change/ }).getByRole('img', { name: 'Offered by Jamie Lee, Taylor Smith' }).isVisible(), 'not for Sam');
     await page.getByRole('button', { name: 'Add type' }).click();

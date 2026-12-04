@@ -1,10 +1,31 @@
-/* Filter by artist, and Add type. */
-.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.9rem; }
-.filter { flex: 0 1 15rem; min-width: 0; }
+/* Find, filter by artist, and Add type. The search takes its own line on phones. */
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 0.75rem; margin-bottom: 0.9rem; }
+.search { flex: 1 1 14rem; min-width: 0; }
+.filter { flex: 0 1 13rem; min-width: 0; margin-right: auto; }
+.toolbar > .add { margin-left: auto; }
+
+/* Shared, then each artist's own folded under their name. */
+.sections { display: flex; flex-direction: column; gap: 0.6rem; }
+.sections > .group + .fold { margin-top: 0.5rem; }
+.fold { display: flex; flex-direction: column; gap: 0.45rem; }
+.foldHead {
+  display: flex; align-items: center; gap: 0.65rem; width: 100%; min-height: 3.1rem; padding: 0.4rem 0.9rem;
+  border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; transition: background-color 100ms ease;
+}
+.foldHead:active { background: var(--bg-row-active); }
+@media (hover: hover) and (pointer: fine) { .foldHead:hover { background: var(--bg-row-hover); } }
+.foldHead:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.foldHead:disabled { cursor: default; opacity: 1; }
+.foldName { flex: 1; min-width: 0; font-size: 0.93rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foldCount { font-size: 0.84rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.foldChevron { flex-shrink: 0; color: var(--text-ghost); transition: transform 160ms var(--ease-out); }
+.fold[data-open] .foldChevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .foldChevron { transition: none; } }
 
 /* Who offers a type: overlapping faces. */
 .faces { display: inline-flex; align-items: center; flex-shrink: 0; padding-left: 0.3rem; }
-.faces > .face { margin-left: -0.35rem; box-shadow: 0 0 0 2px var(--bg-base); }
+.faces > .face { margin-left: -0.2rem; box-shadow: 0 0 0 2px var(--bg-base); }
 .face { width: 1.75rem; height: 1.75rem; border-radius: 50%; object-fit: cover; flex-shrink: 0; display: inline-grid; place-items: center; background: var(--bg-chip); color: var(--text-muted); font-size: 0.66rem; font-weight: 700; }
 .face[data-more] { font-variant-numeric: tabular-nums; }
 .nobody { font-size: 0.84rem; color: var(--text-muted); }
@@ -110,6 +131,6 @@
   .rateLabel { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.2rem; }
   .rateSave { grid-column: 1 / -1; }
   .removeBtn { margin-right: 0; }
-  .group { margin-inline: -0.75rem; }
+  .group, .fold { margin-inline: -0.75rem; }
   .groupHead, .subTitle { padding-inline: 0.75rem; }
 }
