@@ -734,7 +734,7 @@ export default function BookingDetailPanel({
           )}
           <div style={p.headerPills}>
             {status && <Pill colors={sc}>{statusLabel(displayStatus)}</Pill>}
-            {typeChip}
+            {!isPhone && typeChip}
             {source && (
               // Studio, walk-in or personal: decides how the money is counted.
               <span className="studio-bdp-source" style={{ ...p.typeTag, color: 'var(--text-muted)' }} title="Booking source">
@@ -1065,7 +1065,14 @@ export default function BookingDetailPanel({
                   </>
                 ))}
                 {allergies && <Row label={t('bdp_allergies')} className="studio-bdp-row--warning">{allergies}</Row>}
-                <Row label="Session">{session}</Row>
+                {/* The appointment type (pick or change it here) with what the session is under it. */}
+                {typeChip ? (
+                  <div className="studio-bdp-row studio-bdp-row--type">
+                    <span className="studio-bdp-row-label">Session</span>
+                    {typeChip}
+                    <span className="studio-bdp-row-sub">{session}</span>
+                  </div>
+                ) : <Row label="Session">{session}</Row>}
               </div>
             );
           }
@@ -1356,7 +1363,7 @@ export default function BookingDetailPanel({
         {/* ── Notes: the booking's own notes, the studio's notes, and a box to add one ── */}
         {(bookingId || notes) && (
           // On a phone, an empty Notes section waits under More details.
-          <div className={notes || studioNotes?.length ? undefined : 'studio-bdp-extra'}>
+          <div className={`studio-bdp-notes${notes || studioNotes?.length ? '' : ' studio-bdp-extra'}`}>
           <Section title={t('bdp_notes')}>
             {notes && (
               <div style={p.subCard}>
@@ -1400,7 +1407,7 @@ export default function BookingDetailPanel({
         <div className={panelLayout.column}>
         {/* ── Timeline ── */}
         {hasTimeline && (
-          <div className="studio-bdp-extra">
+          <div className="studio-bdp-extra studio-bdp-timeline">
           <Section title="Timeline">
             {/* The latest thing that happened is marked; what's still to come is hollow. On
                 opening, the steps draw in from the top (studio-tl-* in globals.css). */}

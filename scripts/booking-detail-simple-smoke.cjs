@@ -1,5 +1,5 @@
 // Booking details on a phone: the appointment, then one list of rows (price, deposit,
-// consent, allergies, the tattoo; the type sits beside the status); email, "Deposit: None", the source pill and long
+// consent, allergies, and Session: the appointment type with the session under it); "Deposit: None", the source pill and long
 // explanations are left out; notes, timeline, marketing and other bookings wait behind
 // "More details", which opens and closes them; No show and Cancel wait behind •••. Desktop keeps everything in view. Booking details have no
 // SMS reminder switch, and email marketing is shown read only. All requests mocked.
@@ -20,6 +20,7 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
       const context = await browser.newContext({ viewport: phone ? { width: 402, height: 874 } : { width: 1440, height: 900 }, isMobile: phone, hasTouch: phone });
       await setup(context);
       await context.route('**/studio/me/bookings/booking-1', r => r.fulfill({ json: walkin }));
+      await context.route(/\/studio\/me\/appointment-types(\?|$)/, r => r.fulfill({ json: { types: [{ id: 'tu', name: 'Touch-up', duration_minutes: 60, color: '#64748b', price: null, price_basis: null, deposit: null, archived: false, artist_id: null, not_offered_by: [] }] } }));
       await context.route('**/studio/me/clients', r => r.fulfill({ json: { clients: [{ id: 'client-1', name: booking.requester_name, email: booking.requester_email, email_marketing_opt_in: true, sms_marketing_opt_in: false, email_unsubscribed: false }] } }));
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
@@ -31,7 +32,7 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
       if (phone) {
         assert.equal(await visible(/min so far/), true, 'how long so far');
         assert.equal(await visible(/Its length is recorded/), false, 'no explanation');
-        assert.equal(await visible(booking.requester_email), false, 'email is on the client page');
+        assert.equal(await visible(booking.requester_email), true, 'the email shows with the phone');
         assert.equal(await visible('Walk-in'), false, 'no source pill');
         assert.equal(await visible('None'), false, 'no "Deposit: None"');
         assert.equal(await visible('Timeline'), false, 'timeline waits behind More details');
@@ -41,7 +42,11 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
         assert.equal(await panel.locator('.studio-bdp-row', { hasText: 'Session' }).getByText('Tattoo · Upper arm', { exact: true }).isVisible(), true);
         assert.equal(await panel.getByText(/Small/).count(), 0, "the old session_type size isn't shown");
         assert.equal(await panel.locator('.studio-detail-section', { hasText: 'Payment' }).count(), 0, 'no Payment card');
-        assert.equal(await panel.locator('.studio-bdp-row', { hasText: /^Type/ }).count(), 0, 'the type is beside the status, not a row');
+        // The appointment type is the Session row's answer (not beside the status), with the session under it.
+        const sessionRow = panel.locator('.studio-bdp-row--type');
+        await sessionRow.getByLabel('Appointment type').waitFor({ state: 'attached' });
+        assert.match(await sessionRow.innerText(), /Session[\s\S]*Tattoo · Upper arm/);
+        assert.equal(await panel.locator('.studio-bdp-header').getByLabel('Appointment type').count(), 0, 'no type chip in the header');
         // The main step, with No show and Cancel behind •••.
         assert.equal(await panel.getByRole('button', { name: /No show/ }).count(), 0);
         await page.getByRole('button', { name: 'More actions' }).click();
@@ -69,7 +74,7 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
       assert.equal(await panel.getByText('SMS reminder').count(), 0, 'no SMS reminder');
       assert.equal(await panel.getByRole('switch').count(), 0, 'no switches in booking details');
       await panel.getByText('Email marketing').waitFor();
-      assert.equal(await visible('Subscribed'), true, 'marketing in words');
+      assert.equal(await panel.getByText('On', { exact: true }).first().isVisible(), true, 'email marketing On or Off');
       assert.deepEqual(errors, []);
       console.log(`PASS booking details ${phone ? 'phone' : 'desktop'}`);
       await context.close();

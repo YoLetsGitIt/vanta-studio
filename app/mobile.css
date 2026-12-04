@@ -616,8 +616,6 @@
    the client's page), "Deposit: None", explanations and repeat facts are left out. */
 .studio-bdp-more { display: none; }
 @media (max-width: 760px) {
-  .studio-booking-detail .studio-bdp-email,
-  .studio-booking-detail .studio-bdp-email + .studio-bdp-sep { display: none !important; }
   .studio-booking-detail .studio-bdp-explain,
   .studio-booking-detail .studio-pay-none { display: none !important; }
   /* Studio booking / booked in the app: the status and time say enough. A walk-in's
@@ -699,3 +697,16 @@
 }
 @keyframes studio-sheet-in { from { transform: translateY(12px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .studio-bdp-sheet { animation: none; } }
+
+/* Booking details on phones (4 December 2026): the appointment type is the Session row's
+   answer, with the session under it; Notes and Timeline get room to breathe. */
+@media (max-width: 760px) {
+  .studio-bdp-row--type > label { justify-self: end; }
+  .studio-booking-detail .studio-bdp-notes .studio-detail-section,
+  .studio-booking-detail .studio-bdp-timeline .studio-detail-section { padding: 14px 16px !important; gap: 12px !important; }
+  /* No hairlines between a note, the note box and Add note; each keeps its own padding. */
+  .studio-booking-detail .studio-bdp-notes .studio-detail-section > :not(:first-child) { border-top: 0 !important; }
+  .studio-booking-detail .studio-bdp-notes .studio-detail-section > div:last-child { padding-block: 0 !important; }
+  .studio-booking-detail .studio-bdp-timeline .studio-detail-section > :not(:first-child) { padding-block: 0 !important; border-top: 0 !important; }
+  .studio-booking-detail .studio-bdp-notes textarea { margin: 0 !important; }
+}
