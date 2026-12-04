@@ -1,6 +1,6 @@
 'use client';
 
-import CancelDepositButton from '@/components/CancelDepositButton';
+import CancelDepositButton, { cancelDeposit } from '@/components/CancelDepositButton';
 import MarkDepositReceivedButton, { depositMethodLabel } from '@/components/MarkDepositReceivedButton';
 import BookTimeModal from '@/components/BookTimeModal';
 import OfferTimesModal from '@/components/OfferTimesModal';
@@ -1032,20 +1032,17 @@ export default function BookingDetailPanel({
                       <span role="status">{firstNm} says they’ve paid · {clientSaysPaid.method === 'payid' ? 'PayID' : 'Bank transfer'} · {new Date(clientSaysPaid.recorded_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                     ) : depositState === 'paid' && note ? note.split('. ')[0].replace(/\.?$/, '.')
                       : depositState === 'due' || depositState === 'overdue' ? null : note}>
-                    {depositAmount != null ? money(depositAmount) : '—'} <span className="studio-bdp-row-state">{depositWord}</span>
+                    {/* One line: the amount, its state, and Mark received when it's owed. Cancel
+                        deposit is in the ••• actions at the bottom. */}
+                    <span className="studio-bdp-deposit">
+                      <span>{depositAmount != null ? money(depositAmount) : '—'} <span className="studio-bdp-row-state">{depositWord}</span></span>
+                      {canRecord && (
+                        <MarkDepositReceivedButton bookingId={bookingId} clientName={clientName !== '—' ? clientName : undefined} disabled={actionLoading}
+                          label="Mark received" variant="secondary"
+                          onReceived={result => setReceivedDeposit({ id: bookingId, at: new Date().toISOString(), status: result?.status, method: result?.method })} />
+                      )}
+                    </span>
                   </Row>
-                )}
-                {canRecord && (
-                  // Under the deposit: Cancel deposit as a quiet link, then Mark received (outlined,
-                  // not the page's main step).
-                  <div className="studio-bdp-row-action studio-bdp-deposit-actions">
-                    {chosenTime && status !== 'deposit_expired' && (
-                      <CancelDepositButton bookingId={bookingId} variant="ghost" className="studio-bdp-text-action" onCancelled={() => setCancelledDepositId(bookingId)} disabled={actionLoading} />
-                    )}
-                    <MarkDepositReceivedButton bookingId={bookingId} clientName={clientName !== '—' ? clientName : undefined} disabled={actionLoading}
-                      label="Mark received" variant="secondary"
-                      onReceived={result => setReceivedDeposit({ id: bookingId, at: new Date().toISOString(), status: result?.status, method: result?.method })} />
-                  </div>
                 )}
                 {showConsent && (consentLoadingNow ? (
                   <Row label="Consent"><span className="studio-bdp-muted">{t('loading')}</span></Row>
@@ -1055,19 +1052,18 @@ export default function BookingDetailPanel({
                     <ConsentSubmissionCard sub={sorted[0]} templates={consentTemplates} compact />
                   </div>
                 ) : (
-                  <>
-                    <Row label="Consent" className="studio-bdp-row--danger">
+                  // One line, like the deposit: the state, then Send link when there's an email.
+                  <Row label="Consent" className="studio-bdp-row--danger">
+                    <span className="studio-bdp-deposit">
                       <span className="studio-bdp-row-state">{consentStatus === 'outdated' ? 'Older form signed' : 'Not signed'}</span>
-                    </Row>
-                    {email && (
-                      <div className="studio-bdp-row-action">
-                        <Button variant="secondary" size="sm" onClick={() => handleSendConsentLink('__inline__')}
+                      {email && (
+                        <Button variant="secondary" size="sm" onClick={() => handleSendConsentLink('__inline__')} aria-label="Send consent link"
                           loading={linkGeneratingId === '__inline__'} loadingLabel="Sending…" disabled={linkSentId === '__inline__'}>
-                          {linkSentId === '__inline__' ? 'Link sent ✓' : 'Send consent link'}
+                          {linkSentId === '__inline__' ? 'Sent ✓' : 'Send link'}
                         </Button>
-                      </div>
-                    )}
-                  </>
+                      )}
+                    </span>
+                  </Row>
                 ))}
                 {allergies && <Row label={t('bdp_allergies')} className="studio-bdp-row--warning">{allergies}</Row>}
                 {/* The appointment type (pick or change it here) with what the session is under it. */}
@@ -1550,7 +1546,11 @@ export default function BookingDetailPanel({
       {(() => {
         // Phones: beside the main step (Mark complete / Confirm), the rest live behind ⋯.
         const hasMain = (canComplete && onComplete) || (canConfirm && onConfirm);
-        const tucked = isPhone && hasMain ? [
+        // Cancel deposit (phones): an owed deposit on a booked time can be waived from here.
+        const depositOwed = depositRequired && !(depositPaidAt || depositConfirmedAt)
+          && ['confirmed', 'awaiting_payment', 'requires_confirmation'].includes(status) && Boolean(chosenTime);
+        const tucked = isPhone && (hasMain || depositOwed) ? [
+          depositOwed && { label: 'Cancel deposit', run: () => cancelDeposit(bookingId, () => setCancelledDepositId(bookingId)) },
           canComplete && onNoShow && { label: t('bdp_no_show'), run: onNoShow },
           canConfirm && onReassign && { label: t('reassign'), run: onReassign },
           canReject && onReject && { label: t('reject'), run: onReject, danger: true },
@@ -1560,8 +1560,8 @@ export default function BookingDetailPanel({
       {!stationStep && (canAcceptReject || canComplete || isFutureConfirmed || canSendLink || canConfirm || canBookTime || canAssignArtist || canSendQuote) && (
         <div className="studio-bdp-actions" data-tucked={tucked.length ? '' : undefined} style={p.actions}>
           {tucked.length > 0 && (
-            <button type="button" className="studio-bdp-tuck" aria-label="More actions" aria-expanded={actionsOpen} aria-haspopup="menu" onClick={() => setActionsOpen(v => !v)} disabled={actionLoading}>
-              <span aria-hidden="true">•••</span>
+            <button type="button" className="studio-bdp-tuck" data-alone={hasMain ? undefined : ''} aria-label="More actions" aria-expanded={actionsOpen} aria-haspopup="menu" onClick={() => setActionsOpen(v => !v)} disabled={actionLoading}>
+              {hasMain ? <span aria-hidden="true">•••</span> : <span aria-hidden="true">More actions</span>}
             </button>
           )}
           {canAssignArtist && (

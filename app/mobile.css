@@ -719,14 +719,15 @@
   .studio-booking-detail .studio-bdp-notes textarea { margin: 0 !important; }
 }
 
-/* Deposit row on phones (4 December 2026): the amount and its state, a short note, then
-   Cancel deposit as a quiet link beside an outlined Mark received, close under the row. */
+/* Deposit and consent rows on phones (4 December 2026): one line — the amount or state,
+   then an outlined Mark received / Send link when there's something to do. Cancel
+   deposit is in the ••• actions. */
 @media (max-width: 760px) {
-  .studio-booking-detail .studio-bdp-deposit-actions { gap: 4px 16px !important; margin-top: -6px; padding-bottom: 14px !important; }
-  .studio-booking-detail .studio-bdp-deposit-actions .studio-button--secondary { min-height: 44px !important; padding-inline: 16px !important; font-size: 0.875rem !important; font-weight: 600; }
-  .studio-booking-detail .studio-bdp-text-action {
-    min-width: 0 !important; padding: 0 4px !important; border: 0 !important; background: none !important;
-    color: var(--text-muted) !important; font-size: 0.875rem !important; font-weight: 500 !important;
-  }
+  .studio-bdp-deposit { display: inline-flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+  .studio-booking-detail .studio-bdp-deposit .studio-button--secondary { padding-inline: 14px !important; font-size: 0.875rem !important; font-weight: 600; }
+  /* A row with a button in it keeps clear space above and below the button. */
+  .studio-booking-detail .studio-bdp-row:has(.studio-bdp-deposit .studio-button) { padding-block: 12px; min-height: 68px; }
   .studio-booking-detail .studio-bdp-row-sub { line-height: 1.4; max-width: 30ch; }
+  /* Alone (no main step to sit beside), ••• reads "More actions" and takes the bar. */
+  .studio-bdp-tuck[data-alone] { flex: 1 1 auto !important; font-size: 0.9375rem; letter-spacing: 0; font-weight: 600; }
 }

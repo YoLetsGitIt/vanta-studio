@@ -20,25 +20,30 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
     return route.fulfill({json:{deposit_required:false}});
    });
    const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   // Phones: Cancel deposit is in the booking's ••• actions; wider screens show the button.
+   const phone=width<800;
+   const startCancel=async()=>{if(phone){await page.getByRole('button',{name:'More actions'}).click();await page.getByRole('menuitem',{name:'Cancel deposit',exact:true}).click();}else await page.getByRole('button',{name:'Cancel deposit',exact:true}).click();};
+   const cancelOffered=async()=>{if(!phone)return page.getByRole('button',{name:'Cancel deposit',exact:true}).count();await page.getByRole('button',{name:'More actions'}).click();const n=await page.getByRole('menuitem',{name:'Cancel deposit',exact:true}).count();await page.keyboard.press('Escape');return n;};
    // Needs action lists the unpaid deposit; its booking panel cancels it.
    await page.goto(base+'/dashboard/schedule',{waitUntil:'networkidle'});
    if(width>=800)await page.getByText(/Unpaid deposits/).first().waitFor();
    await page.goto(base+'/dashboard/appointments?booking=booking-1',{waitUntil:'networkidle'});
-   await page.getByRole('button',{name:'Cancel deposit',exact:true}).click();
+   await startCancel();
    let confirm=page.getByRole('alertdialog');await confirm.waitFor();
    await page.keyboard.press('Escape');assert.equal(cancellations,0);
-   await page.getByRole('button',{name:'Cancel deposit',exact:true}).click();
+   await startCancel();
    confirm=page.getByRole('alertdialog');await confirm.getByRole('button',{name:'Cancel deposit',exact:true}).click();
    await page.getByText(/Deposit cancelled|Not required/).first().waitFor();
    assert.equal(cancellations,1);
    // The details panel offers the same action; a rejected cancellation keeps the requirement.
    current={...current,status:'confirmed',deposit_required:true,deposit_amount:100};fail=true;
    await page.goto(base+'/dashboard/appointments?booking=booking-1',{waitUntil:'networkidle'});
-   const cancel=page.getByRole('button',{name:'Cancel deposit',exact:true});await cancel.waitFor();await cancel.click();
+   await page.locator('.studio-booking-detail').getByText(/Mark received|Cancel deposit/).first().waitFor();
+   await startCancel();
    await page.getByRole('alertdialog').getByRole('button',{name:'Cancel deposit',exact:true}).click();
-   await page.getByText('Payment already received',{exact:true}).waitFor();assert(await cancel.isVisible());
-   fail=false;await cancel.click();await page.getByRole('alertdialog').getByRole('button',{name:'Cancel deposit',exact:true}).click();
-   await page.getByText('Deposit cancelled. The appointment is still booked.',{exact:true}).waitFor();assert.equal(await cancel.count(),0);
+   await page.getByText('Payment already received',{exact:true}).waitFor();assert.equal(await cancelOffered(),1,'still offered after a failure');
+   fail=false;await startCancel();await page.getByRole('alertdialog').getByRole('button',{name:'Cancel deposit',exact:true}).click();
+   await page.getByText('Deposit cancelled. The appointment is still booked.',{exact:true}).waitFor();assert.equal(await cancelOffered(),0);
    assert.deepEqual(errors,[]);console.log('PASS',width,'cancel dismissed, unpaid deposit cancelled, failure retained, details updated');
    await context.close();
   }
