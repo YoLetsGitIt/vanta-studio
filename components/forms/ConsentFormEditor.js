@@ -387,10 +387,10 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
                     <span className={st.kind}>{typeName(f.type)}</span>
                     {hasRequired(f.type) && <Switch on={!!f.required} onChange={v => update(f.id, { required: v })} label="Required" />}
                     <span className={st.spacer} />
-                    <button type="button" className={st.grip} title={f.type === 'heading' ? 'Drag to move this section' : 'Drag to move'}
+                    <button type="button" className={`${st.grip} ${st.move}`} title={f.type === 'heading' ? 'Drag to move this section (or press and hold anywhere on it)' : 'Drag to move (or press and hold anywhere on it)'}
                       aria-label={f.type === 'heading' ? `Drag to move section ${idx + 1}` : `Drag to move ${typeName(f.type)} ${idx + 1}`}
                       onPointerDown={e => startDrag(e, f.id)} onKeyDown={e => gripKey(e, idx, f.id)}>
-                      <Grip />
+                      <Grip /><span>{f.type === 'heading' ? 'Move section' : 'Move'}</span>
                     </button>
                     <button type="button" className={st.tool} aria-label="Duplicate" title={f.type === 'address' ? 'A form asks for the address once' : 'Duplicate'} disabled={f.type === 'address'} onClick={() => duplicate(f)}><Icon d={ICONS.copy} /></button>
                     <button type="button" className={`${st.tool} ${st.danger}`} aria-label="Delete" title="Delete" onClick={() => remove(f)}><Icon d={ICONS.trash} /></button>

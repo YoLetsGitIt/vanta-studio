@@ -83,6 +83,7 @@ const template = () => ({
       assert.equal(await tools5.getByRole('button', { name: /^Move (up|down)$/ }).count(), 0, 'no move arrows');
       const names = await tools5.getByRole('button').evaluateAll(bs => bs.map(b => b.getAttribute('aria-label') || b.textContent.trim()));
       assert.deepEqual(names.slice(-3), ['Drag to move Short answer 5', 'Duplicate', 'Delete'], 'handle sits before Duplicate and Delete');
+      assert.equal((await tools5.getByRole('button', { name: 'Drag to move Short answer 5' }).innerText()).trim(), 'Move', 'the handle is labelled');
       await tools5.getByRole('button', { name: 'Drag to move Short answer 5' }).press('ArrowUp');
 
       // Drag the tick box (now 5th) to the very top by its grip.
