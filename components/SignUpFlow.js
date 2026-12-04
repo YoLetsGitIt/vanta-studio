@@ -159,11 +159,22 @@ function AccountStep({ initial, onNext }) {
   );
 }
 
-function InputWithIcon({ icon, style, ...props }) {
+// A password field gets a Show / Hide button, so people can check what they typed.
+function InputWithIcon({ icon, style, type, ...props }) {
+  const [shown, setShown] = useState(false);
+  const isPassword = type === 'password';
   return (
     <div style={{ position: 'relative' }}>
       <span aria-hidden="true" style={s.inputIcon}>{icon}</span>
-      <input {...props} className="vanta-input" style={{ ...s.input, ...style, paddingLeft: '2.3rem' }} />
+      <input {...props} type={isPassword && shown ? 'text' : type} className="vanta-input"
+        style={{ ...s.input, ...style, paddingLeft: '2.3rem', ...(isPassword ? { paddingRight: '4.2rem' } : null) }}
+        {...(isPassword ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : null)} />
+      {isPassword && (
+        <button type="button" className="vanta-password-toggle" aria-pressed={shown}
+          aria-label={shown ? 'Hide password' : 'Show password'} onClick={() => setShown(v => !v)}>
+          {shown ? 'Hide' : 'Show'}
+        </button>
+      )}
     </div>
   );
 }

@@ -822,3 +822,15 @@ textarea {
    Its Exit stays as small as the strip (founder-only, not a client control). */
 .studio-dashboard-shell[data-view-as] { height: calc(100dvh - 26px - env(safe-area-inset-top, 0px)) !important; }
 .studio-view-as button { min-height: 26px !important; min-width: 0 !important; }
+
+/* Show / Hide on password fields (sign-in, reset, sign-up). */
+.vanta-password-toggle {
+  position: absolute; top: 50%; right: 0.3rem; transform: translateY(-50%);
+  min-width: 44px; min-height: 36px; padding: 0 0.65rem; border: 0; border-radius: 8px;
+  background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.82rem; font-weight: 600;
+  cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.vanta-password-toggle:active { background: var(--bg-row-active); }
+@media (hover: hover) and (pointer: fine) { .vanta-password-toggle:hover { color: var(--text); background: var(--bg-row-hover); } }
+.vanta-password-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+@media (pointer: coarse) { .vanta-password-toggle { min-height: 44px; } }
