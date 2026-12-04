@@ -47,42 +47,30 @@ function fakeTypes(context) {
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
       await page.locator('[data-tour-settings-tab="types"]').first().click();
-      const studioList = page.getByRole('list', { name: 'Everyone at the studio' });
-      await studioList.waitFor();
-      const rowNames = l => l.locator(':scope > li').evaluateAll(lis => lis.map(li => li.querySelector('[class*="rowName"]').textContent));
-      // The studio's types first, with who offers them.
-      assert.deepEqual(await rowNames(studioList), ['Consultation'], `${width}: studio types`);
-      assert.ok(await studioList.getByRole('img', { name: 'Offered by everyone' }).isVisible(), `${width}: offered by everyone`);
-      // Then each artist, folded (no piercers here, so just "Artists").
-      const folds = page.getByRole('list', { name: 'Artists' });
-      const jamie = folds.getByRole('button', { name: /^Jamie Lee/ });
-      const sam = folds.getByRole('button', { name: /^Sam Anderson/ });
-      assert.equal(await sam.getAttribute('aria-expanded'), 'false', `${width}: folded`);
-      assert.ok(await jamie.getByText('1 type · Set in the Vanta app').isVisible(), `${width}: Jamie's summary`);
+      const studio = page.getByRole('group', { name: 'Everyone at the studio' });
+      await studio.waitFor();
+      const chipNames = g => g.locator('[class*="chipName"]').allTextContents();
+      // Everything at a glance: the studio's types, then each artist's as chips.
+      assert.deepEqual(await chipNames(studio), ['Consultation'], `${width}: studio chips`);
+      const jamie = page.getByRole('group', { name: 'Jamie Lee’s types' });
+      const sam = page.getByRole('group', { name: 'Sam Anderson’s types' });
+      assert.deepEqual(await chipNames(jamie), ['Small tattoo']);
+      assert.deepEqual(await chipNames(sam), ['Full day']);
+      assert.equal(await jamie.getByRole('button').count(), 0, `${width}: Jamie sets his own (no edit, no add)`);
+      assert.ok(await page.getByRole('button', { name: 'Open Jamie Lee’s menu' }).getByText('Set in the Vanta app').isVisible());
       assert.equal(await page.getByRole('searchbox').count(), 0, `${width}: no search for a short list`);
 
-      // Jamie also works elsewhere: his types are shown, not edited.
-      await jamie.click();
-      await page.getByText('Jamie also works at another studio, so they set their own types in the Vanta app.').waitFor();
-      const jamieList = page.getByRole('list', { name: 'Jamie Lee’s types' });
-      assert.deepEqual(await rowNames(jamieList), ['Small tattoo']);
-      assert.equal(await jamieList.getByRole('button').count(), 0, `${width}: Jamie's type isn't editable`);
-      assert.equal(await page.getByRole('button', { name: /Add a type for Jamie/ }).count(), 0);
-
-      // Sam works only here: edit his type, and add one for him.
-      await sam.click();
-      const samList = page.getByRole('list', { name: 'Sam Anderson’s types' });
-      await samList.getByRole('button', { name: /^Full day/ }).click();
+      // Tap a chip to change it; + adds one.
+      await sam.getByRole('button', { name: /^Full day/ }).click();
       let dialog = page.getByRole('dialog');
       await dialog.getByText('Sam Anderson’s, also in the Vanta app').waitFor();
       assert.equal(await dialog.getByRole('radio', { name: /rate/i }).count(), 0, `${width}: no rates for an artist's own`);
-      assert.equal(await dialog.getByText('Who offers it', { exact: true }).count(), 0);
       await dialog.getByLabel('Price ($)').fill('1500');
       await dialog.getByRole('button', { name: 'Save' }).click();
       await dialog.waitFor({ state: 'detached' });
       let w = fake.writes.at(-1);
       assert.deepEqual([w.method, w.path.split('/').pop(), w.body.artist_id, w.body.price, w.body.audience], ['PATCH', 'sam-1', 'artist-0', 1500, undefined], `${width}: Sam's own saved`);
-      await page.getByRole('button', { name: '+ Add a type for Sam' }).click();
+      await sam.getByRole('button', { name: 'Add a type for Sam Anderson' }).click();
       dialog = page.getByRole('dialog');
       assert.equal(await dialog.getByLabel('For').inputValue(), 'artist-0', `${width}: for Sam`);
       await dialog.getByLabel('Name').fill('Flash piece');
@@ -91,29 +79,58 @@ function fakeTypes(context) {
       await dialog.waitFor({ state: 'detached' });
       w = fake.writes.at(-1);
       assert.deepEqual([w.method, w.body.artist_id, w.body.price], ['POST', 'artist-0', 200], `${width}: added for Sam`);
-      await samList.getByRole('button', { name: /^Flash piece/ }).waitFor();
+      await sam.getByRole('button', { name: /^Flash piece/ }).waitFor();
 
       // A studio type: untick Jamie.
-      await studioList.getByRole('button', { name: /^Consultation/ }).click();
+      await studio.getByRole('button', { name: /^Consultation/ }).click();
       dialog = page.getByRole('dialog');
       await dialog.getByRole('checkbox', { name: 'Jamie Lee' }).uncheck();
       await dialog.getByRole('button', { name: 'Save' }).click();
       await dialog.waitFor({ state: 'detached' });
       assert.ok(fake.types[0].not_offered_by.includes('artist-1'), `${width}: consultation off for Jamie`);
       assert.equal(fake.writes.at(-2).body.artist_id, null, `${width}: stays the studio's`);
-      // Add type: For lists everyone at the studio and only the artists the studio sets.
-      await page.getByRole('button', { name: 'Add type', exact: true }).click();
+      await studio.getByRole('button', { name: 'Add a type for everyone at the studio' }).click();
       dialog = page.getByRole('dialog');
-      assert.deepEqual(await dialog.getByLabel('For').locator('option').allTextContents(), ['Everyone at the studio', 'Sam Anderson']);
+      assert.deepEqual(await dialog.getByLabel('For').locator('option').allTextContents(), ['Everyone at the studio', 'Sam Anderson'], `${width}: For lists only artists the studio sets`);
       await dialog.getByRole('button', { name: 'Cancel' }).click();
 
-      // A long list gets a search, which opens the artists with a match.
+      // Sam's menu, as clients see it, changed in place.
+      await page.getByRole('button', { name: 'Open Sam Anderson’s menu' }).click();
+      const menu = page.getByRole('list', { name: 'Sam Anderson’s types' });
+      await menu.getByRole('button', { name: 'Change Full day' }).click();
+      let form = page.getByRole('form', { name: 'Change Full day' });
+      await form.getByLabel('Price ($)').fill('1600');
+      await form.getByRole('button', { name: 'Save' }).click();
+      await form.waitFor({ state: 'detached' });
+      w = fake.writes.at(-1);
+      assert.deepEqual([w.method, w.path.split('/').pop(), w.body.price, w.body.artist_id], ['PATCH', 'sam-1', 1600, 'artist-0'], `${width}: changed in place`);
+      await page.getByRole('button', { name: '+ Add a type for Sam' }).click();
+      form = page.getByRole('form', { name: 'New type' });
+      await form.getByLabel('Name').fill('Touch-up');
+      await form.getByLabel('Price ($)').fill('90');
+      await form.getByRole('button', { name: 'Add' }).click();
+      await form.waitFor({ state: 'detached' });
+      w = fake.writes.at(-1);
+      assert.deepEqual([w.method, w.body.name, w.body.price, w.body.artist_id], ['POST', 'Touch-up', 90, 'artist-0'], `${width}: added in place`);
+      await menu.getByRole('button', { name: 'Change Touch-up' }).waitFor();
+      await page.getByRole('switch', { name: 'Sam offers Consultation' }).click();
+      await page.waitForTimeout(200);
+      assert.ok(fake.types[0].not_offered_by.includes('artist-0'), `${width}: consultation off for Sam from his menu`);
+      await page.getByRole('button', { name: 'All artists' }).click();
+      // Jamie's menu is shown, not changed.
+      await page.getByRole('button', { name: 'Open Jamie Lee’s menu' }).click();
+      await page.getByText(/Jamie also works at another studio/).waitFor();
+      assert.equal(await page.getByRole('list', { name: 'Jamie Lee’s types' }).getByRole('button').count(), 0, `${width}: Jamie's menu read-only`);
+      await page.getByRole('button', { name: 'All artists' }).click();
+
+      // A long list gets a search.
       for (let i = 0; i < 9; i++) fake.types.push({ id: `extra-${i}`, name: `Sam extra ${i}`, duration_minutes: 60, color: '#10b981', price: 100, archived: false, artist_id: 'artist-0', artist_owned: true, not_offered_by: [] });
       await page.reload({ waitUntil: 'networkidle' }); // stays on the types tab
       const search = page.getByRole('searchbox', { name: 'Find a type' });
       await search.fill('full');
-      assert.deepEqual(await rowNames(page.getByRole('list', { name: 'Sam Anderson’s types' })), ['Full day'], `${width}: search opens Sam`);
-      assert.equal(await page.getByRole('list', { name: 'Everyone at the studio' }).count(), 0, `${width}: sections with no match hide`);
+      assert.deepEqual(await chipNames(page.getByRole('group', { name: 'Sam Anderson’s types' })), ['Full day'], `${width}: search finds Sam's`);
+      assert.equal(await page.getByRole('group', { name: 'Everyone at the studio' }).count(), 0, `${width}: sections with no match hide`);
+      assert.equal(await page.getByRole('group', { name: 'Jamie Lee’s types' }).count(), 0);
       await search.fill('zzz');
       await page.getByText('No types match “zzz”.').waitFor();
 
@@ -162,10 +179,12 @@ function fakeTypes(context) {
     // Settings: a piercers-only studio type isn't offered by Sam; unticking one artist turns it off for them.
     await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
     await page.locator('[data-tour-settings-tab="types"]').first().click();
-    const list = page.getByRole('list', { name: 'Everyone at the studio' });
+    const list = page.getByRole('group', { name: 'Everyone at the studio' });
     await list.waitFor();
-    assert.ok(await list.getByRole('button', { name: /^Jewellery change/ }).getByRole('img', { name: 'Offered by Jamie Lee, Taylor Smith' }).isVisible(), 'not for Sam');
-    await page.getByRole('button', { name: 'Add type', exact: true }).click();
+    await list.getByRole('button', { name: /^Jewellery change/ }).click();
+    assert.equal(await page.getByRole('dialog').getByRole('checkbox', { name: 'Sam Anderson' }).isChecked(), false, 'not for Sam');
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await list.getByRole('button', { name: 'Add a type for everyone at the studio' }).click();
     const dlg = page.getByRole('dialog');
     await dlg.getByLabel('Name').fill('Downsize');
     await dlg.getByRole('checkbox', { name: 'Sam Anderson' }).uncheck();

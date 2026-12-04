@@ -3,8 +3,11 @@
 // Settings → Appointment types. One rule: a type is either the studio's (for everyone
 // it's ticked for, one price) or one artist's (their price).
 //
-//   Everyone at the studio   the studio's shared types, with who offers each
-//   Tattooers / Piercers     each artist, folded; open one to see their own types
+//   Everyone at the studio   the studio's types as chips
+//   Tattooers / Piercers     a row per artist: name, then their types as chips
+//
+// Everything shows at a glance; tap a chip to change it, + to add. Tap an artist's name
+// for their menu as clients see it when booking them, changed in place (ArtistMenu).
 //
 // An artist's own types are their one list, used at every studio they work at, so the
 // studio sets them only for an artist who works only here (studioSetsFor); anyone else's
@@ -12,10 +15,11 @@
 // a studio type saves it for them, so new artists of that kind get it too. A search
 // appears once there are more than 10 types and opens the artists with a match.
 // Below: each artist's rates.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Button from '@/components/ui/Button';
 import Dialog from '@/components/ui/Dialog';
 import Field, { Input, Select } from '@/components/ui/Field';
+import { Switch } from '@/components/ui/DetailParts';
 import {
   createAppointmentType, deleteAppointmentType, getStudioArtists,
   setAppointmentTypeOffered, updateAppointmentType,
@@ -66,26 +70,27 @@ function Face({ artist }) {
     : <span className={styles.face} aria-hidden="true">{initials(artist.name)}</span>;
 }
 
-function Faces({ ids, artists, max = 4 }) {
-  const people = artists.filter(a => ids.includes(artistKey(a)));
-  const all = people.length === artists.length && artists.length > 1;
-  return (
-    <span className={styles.faces} role="img" aria-label={all ? 'Offered by everyone' : people.length ? `Offered by ${people.map(p => p.name).join(', ')}` : 'Not offered by anyone'}>
-      {all ? <span className={styles.nobody}>Everyone</span> : people.length ? <>
-        {people.slice(0, max).map(p => <Face key={artistKey(p)} artist={p} />)}
-        {people.length > max && <span className={styles.face} data-more="">+{people.length - max}</span>}
-      </> : <span className={styles.nobody}>No one</span>}
-    </span>
-  );
-}
-
 const chevronRight = <svg className={styles.chevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
+const lockIcon = <svg className={styles.lock} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>;
+const shortPrice = type => typePriceLabel(type).replace(' rate', '');
+
+// A type as a chip: colour, name, price. A button when it can be edited here.
+function Chip({ type, onClick }) {
+  const inner = <>
+    <span className={styles.chipDot} style={{ background: type.color }} aria-hidden="true" />
+    <span className={styles.chipName}>{type.name}</span>
+    <span className={styles.chipPrice}>{shortPrice(type)}</span>
+  </>;
+  return onClick
+    ? <button type="button" className={styles.chip} onClick={onClick} aria-label={`${type.name}, ${typeMeta(type)}`}>{inner}</button>
+    : <span className={styles.chip} data-static="" aria-label={`${type.name}, ${typeMeta(type)}`}>{inner}</span>;
+}
 
 export default function AppointmentTypesSettings({ styles: s }) {
   const { active, loading, error, studioSetsFor } = useAppointmentTypes();
   const artists = useStudioArtists();
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(() => new Set()); // artists whose types are shown
+  const [menuOf, setMenuOf] = useState(null); // the artist whose menu is open
   const [editing, setEditing] = useState(null); // null | { type } | { for }
 
   const ready = !loading && !error && artists;
@@ -98,64 +103,26 @@ export default function AppointmentTypesSettings({ styles: s }) {
   const canSet = id => studioSetsFor.includes(id);
   const usedColors = new Set(active.map(t => t.color));
   const nextColor = TYPE_COLORS.find(c => !usedColors.has(c.value))?.value ?? TYPE_COLORS[0].value;
-  const toggleOpen = id => setOpen(cur => { const next = new Set(cur); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  const menuArtist = menuOf && artists?.find(a => artistKey(a) === menuOf);
 
-  const typeRow = (type, { faces = false, editable = true } = {}) => (
-    <li key={type.id}>
-      {editable ? (
-        <button type="button" className={styles.row} onClick={() => setEditing({ type })}>
-          <span className={styles.swatch} style={{ background: type.color }} aria-hidden="true" />
-          <span className={styles.rowBody}>
-            <span className={styles.rowText}>
-              <span className={styles.rowName}>{type.name}</span>
-              <span className={styles.rowMeta}>{typeMeta(type)}</span>
-            </span>
-            {faces && <Faces ids={offeredBy(type, artists)} artists={artists} />}
+  const artistRow = a => {
+    const id = artistKey(a), sets = canSet(id), own = ownOf(id).filter(matches);
+    if (q && !own.length) return null;
+    return (
+      <li key={id} className={styles.artistRow}>
+        <button type="button" className={styles.artistName} onClick={() => setMenuOf(id)} aria-label={`Open ${a.name}’s menu`}>
+          <Face artist={a} />
+          <span className={styles.rowText}>
+            <span className={styles.foldName}>{a.name}{!sets && lockIcon}</span>
+            <span className={styles.rowMeta}>{[a.serviceType === 'both' ? 'Also pierces' : null, sets ? null : 'Set in the Vanta app'].filter(Boolean).join(' · ') || plural(ownOf(id).length, 'type')}</span>
           </span>
           {chevronRight}
         </button>
-      ) : (
-        <div className={styles.row} data-static="">
-          <span className={styles.swatch} style={{ background: type.color }} aria-hidden="true" />
-          <span className={styles.rowText}>
-            <span className={styles.rowName}>{type.name}</span>
-            <span className={styles.rowMeta}>{typeMeta(type)}</span>
-          </span>
+        <div className={styles.chips} aria-label={`${a.name}’s types`} role="group">
+          {own.map(t => <Chip key={t.id} type={t} onClick={sets ? () => setEditing({ type: t }) : null} />)}
+          {!own.length && <span className={styles.chipNone}>No types of their own yet</span>}
+          {sets && !q && <button type="button" className={styles.chipAdd} onClick={() => setEditing({ for: id })} aria-label={`Add a type for ${a.name}`}>+</button>}
         </div>
-      )}
-    </li>
-  );
-
-  const artistFold = a => {
-    const id = artistKey(a), own = ownOf(id).filter(matches), sets = canSet(id);
-    if (q && !own.length) return null;
-    const isOpen = !!q || open.has(id);
-    const listId = `types-of-${id}`;
-    const summary = [
-      a.serviceType === 'both' ? 'Also pierces' : null,
-      own.length ? plural(own.length, 'type') : 'None of their own',
-      sets ? null : 'Set in the Vanta app',
-    ].filter(Boolean).join(' · ');
-    return (
-      <li key={id} className={styles.fold} data-open={isOpen ? '' : undefined}>
-        <button type="button" className={styles.foldHead} aria-expanded={isOpen} aria-controls={listId} disabled={!!q} onClick={() => toggleOpen(id)}>
-          <Face artist={a} />
-          <span className={styles.rowText}>
-            <span className={styles.foldName}>{a.name}</span>
-            <span className={styles.rowMeta}>{summary}</span>
-          </span>
-          {!sets && <svg className={styles.lock} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>}
-          <svg className={styles.foldChevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-        </button>
-        {isOpen && (
-          <div id={listId} className={styles.foldBody}>
-            {!sets && <p className={styles.foldHint}>{firstName(a.name)} also works at another studio, so they set their own types in the Vanta app.</p>}
-            {own.length > 0 && <ul className={styles.list} aria-label={`${a.name}’s types`}>{own.map(t => typeRow(t, { editable: sets }))}</ul>}
-            {sets && !q && (
-              <button type="button" className={styles.addFor} onClick={() => setEditing({ for: id })}>+ Add a type for {firstName(a.name)}</button>
-            )}
-          </div>
-        )}
       </li>
     );
   };
@@ -165,7 +132,7 @@ export default function AppointmentTypesSettings({ styles: s }) {
   const artistGroups = [
     { key: 'tattoo', title: piercers.length ? 'Tattooers' : 'Artists', list: tattooers },
     { key: 'piercing', title: 'Piercers', list: piercers },
-  ].map(g => ({ ...g, folds: g.list.map(artistFold).filter(Boolean) })).filter(g => g.folds.length);
+  ].map(g => ({ ...g, rows: g.list.map(artistRow).filter(Boolean) })).filter(g => g.rows.length);
   const shownStudio = studioTypes.filter(matches);
   const nothing = q && !shownStudio.length && !artistGroups.length;
 
@@ -173,43 +140,51 @@ export default function AppointmentTypesSettings({ styles: s }) {
     <>
     <section className="settings-span-12" style={s.card} aria-labelledby="appointment-types-title">
       <h2 id="appointment-types-title" style={s.visuallyHidden}>Appointment types</h2>
-      <div className={styles.toolbar}>
-        {searchable && (
-          <Input type="search" className={styles.search} value={query} onChange={e => setQuery(e.target.value)} placeholder="Find a type" aria-label="Find a type" enterKeyHint="search" />
-        )}
-        <Button size="sm" className={styles.add} onClick={() => setEditing({ for: EVERYONE })}>Add type</Button>
-      </div>
-
       {error && <p role="alert" style={s.errorText}>{error}</p>}
       {!ready && !error && (
         <div className={styles.list} role="status" aria-label="Loading appointment types">
           {[0, 1, 2].map(i => <div key={i} className={`skeleton ${styles.rowSkeleton}`} />)}
         </div>
       )}
-      {ready && (nothing ? <p className={styles.empty}>No types match “{query.trim()}”.</p> : (
-        <div className={styles.sections}>
-          {(!q || shownStudio.length > 0) && (
-            <div className={styles.group}>
-              <div className={styles.sectionHead}>
-                <h3 className={styles.subTitle}>Everyone at the studio</h3>
-                <p className={styles.sectionHint}>One price, for every artist you tick</p>
+
+      {ready && menuArtist && (
+        <ArtistMenu artist={menuArtist} own={ownOf(menuOf)} studioTypes={studioTypes.filter(t => !(t.not_for ?? []).includes(menuOf))}
+          sets={canSet(menuOf)} defaultColor={nextColor} onBack={() => setMenuOf(null)} />
+      )}
+
+      {ready && !menuArtist && <>
+        {searchable && (
+          <div className={styles.toolbar}>
+            <Input type="search" className={styles.search} value={query} onChange={e => setQuery(e.target.value)} placeholder="Find a type" aria-label="Find a type" enterKeyHint="search" />
+          </div>
+        )}
+        {nothing ? <p className={styles.empty}>No types match “{query.trim()}”.</p> : (
+          <div className={styles.sections}>
+            {(!q || shownStudio.length > 0) && (
+              <div className={styles.group}>
+                <div className={styles.sectionHead}>
+                  <h3 className={styles.subTitle}>Everyone at the studio</h3>
+                  <p className={styles.sectionHint}>One price, for every artist you tick</p>
+                </div>
+                <div className={styles.chips} role="group" aria-label="Everyone at the studio">
+                  {shownStudio.map(t => <Chip key={t.id} type={t} onClick={() => setEditing({ type: t })} />)}
+                  {!shownStudio.length && <span className={styles.chipNone}>None yet, like a consultation</span>}
+                  {!q && <button type="button" className={styles.chipAdd} onClick={() => setEditing({ for: EVERYONE })} aria-label="Add a type for everyone at the studio">+</button>}
+                </div>
               </div>
-              {shownStudio.length > 0
-                ? <ul className={styles.list} aria-label="Everyone at the studio">{shownStudio.map(t => typeRow(t, { faces: true }))}</ul>
-                : <p className={styles.empty}>None yet. Add one every artist does, like a consultation.</p>}
-            </div>
-          )}
-          {artistGroups.map(g => (
-            <div key={g.key} className={styles.group}>
-              <div className={styles.sectionHead}>
-                <h3 className={styles.subTitle}>{g.title}</h3>
-                {g.key === 'tattoo' && !q && <p className={styles.sectionHint}>Each artist’s own types and prices</p>}
+            )}
+            {artistGroups.map(g => (
+              <div key={g.key} className={styles.group}>
+                <div className={styles.sectionHead}>
+                  <h3 className={styles.subTitle}>{g.title}</h3>
+                  {g.key === 'tattoo' && !q && <p className={styles.sectionHint}>Each artist’s own types and prices. Tap a name to see what clients see.</p>}
+                </div>
+                <ul className={styles.artistRows} aria-label={g.title}>{g.rows}</ul>
               </div>
-              <ul className={styles.folds} aria-label={g.title}>{g.folds}</ul>
-            </div>
-          ))}
-        </div>
-      ))}
+            ))}
+          </div>
+        )}
+      </>}
 
       {editing && artists && (
         <TypeDialog type={editing.type ?? null} forId={editing.type ? (editing.type.artist_id ?? EVERYONE) : editing.for}
@@ -218,6 +193,176 @@ export default function AppointmentTypesSettings({ styles: s }) {
     </section>
     <ArtistRatesSettings styles={s} />
     </>
+  );
+}
+
+// One artist's menu as clients see it when booking them: their own types, then the
+// studio's. Tap one of theirs to change it right there; the studio's can be turned off
+// for them. Read-only for an artist who sets their own in the Vanta app.
+function ArtistMenu({ artist, own, studioTypes, sets, defaultColor, onBack }) {
+  const id = artistKey(artist);
+  const [open, setOpen] = useState(null); // a type's id, 'new', or null
+  const [toggling, setToggling] = useState(null);
+  const backRef = useRef(null);
+  useEffect(() => { backRef.current?.focus(); }, []);
+
+  async function setOffered(type, offered) {
+    setToggling(type.id);
+    try {
+      await setAppointmentTypeOffered(type.id, id, offered);
+      await refreshAppointmentTypes();
+    } catch (e) { showError(e); }
+    finally { setToggling(null); }
+  }
+
+  const card = type => (
+    <span className={styles.menuCardBody}>
+      <span className={styles.menuName}>{type.name}</span>
+      <span className={styles.rowMeta}>{[formatTypeLength(type.duration_minutes), type.deposit ? `${formatMoney(type.deposit)} deposit` : null].filter(Boolean).join(' · ')}</span>
+    </span>
+  );
+
+  return (
+    <div className={styles.menu}>
+      <button ref={backRef} type="button" className={styles.back} onClick={onBack}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        All artists
+      </button>
+      <div className={styles.menuHead}>
+        <Face artist={artist} />
+        <div className={styles.rowText}>
+          <h3 className={styles.menuTitle}>{artist.name}</h3>
+          <p className={styles.sectionHint}>{sets ? `What clients see when they book ${firstName(artist.name)}. Tap anything to change it.` : `What clients see when they book ${firstName(artist.name)}. ${firstName(artist.name)} also works at another studio, so they set their own types in the Vanta app.`}</p>
+        </div>
+      </div>
+
+      <div className={styles.group}>
+        <h4 className={styles.subTitle}>{firstName(artist.name)}’s types</h4>
+        <ul className={styles.menuList} aria-label={`${artist.name}’s types`}>
+          {own.map(t => (
+            <li key={t.id} className={styles.menuItem} style={{ '--type-color': t.color }}>
+              {open === t.id ? (
+                <InlineTypeEditor type={t} artistId={id} defaultColor={defaultColor} onDone={() => setOpen(null)} />
+              ) : sets ? (
+                <button type="button" className={styles.menuCard} onClick={() => setOpen(t.id)} aria-label={`Change ${t.name}`}>
+                  {card(t)}
+                  <span className={styles.menuPrice}>{typePriceLabel(t)}</span>
+                </button>
+              ) : (
+                <div className={styles.menuCard} data-static="">{card(t)}<span className={styles.menuPrice}>{typePriceLabel(t)}</span></div>
+              )}
+            </li>
+          ))}
+          {sets && (open === 'new' ? (
+            <li className={styles.menuItem} style={{ '--type-color': defaultColor }}>
+              <InlineTypeEditor type={null} artistId={id} defaultColor={defaultColor} onDone={() => setOpen(null)} />
+            </li>
+          ) : (
+            <li><button type="button" className={styles.addFor} onClick={() => setOpen('new')}>+ Add a type for {firstName(artist.name)}</button></li>
+          ))}
+          {!sets && !own.length && <li className={styles.chipNone}>None yet.</li>}
+        </ul>
+      </div>
+
+      {studioTypes.length > 0 && (
+        <div className={styles.group}>
+          <h4 className={styles.subTitle}>From the studio</h4>
+          <ul className={styles.menuList} aria-label="From the studio">
+            {studioTypes.map(t => {
+              const on = !(t.not_offered_by ?? []).includes(id);
+              return (
+                <li key={t.id} className={styles.menuItem} style={{ '--type-color': t.color }} data-off={on ? undefined : ''}>
+                  <label className={styles.menuCard}>
+                    {card(t)}
+                    <span className={styles.menuPrice}>{typePriceLabel(t)}</span>
+                    <Switch aria-label={`${firstName(artist.name)} offers ${t.name}`} checked={on} disabled={toggling === t.id} onChange={next => setOffered(t, next)} />
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Changing one of an artist's types where it sits on their menu.
+function InlineTypeEditor({ type, artistId, defaultColor, onDone }) {
+  const [name, setName] = useState(type?.name ?? '');
+  const [hours, setHours] = useState(type ? Math.floor(type.duration_minutes / 60) : 1);
+  const [minutes, setMinutes] = useState(type ? type.duration_minutes % 60 : 0);
+  const [color, setColor] = useState(type?.color ?? defaultColor);
+  const [price, setPrice] = useState(type?.price != null ? String(type.price) : '');
+  const [deposit, setDeposit] = useState(moneyText(type?.deposit));
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const length = Number(hours) * 60 + Number(minutes);
+
+  async function save(event) {
+    event?.preventDefault();
+    if (!name.trim()) { setProblem('Give it a name.'); return; }
+    if (length < 15) { setProblem('Make it at least 15 minutes long.'); return; }
+    if ([price, deposit].some(v => v.trim() !== '' && !(Number(v) >= 0))) { setProblem('Price and deposit must be numbers.'); return; }
+    setSaving(true); setProblem('');
+    try {
+      const body = { name: name.trim(), duration_minutes: length, color, price: money(price), deposit: money(deposit), price_basis: null, artist_id: artistId };
+      if (type) await updateAppointmentType(type.id, body);
+      else await createAppointmentType(body);
+      await refreshAppointmentTypes();
+      showFeedback(type ? 'Appointment type saved' : `${body.name} added`, 'success');
+      onDone();
+    } catch (e) { setProblem(e.message); }
+    finally { setSaving(false); }
+  }
+
+  async function remove() {
+    setSaving(true);
+    try {
+      await deleteAppointmentType(type.id);
+      appointmentTypeRemoved(type.id);
+      showFeedback(`${type.name} removed`, 'success');
+      onDone();
+    } catch (e) { showError(e); setSaving(false); }
+  }
+
+  return (
+    <form className={styles.inline} onSubmit={save} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onDone(); } }} style={{ '--type-color': color }} aria-label={type ? `Change ${type.name}` : 'New type'}>
+      <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Small tattoo" maxLength={60} autoFocus aria-label="Name" className={styles.inlineName} />
+      <div className={styles.inlineGrid}>
+        <label className={styles.inlineField}><span>Hours</span>
+          <Select value={hours} onChange={e => setHours(Number(e.target.value))}>
+            {HOURS.map(h => <option key={h} value={h}>{h} h</option>)}
+          </Select>
+        </label>
+        <label className={styles.inlineField}><span>Minutes</span>
+          <Select value={minutes} onChange={e => setMinutes(Number(e.target.value))}>
+            {MINUTES.map(m => <option key={m} value={m}>{m} min</option>)}
+          </Select>
+        </label>
+        <label className={styles.inlineField}><span>Price ($)</span>
+          <Input inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} placeholder="Quoted" />
+        </label>
+        <label className={styles.inlineField}><span>Deposit ($)</span>
+          <Input inputMode="decimal" value={deposit} onChange={e => setDeposit(e.target.value)} placeholder="None" />
+        </label>
+      </div>
+      <div className={styles.colors} role="radiogroup" aria-label="Colour">
+        {TYPE_COLORS.map(c => (
+          <button key={c.value} type="button" role="radio" aria-checked={color === c.value} aria-label={c.name} title={c.name}
+            className={styles.color} style={{ '--swatch': c.value }} onClick={() => setColor(c.value)} />
+        ))}
+      </div>
+      {problem && <p role="alert" className="studio-field-error">{problem}</p>}
+      <div className={styles.inlineActions}>
+        {type && (confirming
+          ? <Button size="sm" variant="danger" onClick={remove} loading={saving} loadingLabel="Removing…">Remove from their list</Button>
+          : <Button size="sm" variant="ghost" className={styles.removeBtn} onClick={() => setConfirming(true)}>Remove</Button>)}
+        <Button size="sm" variant="secondary" onClick={onDone}>Cancel</Button>
+        <Button size="sm" type="submit" loading={saving && !confirming} loadingLabel="Saving…">{type ? 'Save' : 'Add'}</Button>
+      </div>
+    </form>
   );
 }
 

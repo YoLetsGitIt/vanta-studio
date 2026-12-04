@@ -3,34 +3,84 @@
 .search { flex: 1 1 0; min-width: 0; }
 .toolbar > .add { margin-left: auto; }
 
-/* Everyone at the studio, then Tattooers / Piercers: each artist folded. */
-.sections { display: flex; flex-direction: column; gap: 1.4rem; }
-.sectionHead { display: flex; flex-direction: column; gap: 0.1rem; padding-inline: 0.15rem; }
+/* Everyone at the studio, then Tattooers / Piercers: a row per artist, types as chips. */
+.sections { display: flex; flex-direction: column; gap: 1.5rem; }
+.sectionHead { display: flex; flex-direction: column; gap: 0.1rem; padding-inline: 0.15rem; margin-bottom: 0.15rem; }
 .sectionHint { margin: 0; font-size: 0.82rem; line-height: 1.4; color: var(--text-muted); }
-.folds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
-.fold { display: flex; flex-direction: column; gap: 0.45rem; }
-.foldHead {
-  display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 3.6rem; padding: 0.5rem 0.9rem;
-  border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--text);
-  font: inherit; text-align: left; cursor: pointer; transition: background-color 100ms ease;
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-width: 0; }
+.chip {
+  display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%; min-height: 36px; padding: 0 0.75rem 0 0.6rem;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--bg-base); color: var(--text);
+  font: inherit; font-size: 0.86rem; cursor: pointer; transition: background-color 100ms ease, border-color 100ms ease, transform 120ms var(--ease-out);
 }
-.foldHead:active { background: var(--bg-row-active); }
-@media (hover: hover) and (pointer: fine) { .foldHead:hover { background: var(--bg-row-hover); } }
-.foldHead:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.foldHead:disabled { cursor: default; opacity: 1; }
-.foldName { font-size: 0.95rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.foldHead > .face { width: 2.1rem; height: 2.1rem; font-size: 0.72rem; }
+button.chip:active { transform: scale(0.97); background: var(--bg-row-active); }
+@media (hover: hover) and (pointer: fine) { button.chip:hover { border-color: var(--border-strong); background: var(--bg-row-hover); } }
+.chip:focus-visible, .chipAdd:focus-visible, .artistName:focus-visible, .menuCard:focus-visible, .back:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.chip[data-static] { cursor: default; color: var(--text-secondary); }
+.chipDot { width: 0.6rem; height: 0.6rem; border-radius: 50%; flex-shrink: 0; }
+.chipName { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chipPrice { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chipAdd {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px dashed var(--border-strong);
+  background: transparent; color: var(--text-secondary); font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) { .chipAdd:hover { background: var(--bg-row-hover); color: var(--text); } }
+.chipNone { font-size: 0.84rem; color: var(--text-muted); padding-inline: 0.2rem; }
+@media (pointer: coarse) { .chip { min-height: 44px; } .chipAdd { width: 44px; height: 44px; } }
+
+.artistRows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-base); }
+.artistRows > li + li { border-top: 1px solid var(--border); }
+.artistRow { display: grid; grid-template-columns: minmax(11rem, 15rem) 1fr; align-items: center; gap: 0.5rem 1rem; padding: 0.6rem 0.75rem; }
+.artistRow .chip { background: var(--bg-card); }
+.artistName {
+  display: flex; align-items: center; gap: 0.6rem; min-width: 0; min-height: 44px; padding: 0.25rem 0.4rem; margin: -0.25rem -0.4rem;
+  border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.artistName:active { background: var(--bg-row-active); }
+@media (hover: hover) and (pointer: fine) { .artistName:hover { background: var(--bg-row-hover); } }
+.artistName .chevron { margin-left: auto; }
+.foldName { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.93rem; font-weight: 650; min-width: 0; }
+.artistName > .face { width: 2.1rem; height: 2.1rem; font-size: 0.72rem; }
 .lock { flex-shrink: 0; color: var(--text-muted); }
-.foldChevron { flex-shrink: 0; color: var(--text-ghost); transition: transform 160ms var(--ease-out); }
-.fold[data-open] .foldChevron { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .foldChevron { transition: none; } }
-.foldBody { display: flex; flex-direction: column; gap: 0.45rem; padding-left: 1.1rem; }
-.foldHint { margin: 0; padding-inline: 0.15rem; font-size: 0.82rem; line-height: 1.45; color: var(--text-muted); }
-.addFor {
-  align-self: flex-start; min-height: 44px; padding: 0 0.9rem; border: 1px dashed var(--border-strong); border-radius: 10px;
-  background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+@media (max-width: 760px) { .artistRow { grid-template-columns: 1fr; } }
+
+/* One artist's menu, as clients see it, changed in place. */
+.menu { display: flex; flex-direction: column; gap: 1.2rem; }
+.back { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; padding: 0 0.6rem 0 0.2rem; margin-left: -0.2rem; border: 0; border-radius: 10px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .back:hover { color: var(--text); } }
+.menuHead { display: flex; align-items: flex-start; gap: 0.8rem; }
+.menuHead > .face { width: 3rem; height: 3rem; font-size: 0.9rem; }
+.menuTitle { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+.menuList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.menuItem { border-radius: 12px; }
+.menuItem[data-off] .menuCardBody, .menuItem[data-off] .menuPrice { opacity: 0.5; }
+.menuCard {
+  display: flex; align-items: center; gap: 0.9rem; width: 100%; min-height: 4rem; padding: 0.75rem 1rem;
+  border: 1px solid var(--border); border-left: 4px solid var(--type-color); border-radius: 12px;
+  background: color-mix(in srgb, var(--type-color) 7%, var(--bg-base)); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  transition: background-color 100ms ease;
 }
-.addFor:active { background: var(--bg-row-active); }
+button.menuCard:active { background: color-mix(in srgb, var(--type-color) 14%, var(--bg-base)); }
+@media (hover: hover) and (pointer: fine) { button.menuCard:hover { background: color-mix(in srgb, var(--type-color) 12%, var(--bg-base)); } }
+.menuCard[data-static] { cursor: default; }
+.menuCardBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.menuName { font-size: 0.98rem; font-weight: 650; overflow-wrap: break-word; }
+.menuPrice { font-size: 0.95rem; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.inline {
+  display: flex; flex-direction: column; gap: 0.7rem; padding: 0.85rem 1rem; border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--type-color); border-radius: 12px; background: var(--bg-panel);
+}
+.inlineName { font-weight: 650; }
+.inlineField { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.inlineField > span { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+.inlineGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+@media (max-width: 760px) { .inlineGrid { grid-template-columns: 1fr 1fr; } }
+.inlineActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.inlineActions > :first-child.removeBtn, .inlineActions > :first-child[data-variant="danger"] { margin-right: auto; }
+.addFor {
+  min-height: 44px; padding: 0 0.9rem; border: 1px dashed var(--border-strong); border-radius: 12px; width: 100%;
+  background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; text-align: left;
+}
 @media (hover: hover) and (pointer: fine) { .addFor:hover { background: var(--bg-row-hover); color: var(--text); } }
 .addFor:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
@@ -144,6 +194,6 @@
   .removeBtn { margin-right: 0; }
   .group { margin-inline: -0.75rem; }
   .sectionHead { padding-inline: 0.9rem; }
-  .foldBody { padding-left: 0.6rem; }
+  .group > .chips { padding-inline: 0.75rem; }
   .groupHead, .subTitle { padding-inline: 0.75rem; }
 }
