@@ -34,8 +34,8 @@ const session={access_token:'qa-only-access-token',refresh_token:'qa-only-refres
    const page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
    await page.goto(`${base}/signup/`,{waitUntil:'networkidle'});
    await page.getByRole('heading',{name:'Start your free trial',exact:true}).waitFor();
-   await page.getByText('A$50/month after your trial', { exact: true }).waitFor();
-   await page.getByText('Includes up to 6 artists. Additional artists A$8/month each. Card required.', { exact: true }).waitFor();
+   await page.getByText('A$60/month + GST after your trial', { exact: true }).waitFor();
+   await page.getByText('Includes up to 6 artists. Additional artists A$10/month each + GST. Card required.', { exact: true }).waitFor();
    const email=page.locator('input[type=email]'),passwords=page.locator('input[type=password]');
    await email.fill('existing@example.test');await passwords.nth(0).fill('qa-only-password');await passwords.nth(1).fill('does-not-match');
    await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('alert').filter({hasText:'Passwords do not match'}).waitFor();
