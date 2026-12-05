@@ -1724,7 +1724,7 @@ export default function SettingsPage() {
 
           <p style={s.sectionDesc}>
             {formatCents(billingDetails?.base_tier_cents ?? 6000)}/mo AUD covers up to {billingDetails?.base_tier_seats ?? 6} artists,
-            then {formatCents(billingDetails?.per_extra_seat_cents ?? 1000)}/artist beyond that{(billingDetails?.plus_gst ?? true) ? ', plus GST' : ''}.
+            then {formatCents(billingDetails?.per_extra_seat_cents ?? 1500)}/artist beyond that{(billingDetails?.plus_gst ?? true) ? ', plus GST' : ''}.
           </p>
 
           {billingNotice && <p style={{ fontSize: '0.82rem', color: 'var(--accent)', margin: 0 }}>{billingNotice}</p>}

@@ -51,7 +51,7 @@ export default function SignUpFlow({ onSwitchToSignIn }) {
         <p style={s.signupSubtitle}>14 days to make Vanta your studio’s own.</p>
         <div style={s.planSummary}>
           <p style={s.planSummaryPrice}>A$60/month + GST after your trial</p>
-          <p style={s.trialNote}>Includes up to 6 artists. Additional artists A$10/month each + GST. Card required.</p>
+          <p style={s.trialNote}>Includes up to 6 artists. Additional artists A$15/month each + GST. Card required.</p>
         </div>
       </header>
       <div style={s.switchRow}>
