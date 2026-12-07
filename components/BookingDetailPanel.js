@@ -8,7 +8,7 @@ import AssignArtistModal from '@/components/AssignArtistModal';
 import SendQuoteModal from '@/components/SendQuoteModal';
 import EditBookingModal from '@/components/EditBookingModal';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
-import { artistConfirms, studioConfirms, useBookingManagement } from '@/lib/bookingManagement';
+import { useBookingManagement } from '@/lib/bookingManagement';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { setBookingQuote, setBookingAppointmentType, getStations, getStudioArtists, getClientConsents, getNotes, addNote, deleteNote, getBookingConsentSubmissions, getClientConsentSubmissions, getStudioClients, getStudioClient, generateConsentLink, getStudioBookingPayment, getBookingWorkPhotos, recordStudioBookingPayment, getDepositReceipt, getDepositStatus, getOfferedTimes, listConsentTemplates, requestAvailability, dismissRescheduleRequest, approveRescheduleRequest, offerRescheduleTimes, markRefundSent } from '@/lib/api';
@@ -258,9 +258,7 @@ export default function BookingDetailPanel({
   // "Artists confirm" studios: the studio assigns a request to an artist, who sends the
   // client times, a quote and the session length from the app. No "choose a time" link.
   const isStudioRequest   = normalizeBookingSource(booking?.source ?? entry?.source) === 'studio';
-  const artistSendsTimes  = artistConfirms(bookingManagement) && isStudioRequest;
-  // "Artist or studio": whichever replies first, so the studio's own actions stay too.
-  const studioSendsTimes  = studioConfirms(bookingManagement);
+  const artistSendsTimes  = bookingManagement === 'artist' && isStudioRequest;
   // Studio requests follow the studio's flow (send a quote / assign an artist, then times);
   // the "choose a time" link is for other bookings.
   const canSendLink       = (status === 'pending' || status === 'awaiting_payment') && !isStudioRequest;
@@ -271,7 +269,7 @@ export default function BookingDetailPanel({
   const canEdit           = Boolean(booking?.chosen_time) && ['confirmed', 'requires_confirmation', 'awaiting_payment'].includes(rawStatus) && !isCompleted;
   // When the studio confirms booking times (Settings → Booking requests), it can book any open
   // request straight into a time, without the artist.
-  const canBookTime       = studioSendsTimes && Boolean(bookTimeArtists) && ['pending', 'awaiting_payment', 'requires_confirmation'].includes(status) && !booking?.deposit_paid_at && !booking?.deposit_confirmed_at;
+  const canBookTime       = bookingManagement === 'studio' && Boolean(bookTimeArtists) && ['pending', 'awaiting_payment', 'requires_confirmation'].includes(status) && !booking?.deposit_paid_at && !booking?.deposit_confirmed_at;
 
   // When the client gave weekly availability, the studio offers up to three times instead of
   // sending a "choose a time" link.
@@ -280,14 +278,14 @@ export default function BookingDetailPanel({
   // Two missing IDs must not count as a match for an offer or receipt.
   const currentOffer      = bookingId && offer?.booking === bookingId ? offer.data : null;
   // Also replaces an unanswered "choose a time" link (awaiting payment, no time yet).
-  const canOfferTimes     = studioSendsTimes && Boolean(bookTimeArtists) && hasAvailabilityWindows
+  const canOfferTimes     = bookingManagement === 'studio' && Boolean(bookTimeArtists) && hasAvailabilityWindows
     && (status === 'pending' || (status === 'awaiting_payment' && !chosenTime));
   const canAssignArtist   = artistSendsTimes && status === 'pending' && !hasArtist(artistId) && Boolean(bookTimeArtists);
   const waitingOnArtist   = artistSendsTimes && status === 'pending' && hasArtist(artistId);
   // No weekly availability yet: the client is (or will be) asked for it by email.
   const availabilityRequest = booking?.availability_request ?? null;
   const waitingOnAvailability = status === 'pending' && isStudioRequest && !hasAvailabilityWindows && Boolean(availabilityRequest?.requested_at) && !availabilityRequest?.received_at;
-  const canSendQuote      = studioSendsTimes && isStudioRequest && status === 'pending' && !hasAvailabilityWindows && Boolean(booking?.requester_email);
+  const canSendQuote      = bookingManagement === 'studio' && isStudioRequest && status === 'pending' && !hasAvailabilityWindows && Boolean(booking?.requester_email);
   const clientFirst       = (booking?.requester_name ?? entry?.clientName ?? 'The client').split(' ')[0];
   // Cancellations and reschedules: an open request for a new time, and a deposit the
   // studio has to send back itself (or one that was refunded).
@@ -793,7 +791,7 @@ export default function BookingDetailPanel({
           )}
           {offeredTimes && (currentOffer?.email_error ? (
             <span role="alert" style={p.heroNote}>
-              The email to {currentOffer.email_to || 'the client'} didn’t send: {currentOffer.email_error}. {bookingManagement === 'artist' ? 'Ask the artist to send the times again.' : 'Use Edit times to send it again.'}
+              The email to {currentOffer.email_to || 'the client'} didn’t send: {currentOffer.email_error}. {artistSendsTimes ? 'Ask the artist to send the times again.' : 'Use Edit times to send it again.'}
             </span>
           ) : currentOffer?.email_sent_at ? (() => {
             const delivery = OFFER_EMAIL_STATUS[currentOffer.email_status];
@@ -806,7 +804,7 @@ export default function BookingDetailPanel({
           })() : null)}
           {waitingOnAvailability ? (
             <span role="status" style={p.hint}>
-              {bookingManagement === 'studio' || (bookingManagement === 'either' && Number(booking?.estimated_quote) > 0) ? 'Quote sent' : 'Asked for availability'} {new Date(availabilityRequest.requested_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}. Waiting for {clientFirst} to send their availability{waitingOnArtist ? `, then ${artistName || 'the artist'} sends times` : ''}.{' '}
+              {bookingManagement === 'studio' ? 'Quote sent' : 'Asked for availability'} {new Date(availabilityRequest.requested_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}. Waiting for {clientFirst} to send their availability{waitingOnArtist ? `, then ${artistName || 'the artist'} sends times` : ''}.{' '}
               <button type="button" className="studio-link-button" disabled={resending} onClick={async () => {
                 setResending(true);
                 try { await requestAvailability(bookingId); showFeedback(`Sent ${clientFirst} the link again`, 'success'); }
@@ -814,7 +812,7 @@ export default function BookingDetailPanel({
               }}>{resending ? 'Sending…' : 'Resend'}</button>
             </span>
           ) : waitingOnArtist && (
-            <span role="status" style={p.hint}>Waiting for {artistName || 'the artist'} to send times, a quote and the session length{studioSendsTimes ? ', or send them yourself' : ''}.</span>
+            <span role="status" style={p.hint}>Waiting for {artistName || 'the artist'} to send times, a quote and the session length.</span>
           )}
           {offeredTimes ? (heroMeta && <span style={p.heroMeta}>{heroMeta}</span>) : (
             <div style={p.heroPeople}>
@@ -1567,7 +1565,7 @@ export default function BookingDetailPanel({
             </button>
           )}
           {canAssignArtist && (
-            <Btn onClick={() => setAssignOpen(true)} disabled={actionLoading} variant={canOfferTimes || canSendQuote ? 'neutral' : 'primary'}>Assign artist</Btn>
+            <Btn onClick={() => setAssignOpen(true)} disabled={actionLoading} variant="primary">Assign artist</Btn>
           )}
           {canSendQuote && (
             <Btn onClick={() => setQuoteOpen(true)} disabled={actionLoading} variant={waitingOnAvailability ? 'neutral' : 'primary'}>{waitingOnAvailability ? 'Change quote' : 'Send quote'}</Btn>

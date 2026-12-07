@@ -171,7 +171,7 @@ function IntakeInner({ mode, onStyle }) {
   const instantChoice = instantMode ? instantInfo.types.find(t => t.id === instantType) : null;
   const bookingPhone = phoneNum.trim().startsWith('+') ? phoneNum.trim() : `${COUNTRIES.find(c => c.id === phoneCode)?.dial ?? ''} ${phoneNum}`.trim();
 
-  const availabilityForArtist = !walkIn && ['artist', 'either'].includes(studio?.booking_management) && Boolean(artistId);
+  const availabilityForArtist = !walkIn && studio?.booking_management === 'artist' && Boolean(artistId);
   // field(key) returns {enabled, required} from the loaded config, defaulting to enabled/not-required
   function field(key) {
     if (walkIn) {

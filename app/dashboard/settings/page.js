@@ -327,7 +327,6 @@ export default function SettingsPage() {
     switch (id) {
       case 'studio': return name ? `${name} · profile, hours and stations` : hint;
       case 'requests': return bookingManagement === 'studio' ? 'The studio confirms times · form, link and widget'
-        : bookingManagement === 'either' ? 'The artist or studio confirms times · form, link and widget'
         : bookingManagement === 'artist' ? 'Artists confirm times · form, link and widget' : hint;
       case 'consent': return consentTemplates.length ? 'Set up' : 'Not set up yet';
       case 'payments': return stripeStatus?.charges_enabled ? 'Stripe connected · commission and deposits' : hint;
