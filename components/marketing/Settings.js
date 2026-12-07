@@ -7,7 +7,7 @@ import Button from '@/components/ui/Button';
 import { senderSummary } from './SenderSettings';
 import styles from './marketing.module.css';
 
-// The sender lives in Settings → Client messages, shared with booking emails.
+// The sender lives in Settings → Communication, shared with booking emails.
 const SENDER_SETTINGS = '/dashboard/settings?tab=messages#email-sender';
 
 export default function MarketingSettings({ data, onReload, onTemplates, onHistory }) {
@@ -63,7 +63,7 @@ export default function MarketingSettings({ data, onReload, onTemplates, onHisto
         <p className={styles.desc}>
           {senderSummary(settings, mt)
             ? <>{mt("Emails send from")} <strong>{senderSummary(settings, mt)}</strong>. {mt("Your booking emails and reminders use the same sender.")}</>
-            : mt("Not set up yet. Your studio has one sender for marketing and booking emails, set in Settings → Client messages.")}
+            : mt("Not set up yet. Your studio has one sender for marketing and booking emails, set in Settings → Communication.")}
         </p>
         {data.sender_error && <p className={styles.notice} role="alert">{data.sender_error}</p>}
       </section>

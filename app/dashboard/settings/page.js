@@ -8,6 +8,7 @@ import StudioLogoUpload from '@/components/StudioLogoUpload';
 import ConsentFormEditor from '@/components/forms/ConsentFormEditor';
 // import SmartSchedulingSettings from '@/components/SmartSchedulingSettings'; // smart scheduling temporarily hidden
 import SMSSettings from '@/components/SMSSettings';
+import MessageUsage from '@/components/MessageUsage';
 import ConsentCopySettings from '@/components/ConsentCopySettings';
 import AppointmentTypesSettings from '@/components/AppointmentTypesSettings';
 import DepositPaymentOptions from '@/components/DepositPaymentOptions';
@@ -224,7 +225,7 @@ const SETTINGS_TABS = [
   { id: 'requests', label: 'Booking requests', hint: 'Who confirms times, booking form, link and widget' },
   { id: 'walkins',  label: 'Walk-ins',         hint: 'Walk-in link, QR code and form fields' },
   { id: 'consent',  label: 'Consent form',     hint: 'Build the form clients sign' },
-  { id: 'messages', label: 'Client messages',  hint: 'Emails, reminders and SMS' },
+  { id: 'messages', label: 'Communication',    hint: 'Usage, emails, reminders and SMS' },
   { id: 'payments', label: 'Payments',         hint: 'Commission, Stripe and deposit options' },
   { id: 'account',  label: 'Account',          hint: 'Account details, billing and preferences' },
 ];
@@ -1591,6 +1592,7 @@ export default function SettingsPage() {
         </>}
 
         {tab === 'messages' && <>
+        <div className="settings-span-12 settings-cell"><MessageUsage styles={s} /></div>
         <div id="email-sender" className="settings-span-12 settings-cell"><EmailSenderSettings /></div>
         <section className="settings-span-6" style={s.card}>
           <h2 style={s.sectionTitle}>Emails</h2>

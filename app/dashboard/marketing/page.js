@@ -53,7 +53,7 @@ export default function MarketingPage() {
   }, []);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    // The email sender lives in Settings → Client messages; older mailbox sign-ins land here.
+    // The email sender lives in Settings → Communication; older mailbox sign-ins land here.
     if (params.has('mailbox')) {
       window.location.replace(`/dashboard/settings?tab=messages&mailbox=${encodeURIComponent(params.get('mailbox'))}#email-sender`);
       return;
