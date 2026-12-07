@@ -9,6 +9,7 @@ import ConsentFormEditor from '@/components/forms/ConsentFormEditor';
 // import SmartSchedulingSettings from '@/components/SmartSchedulingSettings'; // smart scheduling temporarily hidden
 import SMSSettings from '@/components/SMSSettings';
 import MessageUsage from '@/components/MessageUsage';
+import PostAppointmentSettings from '@/components/PostAppointmentSettings';
 import ConsentCopySettings from '@/components/ConsentCopySettings';
 import AppointmentTypesSettings from '@/components/AppointmentTypesSettings';
 import DepositPaymentOptions from '@/components/DepositPaymentOptions';
@@ -226,6 +227,7 @@ const SETTINGS_TABS = [
   { id: 'walkins',  label: 'Walk-ins',         hint: 'Walk-in link, QR code and form fields' },
   { id: 'consent',  label: 'Consent form',     hint: 'Build the form clients sign' },
   { id: 'messages', label: 'Communication',    hint: 'Usage, emails, reminders and SMS' },
+  { id: 'after',    label: 'After appointment', hint: 'Reviews, tips and aftercare' },
   { id: 'payments', label: 'Payments',         hint: 'Commission, Stripe and deposit options' },
   { id: 'account',  label: 'Account',          hint: 'Account details, billing and preferences' },
 ];
@@ -1164,6 +1166,8 @@ export default function SettingsPage() {
         </section>
         </div>
         </>}
+
+        {tab === 'after' && <PostAppointmentSettings styles={s} />}
 
         {tab === 'payments' && <>
 
