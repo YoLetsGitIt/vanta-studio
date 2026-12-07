@@ -1167,7 +1167,8 @@ export default function SettingsPage() {
         </div>
         </>}
 
-        {tab === 'after' && <PostAppointmentSettings styles={s} />}
+        {tab === 'after' && <PostAppointmentSettings styles={s} studioName={name}
+          bg={validHex(widgetBgColor) ? widgetBgColor : CONSENT_DEFAULT_BG} accent={validHex(widgetAccentColor) ? widgetAccentColor : CONSENT_DEFAULT_ACCENT} />}
 
         {tab === 'payments' && <>
 

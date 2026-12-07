@@ -19,7 +19,7 @@
 .studio { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cfe-accent); margin-bottom: 0.2rem; }
 
 /* Everything typed into looks like the form until you touch it. */
-.title, .heading, .label, .para, .tickText {
+.title, .heading, .label, .para, .tickText, .caption {
   width: 100%;
   min-width: 0;
   font: inherit;
@@ -32,7 +32,7 @@
   resize: none;
   overflow: hidden;
 }
-.title::placeholder, .heading::placeholder, .label::placeholder, .para::placeholder, .tickText::placeholder { color: rgba(var(--ink-rgb), 0.28); font-style: italic; }
+.title::placeholder, .heading::placeholder, .label::placeholder, .para::placeholder, .tickText::placeholder, .caption::placeholder { color: rgba(var(--ink-rgb), 0.28); font-style: italic; }
 
 .title {
   font-size: 1.3rem;
@@ -105,6 +105,24 @@
   border: 1px solid rgba(var(--ink-rgb), 0.14); background: transparent; color: rgba(var(--ink-rgb), 0.6);
 }
 .seg[aria-checked="true"] { border-color: var(--cfe-accent); color: var(--text); font-weight: 650; background: color-mix(in srgb, var(--cfe-accent) 12%, transparent); }
+
+/* Aftercare pieces. */
+.note { padding: 0.6rem 0.8rem; border-radius: 9px; border-left: 3px solid var(--cfe-accent); background: color-mix(in srgb, var(--cfe-accent) 9%, transparent); }
+.note .para { color: rgba(var(--ink-rgb), 0.78); }
+.imageWrap { position: relative; border-radius: 10px; overflow: hidden; background: rgba(var(--ink-rgb), 0.04); }
+.image { display: block; width: 100%; max-height: 420px; object-fit: contain; }
+.imageSwap {
+  position: absolute; right: 8px; bottom: 8px;
+  font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  padding: 0.35rem 0.75rem; border-radius: 8px; border: 0;
+  background: rgba(0, 0, 0, 0.6); color: #fff;
+  touch-action: manipulation;
+}
+button.upload { font: inherit; font-size: 0.85rem; min-height: 96px; background: transparent; cursor: pointer; color: var(--cfe-accent); font-weight: 600; touch-action: manipulation; }
+button.upload:disabled { cursor: progress; opacity: 0.7; }
+@media (hover: hover) and (pointer: fine) { button.upload:not(:disabled):hover { background: color-mix(in srgb, var(--cfe-accent) 6%, transparent); } }
+.caption { font-size: 0.78rem; line-height: 1.5; color: rgba(var(--ink-rgb), 0.5); text-align: center; }
+.imageError { font-size: 0.78rem; color: var(--color-danger); }
 
 /* ── Toolbar on the selected piece ───────────────────────────────────────── */
 .tools {
@@ -261,7 +279,7 @@
 /* iOS zooms into anything typed in under 16px. */
 @media (pointer: coarse) {
   .seg { min-height: 44px; padding: 0 1.1rem; }
-  .label, .para, .tickText { font-size: 16px; }
+  .label, .para, .tickText, .caption { font-size: 16px; }
   .title { font-size: 1.35rem; }
   .heading { font-size: 17px; }
 }

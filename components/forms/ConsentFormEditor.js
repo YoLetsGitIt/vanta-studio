@@ -18,8 +18,15 @@ export const BLOCK_TYPES = [
   { type: 'photo_id', label: 'Photo ID', hint: 'Photo of their ID' },
   { type: 'address', label: 'Address', hint: 'Saved to the client' },
 ];
-const typeName = type => BLOCK_TYPES.find(b => b.type === type)?.label ?? type;
-const hasRequired = type => !['heading', 'paragraph'].includes(type);
+// Aftercare pages (Settings → After appointment) use the same editor with these pieces.
+export const AFTERCARE_BLOCK_TYPES = [
+  { type: 'heading', label: 'Heading', hint: 'Starts a section' },
+  { type: 'paragraph', label: 'Paragraph', hint: 'Instructions' },
+  { type: 'note', label: 'Note', hint: 'Stands out, e.g. a warning' },
+  { type: 'image', label: 'Image', hint: 'A photo or diagram' },
+];
+const typeName = type => [...BLOCK_TYPES, ...AFTERCARE_BLOCK_TYPES].find(b => b.type === type)?.label ?? type;
+const hasRequired = type => !['heading', 'paragraph', 'note', 'image'].includes(type);
 const newId = () => `f_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
 export function newBlock(type) {
@@ -71,16 +78,16 @@ function Switch({ on, onChange, label }) {
 }
 
 // Where a new piece goes: a + on the line between two pieces, or the "Add" button at the end.
-function Inserter({ index, open, onOpen, onClose, onPick, hasAddress, last, empty, shown }) {
+function Inserter({ index, open, onOpen, onClose, onPick, hasAddress, last, empty, shown, blockTypes = BLOCK_TYPES, noun = 'form', firstLabel = 'Add your first question' }) {
   if (open) {
     return (
-      <div className={st.menu} role="group" aria-label="Add to the form">
+      <div className={st.menu} role="group" aria-label={`Add to the ${noun}`}>
         <div className={st.menuHead}>
           <span>Add</span>
           <button type="button" className={st.menuClose} onClick={onClose}>Cancel</button>
         </div>
         <div className={st.menuGrid}>
-          {BLOCK_TYPES.map(b => {
+          {blockTypes.map(b => {
             const off = b.type === 'address' && hasAddress;
             return (
               <button key={b.type} type="button" className={st.menuItem} disabled={off} onClick={() => onPick(b.type, index)}
@@ -97,7 +104,7 @@ function Inserter({ index, open, onOpen, onClose, onPick, hasAddress, last, empt
   if (last) {
     return (
       <button type="button" className={st.addEnd} onClick={() => onOpen(index)}>
-        <Icon d={ICONS.plus} /> {empty ? 'Add your first question' : 'Add to the form'}
+        <Icon d={ICONS.plus} /> {empty ? firstLabel : `Add to the ${noun}`}
       </button>
     );
   }
@@ -110,7 +117,7 @@ function Inserter({ index, open, onOpen, onClose, onPick, hasAddress, last, empt
   );
 }
 
-function BlockBody({ f, idx, update, inputRef }) {
+function BlockBody({ f, idx, update, inputRef, onUpload }) {
   const set = label => update({ label });
   const star = f.required && hasRequired(f.type) ? <span className={st.star} aria-hidden="true">*</span> : null;
   switch (f.type) {
@@ -135,6 +142,14 @@ function BlockBody({ f, idx, update, inputRef }) {
           </div>
         </>
       );
+    case 'note':
+      return (
+        <div className={st.note}>
+          <GrowText inputRef={inputRef} className={st.para} value={f.label} onChange={set} placeholder="Something clients mustn't miss…" aria-label={`Note ${idx + 1}`} />
+        </div>
+      );
+    case 'image':
+      return <ImageBlock f={f} idx={idx} update={update} inputRef={inputRef} onUpload={onUpload} />;
     case 'photo_id':
       return (
         <>
@@ -158,6 +173,40 @@ function BlockBody({ f, idx, update, inputRef }) {
   }
 }
 
+// An image piece: pick a photo (uploaded straight away), then an optional caption.
+function ImageBlock({ f, idx, update, inputRef, onUpload }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const fileRef = useRef(null);
+  async function pick(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !onUpload) return;
+    setBusy(true); setError('');
+    try { update({ url: await onUpload(file) }); }
+    catch (err) { setError(err.message || 'The image didn’t upload. Try again.'); }
+    finally { setBusy(false); }
+  }
+  return (
+    <>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={pick} />
+      {f.url ? (
+        <div className={st.imageWrap}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={f.url} alt={f.label || ''} className={st.image} draggable={false} />
+          <button type="button" className={st.imageSwap} onClick={() => fileRef.current?.click()} disabled={busy}>{busy ? 'Uploading…' : 'Replace'}</button>
+        </div>
+      ) : (
+        <button type="button" className={st.upload} onClick={() => fileRef.current?.click()} disabled={busy} aria-label={`Choose image ${idx + 1}`}>
+          {busy ? 'Uploading…' : 'Choose a photo'}
+        </button>
+      )}
+      {error && <span role="alert" className={st.imageError}>{error}</span>}
+      <GrowText inputRef={inputRef} className={st.caption} value={f.label} onChange={v => update({ label: v })} placeholder="Caption (optional)" aria-label={`Image ${idx + 1} caption`} />
+    </>
+  );
+}
+
 function LabelLine({ f, idx, set, star, inputRef, placeholder, optional }) {
   return (
     <div className={st.labelRow}>
@@ -168,7 +217,13 @@ function LabelLine({ f, idx, set, star, inputRef, placeholder, optional }) {
   );
 }
 
-export default function ConsentFormEditor({ name, onName, fields, onFields, requiresSig, onRequiresSig, requiresGuardian, bg: bgIn, accent: accentIn, studioName }) {
+// variant 'aftercare' edits an aftercare page instead: its own pieces (with images, via
+// onUpload) and none of the consent form's fixed parts (agreement, guardian, signature).
+export default function ConsentFormEditor({ name, onName, fields, onFields, requiresSig, onRequiresSig, requiresGuardian, bg: bgIn, accent: accentIn, studioName, variant = 'consent', onUpload }) {
+  const aftercare = variant === 'aftercare';
+  const pieces = aftercare
+    ? { blockTypes: AFTERCARE_BLOCK_TYPES, noun: 'page', firstLabel: 'Add your first instruction' }
+    : {};
   const { bg, accent, mode } = previewColours(bgIn, accentIn);
   const accentText = isLightColor(accent) ? '#11151b' : '#ffffff';
   const [selected, setSelected] = useState(null);
@@ -341,10 +396,10 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
     <div ref={rootRef} className={st.wrap}>
       <div data-theme={mode} className={st.page} style={{ background: bg, '--cfe-accent': accent, '--cfe-accent-text': accentText }} data-dragging={drag ? true : undefined}>
         {studioName && <span className={st.studio}>{studioName}</span>}
-        <input className={st.title} value={name} onChange={e => onName(e.target.value)} placeholder="Name this form" aria-label="Form name" required />
+        <input className={st.title} value={name} onChange={e => onName(e.target.value)} placeholder={aftercare ? 'Title, e.g. Caring for your new tattoo' : 'Name this form'} aria-label={aftercare ? 'Page title' : 'Form name'} required={!aftercare} />
 
         {fields.length > 0 && (
-          <Inserter index={0} open={menuAt === 0} onOpen={setMenuAt} onClose={() => setMenuAt(null)} onPick={insert} hasAddress={hasAddress}
+          <Inserter index={0} open={menuAt === 0} onOpen={setMenuAt} onClose={() => setMenuAt(null)} onPick={insert} hasAddress={hasAddress} {...pieces}
             shown={selected === fields[0]?.id} />
         )}
 
@@ -365,7 +420,7 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
                 <button type="button" className={st.gutter} tabIndex={-1} aria-hidden="true"
                   title={f.type === 'heading' ? 'Drag to move this section' : 'Drag to move'}
                   onPointerDown={e => startDrag(e, f.id)}><Grip /></button>
-                <BlockBody f={f} idx={idx} update={c => update(f.id, c)} inputRef={el => { inputRefs.current[f.id] = el; }} />
+                <BlockBody f={f} idx={idx} update={c => update(f.id, c)} inputRef={el => { inputRefs.current[f.id] = el; }} onUpload={onUpload} />
 
                 {!on && f.type === 'yesno' && f.expected && (
                   <span className={st.flagNote}>Answering {f.expected === 'yes' ? 'No' : 'Yes'} flags the booking</span>
@@ -398,7 +453,7 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
                 )}
               </div>
               <Inserter index={idx + 1} last={idx === fields.length - 1} open={menuAt === idx + 1} onOpen={setMenuAt} onClose={() => setMenuAt(null)}
-                onPick={insert} hasAddress={hasAddress} shown={on} />
+                onPick={insert} hasAddress={hasAddress} {...pieces} shown={on} />
             </div>
           );
         })}
@@ -409,10 +464,11 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
           </div>, document.body)}
 
         {fields.length === 0 && (
-          <Inserter index={0} last empty open={menuAt === 0} onOpen={setMenuAt} onClose={() => setMenuAt(null)} onPick={insert} hasAddress={hasAddress} />
+          <Inserter index={0} last empty open={menuAt === 0} onOpen={setMenuAt} onClose={() => setMenuAt(null)} onPick={insert} hasAddress={hasAddress} {...pieces} />
         )}
 
         {/* Always on the form. */}
+        {!aftercare && <>
         <div className={st.fixed}>
           <div className={st.tick}>
             <span className={st.tickBox} aria-hidden="true" />
@@ -439,6 +495,7 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
         </div>
 
         <div className={st.submit} aria-hidden="true">Submit</div>
+        </>}
       </div>
     </div>
   );

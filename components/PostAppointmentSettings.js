@@ -1,14 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getPostAppointmentSettings, savePostAppointmentSettings } from '@/lib/api';
+import { getPostAppointmentSettings, savePostAppointmentSettings, uploadMarketingPhoto } from '@/lib/api';
+import ConsentFormEditor from '@/components/forms/ConsentFormEditor';
 import Button from '@/components/ui/Button';
-import Field, { Input, Textarea } from '@/components/ui/Field';
+import Field, { Input } from '@/components/ui/Field';
 import { SkeletonBar } from '@/components/ui/DetailParts';
 
 // Settings → After appointment: ask for a review, offer a tip, send aftercare.
 // Rough first cut: settings are saved, but nothing is sent to clients yet.
-export default function PostAppointmentSettings({ styles: s }) {
+const PAGES = [
+  { id: 'tattoo', key: 'aftercare_tattoo', label: 'Tattoo' },
+  { id: 'piercing', key: 'aftercare_piercing', label: 'Piercing' },
+];
+
+export default function PostAppointmentSettings({ styles: s, bg, accent, studioName }) {
+  const [page, setPage] = useState('tattoo');
   const [saved, setSaved] = useState(null);
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
@@ -23,6 +30,9 @@ export default function PostAppointmentSettings({ styles: s }) {
   useEffect(() => { load(); }, []);
 
   const set = (key, value) => { setDraft(d => ({ ...d, [key]: value })); setNotice(''); };
+  const current = PAGES.find(p => p.id === page);
+  const doc = draft?.[current.key] || { title: '', blocks: [] };
+  const setDoc = changes => set(current.key, { ...doc, ...changes });
   const dirty = draft && saved && JSON.stringify(draft) !== JSON.stringify(saved);
 
   async function save(e) {
@@ -83,12 +93,32 @@ export default function PostAppointmentSettings({ styles: s }) {
       <section style={s.card}>
         <Toggle s={s} title="Send aftercare" desc="Sent to the client when the booking is marked complete, with the instructions for their session type." on={draft.aftercare_enabled} onChange={v => set('aftercare_enabled', v)} />
         {draft.aftercare_enabled && <>
-          <Field label="Tattoo aftercare">
-            <Textarea rows={6} maxLength={10000} value={draft.aftercare_tattoo} onChange={e => set('aftercare_tattoo', e.target.value)} placeholder="Leave the wrap on for 2–4 hours, then wash gently with unscented soap…" />
-          </Field>
-          <Field label="Piercing aftercare">
-            <Textarea rows={6} maxLength={10000} value={draft.aftercare_piercing} onChange={e => set('aftercare_piercing', e.target.value)} placeholder="Clean twice a day with saline spray. Don't twist the jewellery…" />
-          </Field>
+          <div role="tablist" aria-label="Aftercare page" style={{ display: 'inline-flex', gap: 4, padding: 3, borderRadius: 10, background: 'var(--bg-input)', border: '1px solid var(--border)', alignSelf: 'flex-start' }}>
+            {PAGES.map(p => {
+              const count = (draft[p.key]?.blocks || []).length;
+              return (
+                <button key={p.id} type="button" role="tab" aria-selected={page === p.id} onClick={() => setPage(p.id)}
+                  style={{ font: 'inherit', fontSize: '0.85rem', fontWeight: 600, padding: '0.4rem 0.9rem', borderRadius: 8, border: 0, cursor: 'pointer', touchAction: 'manipulation',
+                    background: page === p.id ? 'var(--bg-card)' : 'transparent', color: page === p.id ? 'var(--text)' : 'var(--text-muted)',
+                    boxShadow: page === p.id ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }}>
+                  {p.label}{count ? '' : ' · empty'}
+                </button>
+              );
+            })}
+          </div>
+          <p style={{ ...s.sectionDesc, margin: 0 }}>This is what {current.label.toLowerCase()} clients get. Click anything to change it, use + to add text, notes or images, and drag to reorder.</p>
+          <ConsentFormEditor
+            key={page}
+            variant="aftercare"
+            name={doc.title}
+            onName={title => setDoc({ title })}
+            fields={doc.blocks}
+            onFields={blocks => setDoc({ blocks })}
+            onUpload={uploadMarketingPhoto}
+            bg={bg}
+            accent={accent}
+            studioName={studioName}
+          />
           <Field label="Aftercare pamphlet link" hint="Optional. A link to your own PDF or web page.">
             <Input type="url" inputMode="url" placeholder="https://" value={draft.aftercare_link} onChange={e => set('aftercare_link', e.target.value)} />
           </Field>
