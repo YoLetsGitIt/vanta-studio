@@ -1,0 +1,19 @@
+.frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  overflow: hidden;
+}
+/* The whole photo, as large as the screen allows below the header and buttons. */
+.image {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 15rem);
+  object-fit: contain;
+}
+.footer { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; width: 100%; }
+.steps { display: flex; gap: 0.5rem; }
+.footer > :only-child { margin-left: auto; }

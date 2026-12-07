@@ -1,5 +1,6 @@
 // The booking panel shows the artist's photos of the finished work, only on completed
-// bookings, and nothing when there are none. APIs are mocked by the shared fixtures.
+// bookings, and nothing when there are none. A photo opens in a modal (not a new tab), with
+// Previous/Next and arrow keys. APIs are mocked by the shared fixtures.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 const { setup } = require('./polish-fixtures.cjs');
@@ -38,15 +39,39 @@ const svg = colour => `<svg xmlns="http://www.w3.org/2000/svg" width="400" heigh
         await page.waitForFunction(() => document.querySelector('.studio-booking-detail')?.getAttribute('aria-busy') !== 'true');
         await panel.getByText(/(^| · )Arm$/).first().waitFor(); // phones: in the Session row ('Tattoo · Arm')
         await page.waitForTimeout(600);
-        const links = panel.getByRole('link', { name: /Finished work photo/ });
+        const links = panel.getByRole('button', { name: /Open finished work photo/ });
         assert.equal(await links.count(), shown, kind);
         assert.equal(await panel.getByText('Finished work', { exact: true }).count(), shown ? 1 : 0, kind);
         if (kind === 'no-show' || kind === 'confirmed') assert.equal(asked, 0, `${kind}: photos aren't asked for`);
         if (shown) {
-          assert.equal(await links.first().getAttribute('href'), 'https://storage.test/p0.svg');
           assert.ok(await links.first().locator('img').evaluate(i => i.complete && i.naturalWidth > 0));
           await links.first().scrollIntoViewIfNeeded();
+          const pagesBefore = context.pages().length;
+          await links.first().click();
+          const viewer = page.getByRole('dialog', { name: 'Finished work' });
+          await viewer.waitFor();
+          assert.equal(context.pages().length, pagesBefore, 'no new tab');
+          const shownSrc = () => viewer.locator('img').getAttribute('src');
+          assert.equal(await shownSrc(), 'https://storage.test/p0.svg');
+          await viewer.getByText('1 of 2').waitFor();
+          await viewer.locator('img').evaluate(i => i.decode());
+          const box = await viewer.locator('img').boundingBox();
+          const vp = page.viewportSize();
+          assert.ok(box.width > 200 && box.x >= 0 && box.x + box.width <= vp.width + 1, `photo fits: ${JSON.stringify(box)}`);
           if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/studio-work-${width}.png` });
+          await viewer.getByRole('button', { name: 'Next photo' }).click();
+          assert.equal(await shownSrc(), 'https://storage.test/p1.svg');
+          await page.keyboard.press('ArrowRight');
+          assert.equal(await shownSrc(), 'https://storage.test/p0.svg', 'wraps round');
+          await page.keyboard.press('ArrowLeft');
+          await viewer.getByText('2 of 2').waitFor();
+          await page.keyboard.press('Escape');
+          await viewer.waitFor({ state: 'detached' });
+          assert.ok(await panel.isVisible(), 'Escape closes the photo, not the booking');
+          await links.nth(1).click();
+          await viewer.getByText('2 of 2').waitFor();
+          await viewer.getByRole('button', { name: 'Close' }).click();
+          await viewer.waitFor({ state: 'detached' });
         }
         assert.deepEqual(errors, [], kind);
         console.log(`PASS ${kind} at ${width}px`);

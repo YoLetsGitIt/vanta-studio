@@ -11,6 +11,7 @@ import CompleteBookingModal from '@/components/CompleteBookingModal';
 import { useBookingManagement } from '@/lib/bookingManagement';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import PhotoViewerModal from '@/components/PhotoViewerModal';
 import { setBookingQuote, setBookingAppointmentType, getStations, getStudioArtists, getClientConsents, getNotes, addNote, deleteNote, getBookingConsentSubmissions, getClientConsentSubmissions, getStudioClients, getStudioClient, generateConsentLink, getStudioBookingPayment, getBookingWorkPhotos, recordStudioBookingPayment, getDepositReceipt, getDepositStatus, getOfferedTimes, listConsentTemplates, requestAvailability, dismissRescheduleRequest, approveRescheduleRequest, offerRescheduleTimes, markRefundSent } from '@/lib/api';
 import { useStationAvailability } from '@/lib/useStationAvailability';
 import { statusColors, statusLabel, capitalise as cap } from '@/lib/status';
@@ -326,6 +327,8 @@ export default function BookingDetailPanel({
     return () => { live = false; };
   }, [bookingId, showCompleted, updatedAt]);
   const finishedPhotos = bookingId && workPhotos?.booking === bookingId ? workPhotos.photos : [];
+  const [viewingPhoto, setViewingPhoto] = useState(null); // index open in the photo viewer
+  useEffect(() => { setViewingPhoto(null); }, [bookingId]);
 
   // ── Times the studio offered, while the client chooses ─────────────────────
   useEffect(() => {
@@ -1293,11 +1296,14 @@ export default function BookingDetailPanel({
           <Section title="Finished work">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               {finishedPhotos.map((photo, i) => (
-                <a key={photo.id} href={photo.url} target="_blank" rel="noopener noreferrer" style={p.thumb} aria-label={`Finished work photo ${i + 1}`}>
+                <button key={photo.id} type="button" onClick={() => setViewingPhoto(i)} style={{ ...p.thumb, padding: 0, background: 'none', cursor: 'zoom-in' }} aria-label={`Open finished work photo ${i + 1}`}>
                   <img src={photo.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                </a>
+                </button>
               ))}
             </div>
+            {viewingPhoto !== null && (
+              <PhotoViewerModal title="Finished work" photos={finishedPhotos} index={viewingPhoto} onClose={() => setViewingPhoto(null)} />
+            )}
           </Section>
         )}
 
