@@ -176,6 +176,7 @@ function useBookingActions(afterChange) {
         id: selectedEntry.bookingId,
         price,
         depositAmount: detailBooking?.deposit_amount ?? null,
+        booking: detailBooking ?? null,
       });
       return;
     }
@@ -204,9 +205,9 @@ function useBookingActions(afterChange) {
     if (action === 'accept')  run(() => bookingActions.accept(selectedEntry.bookingId, stationId), () => {});
   }
 
-  const confirmComplete = (finalPrice, paymentSplits, wantsFollowUp, durationMinutes) =>
+  const confirmComplete = (finalPrice, paymentSplits, wantsFollowUp, durationMinutes, finish) =>
     run(async () => {
-      await bookingActions.complete(completeTarget.id, { finalPrice, paymentSplits, createFollowUp: wantsFollowUp, durationMinutes });
+      await bookingActions.complete(completeTarget.id, { finalPrice, paymentSplits, createFollowUp: wantsFollowUp, durationMinutes, finish });
     }, () => setCompleteTarget(null));
   const confirmNoShow = () =>
     run(() => bookingActions.noShow(noShowTarget), () => setNoShowTarget(null));
@@ -281,6 +282,8 @@ function BookingOverlays({ actions: a }) {
       {a.completeTarget && (
         <CompleteBookingModal
           outcome="completed"
+          bookingId={a.completeTarget.id}
+          booking={a.completeTarget.booking}
           initialPrice={a.completeTarget.price}
           depositAmount={a.completeTarget.depositAmount}
           saving={a.actionLoading}

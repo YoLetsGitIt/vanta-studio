@@ -5,6 +5,7 @@ import { elapsedLabel, suggestedMinutes } from '@/lib/walkin-length.mjs';
 import Dialog from '@/components/ui/Dialog';
 import Button, { IconButton } from '@/components/ui/Button';
 import Field, { Input, Select } from '@/components/ui/Field';
+import FinishSessionModal from '@/components/FinishSessionModal';
 
 const PAYMENT_METHODS = [
   { value: 'cash', label: 'Cash' },
@@ -15,7 +16,18 @@ const PAYMENT_METHODS = [
 // mode="record": record what was paid for a booking that's already completed (no
 // follow-up option); initialSplits prefill a correction. openSince: when a walk-in whose
 // length isn't known yet started; asks how long it took (onConfirm's fourth argument).
-export default function CompleteBookingModal({ outcome = 'completed', mode = 'complete', initialPrice, initialSplits, depositAmount, openSince = null, openUntil = null, onConfirm, onCancel, saving }) {
+// bookingId: finishing a booking uses the app's Mark as Complete steps (FinishSessionModal);
+// onConfirm then gets (finalPrice, splits, false, durationMinutes, finish).
+export default function CompleteBookingModal(props) {
+  const { outcome = 'completed', mode = 'complete', bookingId, booking, onConfirm, onCancel, saving } = props;
+  if (outcome === 'completed' && mode === 'complete' && (bookingId || booking?.id)) {
+    return <FinishSessionModal bookingId={bookingId} booking={booking} saving={saving} onCancel={onCancel}
+      onConfirm={(price, splits, minutes, finish) => onConfirm(price, splits, false, minutes, finish)} />;
+  }
+  return <PaymentModal {...props} />;
+}
+
+function PaymentModal({ outcome = 'completed', mode = 'complete', initialPrice, initialSplits, depositAmount, openSince = null, openUntil = null, onConfirm, onCancel, saving }) {
   const { t } = useLanguage();
   const id = useId();
   const [finalPrice, setFinalPrice] = useState(initialPrice > 0 ? String(initialPrice) : '');
