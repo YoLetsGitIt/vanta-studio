@@ -89,7 +89,7 @@ export default function FinancialPage() {
     }
     getStudioSession().then(({ data: { session } }) => {
       if (session?.user?.email) setUserEmail(session.user.email);
-      // The founder's view-only pass has no studio password to re-enter.
+      // The founder's view-as pass has no studio password to re-enter.
       if (session?.viewAs) setUnlocked(true);
     });
   }, []);

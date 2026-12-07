@@ -307,7 +307,7 @@ function DashboardShell({ children }) {
     <>
     {viewAs && (
       <div role="status" className="studio-view-as" style={s.viewAs}>
-        <span style={s.viewAsText}>Viewing as <strong>{viewAs.studioName || displayName}</strong> · view only</span>
+        <span style={s.viewAsText}>Viewing as <strong>{viewAs.studioName || displayName}</strong> · changes save to their studio</span>
         <button type="button" onClick={handleSignOut} style={s.viewAsExit}>Exit</button>
       </div>
     )}
