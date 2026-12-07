@@ -29,7 +29,7 @@ import ConsentSubmissionCard, { ConsentFlagNotice } from '@/components/ConsentSu
 import { describeAvailability } from '@/lib/availability';
 import panelLayout from '@/components/ui/DetailPanelLayout.module.css';
 
-const PAYMENT_LABELS = { cash: 'Cash', card: 'Card / POS', bank_transfer: 'Bank Transfer' };
+const PAYMENT_LABELS = { cash: 'Cash', card: 'Card / POS', bank_transfer: 'Bank Transfer', afterpay: 'Afterpay' };
 
 // What the email provider says happened to the offer email.
 const OFFER_EMAIL_STATUS = {

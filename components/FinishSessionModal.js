@@ -16,6 +16,7 @@ const METHODS = [
   { value: 'cash', label: 'Cash' },
   { value: 'card', label: 'Card / POS' },
   { value: 'bank_transfer', label: 'Bank Transfer' },
+  { value: 'afterpay', label: 'Afterpay' },
 ];
 const STEP = 15;
 const MIN_LENGTH = 15;

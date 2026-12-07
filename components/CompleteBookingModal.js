@@ -11,6 +11,7 @@ const PAYMENT_METHODS = [
   { value: 'cash', label: 'Cash' },
   { value: 'card', label: 'Card / POS' },
   { value: 'bank_transfer', label: 'Bank Transfer' },
+  { value: 'afterpay', label: 'Afterpay' },
 ];
 
 // mode="record": record what was paid for a booking that's already completed (no
