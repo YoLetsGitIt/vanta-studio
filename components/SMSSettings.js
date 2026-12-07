@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getSMSSettings, updateSMSSettings } from '@/lib/api';
+import { SkeletonBar } from '@/components/ui/DetailParts';
 
 export default function SMSSettings({ styles: s }) {
   const [data, setData] = useState(null);
@@ -23,7 +24,12 @@ export default function SMSSettings({ styles: s }) {
       <h2 style={s.sectionTitle}>SMS reminders</h2>
       <p style={s.sectionDesc}>One included SMS reminder per appointment, sent 24 hours ahead to clients who opt in.</p>
       {error && <p role="alert">{error}</p>}
-      {!data && !error && <p role="status">Loading SMS settings…</p>}
+      {!data && !error && (
+        <div role="status" aria-busy="true" aria-label="Loading SMS settings…" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><SkeletonBar w={16} h={16} /><SkeletonBar w="45%" h={14} /></div>
+          <SkeletonBar w="55%" h={12} />
+        </div>
+      )}
       {data && <>
         <label style={{ display: 'flex', alignItems: 'center', gap: 12, color: 'var(--text)', fontSize: 14 }}>
           <input type="checkbox" role="switch" checked={data.enabled} disabled={saving} onChange={toggle} style={{ accentColor: 'var(--accent)' }} />

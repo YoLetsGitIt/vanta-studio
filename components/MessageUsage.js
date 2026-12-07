@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getMessageUsage } from '@/lib/api';
+import { SkeletonBar } from '@/components/ui/DetailParts';
 
 // Every kind of email, in the order shown. All are listed, including ones not sent yet.
 const EMAIL_KINDS = [
@@ -35,7 +36,7 @@ export default function MessageUsage({ styles: s }) {
       <h2 id="message-usage-title" style={s.sectionTitle}>Usage</h2>
       <p style={s.sectionDesc}>Emails and texts sent to your clients in {month}, out of your monthly allowance.</p>
       {error && <p role="alert" style={{ margin: 0, color: 'var(--color-danger)', fontSize: '0.9rem' }}>{error}</p>}
-      {!data && !error && <p role="status" style={{ ...s.sectionDesc, fontSize: '0.9rem' }}>Loading usage…</p>}
+      {!data && !error && <UsageSkeleton />}
       {data && <>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
           <Tile label="Emails" value={data.this_month?.emails} limit={data.limits?.emails ?? 5000} last={data.last_month?.emails} />
@@ -59,6 +60,33 @@ export default function MessageUsage({ styles: s }) {
         </p>
       </>}
     </section>
+  );
+}
+
+// Same shape as the loaded card: two tiles, then the breakdown rows.
+function UsageSkeleton() {
+  const tile = { display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 16px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--bg-input)', minWidth: 0 };
+  return (
+    <div role="status" aria-busy="true" aria-label="Loading usage…" style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
+        {[0, 1].map(i => (
+          <div key={i} style={tile}>
+            <SkeletonBar w="30%" h={10} />
+            <SkeletonBar w="45%" h={26} />
+            <SkeletonBar h={8} round />
+            <SkeletonBar w="70%" h={11} />
+          </div>
+        ))}
+      </div>
+      <div>
+        {[0, 1, 2, 3].map(i => (
+          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '13px 0', borderBottom: '1px solid var(--border)' }}>
+            <SkeletonBar w={`${36 + (i % 2) * 12}%`} h={12} />
+            <SkeletonBar w={28} h={12} />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

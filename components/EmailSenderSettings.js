@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { getMarketing } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import Button from '@/components/ui/Button';
+import { SkeletonBar } from '@/components/ui/DetailParts';
 import SenderSettings from '@/components/marketing/SenderSettings';
 import styles from '@/components/marketing/marketing.module.css';
 
@@ -37,7 +38,16 @@ export default function EmailSenderSettings() {
           <div className={styles.actions}><Button size="sm" variant="secondary" onClick={load}>{mt("Try again")}</Button></div>
         </div>
       )}
-      {!data && !error && <p role="status" className={styles.hint}>{mt("Loading your email sender…")}</p>}
+      {!data && !error && (
+        <div role="status" aria-busy="true" aria-label={mt("Loading your email sender…")} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {[0, 1].map(i => (
+            <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '14px 16px', border: '1px solid var(--border)', borderRadius: 12 }}>
+              <SkeletonBar w={`${30 + i * 10}%`} h={14} />
+              <SkeletonBar w="65%" h={12} />
+            </div>
+          ))}
+        </div>
+      )}
       {data && (
         <SenderSettings
           settings={data.settings ?? {}}
