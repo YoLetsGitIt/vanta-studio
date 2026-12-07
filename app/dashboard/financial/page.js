@@ -995,7 +995,9 @@ function MissingPayments({ artist, requirement, onRecorded, activeId, onOpenBook
 
   const has = (e, who) => (e.splits ?? []).some(x => x.recorded_by === who);
   const free = e => e.gross != null && Number(e.gross) === 0; // nothing to record
-  const needsStudio = e => !free(e) && requirement !== 'artist_only' && !has(e, 'studio');
+  // "Studio or artist": either side's recording is enough.
+  const either = e => requirement === 'either' && (has(e, 'studio') || has(e, 'artist'));
+  const needsStudio = e => !free(e) && requirement !== 'artist_only' && !has(e, 'studio') && !either(e);
   const needsArtist = e => !free(e) && (requirement === 'artist_only' || requirement === 'both') && !has(e, 'artist');
   // Older backends don't send needs_recording; fall back to the rule without the date cut-off.
   const missing = (entries ?? []).filter(e => (e.needs_recording ?? (needsStudio(e) || needsArtist(e))));
@@ -1109,10 +1111,11 @@ function EarningsPanel({ artist, requirement, onClose }) {
 
   function PaymentCell({ entry }) {
     if (entry.splits && entry.splits.length > 0) {
-      const showArtist = requirement !== 'studio_only';
-      const showStudio = requirement !== 'artist_only';
       const artistSplits = entry.splits.filter(s => s.recorded_by === 'artist');
       const studioSplits = entry.splits.filter(s => s.recorded_by === 'studio');
+      // "Studio or artist": show whoever recorded it.
+      const showArtist = requirement === 'either' ? artistSplits.length > 0 : requirement !== 'studio_only';
+      const showStudio = requirement === 'either' ? studioSplits.length > 0 : requirement !== 'artist_only';
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
           {showArtist && <SplitGroup label="Artist" splits={artistSplits} />}

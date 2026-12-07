@@ -1219,7 +1219,7 @@ export default function SettingsPage() {
               <div style={s.paymentSettingCopy}>
                 <label htmlFor="payment-recording-requirement" style={s.paymentSettingTitle}>Payment recording requirement</label>
                 <p style={s.paymentSettingDescription}>
-                  Choose who must record payment before a payout can be processed. This only affects bookings completed after you save the change.
+                  Choose who must record payment before a payout can be processed. With “Studio or artist”, whoever finishes the booking records it and the other doesn’t need to. This only affects bookings completed after you save the change.
                 </p>
               </div>
               <select
@@ -1231,6 +1231,7 @@ export default function SettingsPage() {
                 <option value="studio_only">Studio only</option>
                 <option value="artist_only">Artist only</option>
                 <option value="both">Studio and artist</option>
+                <option value="either">Studio or artist</option>
               </select>
             </div>
             <div className="studio-payment-setting" style={s.paymentSetting}>
