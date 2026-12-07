@@ -7,7 +7,7 @@ import Button from '@/components/ui/Button';
 import Field, { Input } from '@/components/ui/Field';
 import { SkeletonBar } from '@/components/ui/DetailParts';
 
-// Settings → After appointment: ask for a review, offer a tip, send aftercare.
+// Settings → After appointment: ask for a review, accept optional tips, send aftercare.
 // Rough first cut: settings are saved, but nothing is sent to clients yet.
 const PAGES = [
   { id: 'tattoo', key: 'aftercare_tattoo', label: 'Tattoo' },
@@ -118,12 +118,12 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
       </section>
 
       <section style={s.card}>
-        <Toggle s={s} title="Offer tips" desc="The same page lets clients add a tip by card, as a share of the session price or an amount they choose." on={draft.tips_enabled} onChange={v => set('tips_enabled', v)} />
+        <Toggle s={s} title="Accept tips" desc="Clients who'd like to say thanks can add an optional tip by card on the same page. It's never asked for or added to their bill." on={draft.tips_enabled} onChange={v => set('tips_enabled', v)} />
         {draft.tips_enabled && <>
-          <Field label="Tip buttons (%)" hint="Up to 4, separated by commas.">
+          <Field label="Suggested amounts (%)" hint="Up to 4, separated by commas. Clients can also enter their own amount or skip.">
             <Input inputMode="numeric" value={tipText} onChange={e => set('tip_percents', e.target.value.split(',').map(v => parseInt(v.trim(), 10)).filter(n => !Number.isNaN(n)))} style={{ maxWidth: 220 }} />
           </Field>
-          <Field label="Tips go to">
+          <Field label="Who receives tips">
             <select className="studio-control" value={draft.tips_to} onChange={e => set('tips_to', e.target.value)} style={{ maxWidth: 260 }}>
               <option value="artist">The artist who did the work</option>
               <option value="studio">The studio</option>
