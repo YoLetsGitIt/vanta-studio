@@ -3,14 +3,14 @@
 import { useEffect, useState } from 'react';
 import { getMessageUsage } from '@/lib/api';
 
-// What each kind of message is, in the order shown.
-const KINDS = [
+// Every kind of email, in the order shown. All are listed, including ones not sent yet.
+const EMAIL_KINDS = [
   { id: 'booking', label: 'Booking emails' },
   { id: 'artist_booking', label: "Artists' booking emails" },
   { id: 'reminder', label: 'Reminder emails' },
   { id: 'marketing', label: 'Marketing emails' },
-  { id: 'sms_reminder', label: 'Reminder texts' },
 ];
+const TEXT_KINDS = [{ id: 'sms_reminder', label: 'Reminder texts' }];
 
 const count = n => (n || 0).toLocaleString('en-AU');
 
@@ -27,7 +27,8 @@ export default function MessageUsage({ styles: s }) {
   const month = new Date().toLocaleDateString('en-AU', { month: 'long' });
   const since = data?.counting_since ? new Date(data.counting_since) : null;
   const sinceThisMonth = since && since.getFullYear() === new Date().getFullYear() && since.getMonth() === new Date().getMonth();
-  const kinds = data ? KINDS.filter(k => data.this_month_by_kind?.[k.id]) : [];
+  // Texts only list a breakdown once any are sent; emails always show every kind.
+  const kinds = data ? [...EMAIL_KINDS, ...TEXT_KINDS.filter(k => data.this_month_by_kind?.[k.id])] : [];
 
   return (
     <section style={s.card} aria-labelledby="message-usage-title">
@@ -40,16 +41,17 @@ export default function MessageUsage({ styles: s }) {
           <Tile label="Emails" value={data.this_month?.emails} last={data.last_month?.emails} />
           <Tile label="Texts" value={data.this_month?.texts} last={data.last_month?.texts} />
         </div>
-        {kinds.length > 0 && (
-          <dl style={{ margin: 0, display: 'flex', flexDirection: 'column' }}>
-            {kinds.map(k => (
+        <dl style={{ margin: 0, display: 'flex', flexDirection: 'column' }}>
+            {kinds.map(k => {
+              const n = data.this_month_by_kind?.[k.id] || 0;
+              return (
               <div key={k.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '10px 0', borderBottom: '1px solid var(--border)', fontSize: 14 }}>
                 <dt style={{ color: 'var(--text-muted)' }}>{k.label}</dt>
-                <dd style={{ margin: 0, color: 'var(--text)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{count(data.this_month_by_kind[k.id])}</dd>
+                <dd style={{ margin: 0, color: n ? 'var(--text)' : 'var(--text-muted)', fontWeight: n ? 600 : 400, fontVariantNumeric: 'tabular-nums' }}>{count(n)}</dd>
               </div>
-            ))}
-          </dl>
-        )}
+              );
+            })}
+        </dl>
         <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
           A long text, or one with emoji, counts as more than one.
           {sinceThisMonth && ` Counting started ${since.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' })}.`}
