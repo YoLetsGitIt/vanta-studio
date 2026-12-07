@@ -33,13 +33,13 @@ export default function MessageUsage({ styles: s }) {
   return (
     <section style={s.card} aria-labelledby="message-usage-title">
       <h2 id="message-usage-title" style={s.sectionTitle}>Usage</h2>
-      <p style={s.sectionDesc}>Emails and texts sent to your clients in {month}.</p>
+      <p style={s.sectionDesc}>Emails and texts sent to your clients in {month}, out of your monthly allowance.</p>
       {error && <p role="alert" style={{ margin: 0, color: 'var(--color-danger)', fontSize: '0.9rem' }}>{error}</p>}
       {!data && !error && <p role="status" style={{ ...s.sectionDesc, fontSize: '0.9rem' }}>Loading usage…</p>}
       {data && <>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
-          <Tile label="Emails" value={data.this_month?.emails} last={data.last_month?.emails} />
-          <Tile label="Texts" value={data.this_month?.texts} last={data.last_month?.texts} />
+          <Tile label="Emails" value={data.this_month?.emails} limit={data.limits?.emails ?? 5000} last={data.last_month?.emails} />
+          <Tile label="Texts" value={data.this_month?.texts} limit={data.limits?.texts ?? 300} last={data.last_month?.texts} />
         </div>
         <dl style={{ margin: 0, display: 'flex', flexDirection: 'column' }}>
             {kinds.map(k => {
@@ -62,12 +62,32 @@ export default function MessageUsage({ styles: s }) {
   );
 }
 
-function Tile({ label, value, last }) {
+// Used of the monthly allowance, with a bar: accent, amber from 80%, red once over.
+function Tile({ label, value, limit, last }) {
+  const used = value || 0;
+  const share = limit ? used / limit : 0;
+  const fill = share >= 1 ? 'var(--color-danger)' : share >= 0.8 ? 'var(--color-warning)' : 'var(--accent)';
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '14px 16px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--bg-input)', minWidth: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '14px 16px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--bg-input)', minWidth: 0 }}>
       <span style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>{label}</span>
-      <strong style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{count(value)}</strong>
-      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>Last month: {count(last)}</span>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+        <strong style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{count(used)}</strong>
+        <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>of {count(limit)}</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={`${label} this month`}
+        aria-valuemin={0}
+        aria-valuemax={limit}
+        aria-valuenow={Math.min(used, limit)}
+        aria-valuetext={`${count(used)} of ${count(limit)}`}
+        style={{ height: 8, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}
+      >
+        <div style={{ height: '100%', width: `${Math.min(share, 1) * 100}%`, minWidth: used ? 4 : 0, borderRadius: 999, background: fill }} />
+      </div>
+      <span style={{ fontSize: '0.8rem', color: share >= 1 ? 'var(--color-danger)' : 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+        {share >= 1 ? `Over this month's ${count(limit)}` : `${count(Math.max(limit - used, 0))} left this month`} · Last month {count(last)}
+      </span>
     </div>
   );
 }
