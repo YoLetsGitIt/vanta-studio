@@ -14,6 +14,45 @@ const PAGES = [
   { id: 'piercing', key: 'aftercare_piercing', label: 'Piercing' },
 ];
 
+// Starter aftercare pages. Common general advice; studios edit them to match how they work.
+const h = label => ({ type: 'heading', label });
+const p = label => ({ type: 'paragraph', label });
+const n = label => ({ type: 'note', label });
+const TEMPLATES = {
+  tattoo: {
+    title: 'Caring for your new tattoo',
+    blocks: [
+      h('The first day'),
+      p('Leave the wrap on for as long as your artist told you (usually 2–4 hours, or longer for a second-skin bandage).'),
+      p('Wash your hands, then gently wash the tattoo with lukewarm water and a fragrance-free soap. Pat it dry with a clean paper towel.'),
+      h('The next 2–4 weeks'),
+      p('Wash it 2–3 times a day and put on a thin layer of fragrance-free moisturiser. Less is more: it shouldn’t look shiny or wet.'),
+      p('Peeling and itching are normal. Don’t pick, scratch or peel the flakes.'),
+      n('No swimming, baths, saunas or direct sun until it has fully healed. After that, use SPF 50 to keep it bright.'),
+      h('When to get in touch'),
+      p('Some redness and swelling for a few days is normal. If it gets worse, feels hot, oozes, or you feel unwell, see a doctor and let us know.'),
+    ],
+  },
+  piercing: {
+    title: 'Caring for your new piercing',
+    blocks: [
+      h('Cleaning'),
+      p('Spray sterile saline (wound wash) on the piercing twice a day. Leave it for a minute, then gently pat dry with clean gauze or a paper towel.'),
+      p('Don’t twist or move the jewellery. Skip alcohol, hydrogen peroxide, tea tree oil and ointments.'),
+      h('Day to day'),
+      p('Wash your hands before touching it. Keep hair, phones, hats and headphones clean, and try not to sleep on it.'),
+      n('No pools, ocean, spas or baths until it has healed.'),
+      h('Healing time'),
+      p('It depends on the placement: about 6–8 weeks for a lobe, and 6–12 months for cartilage. Don’t change the jewellery until we’ve checked it.'),
+      p('If it gets very red, hot, swollen or painful, or you feel unwell, see a doctor and let us know. Don’t take the jewellery out unless you’re told to.'),
+    ],
+  },
+};
+const fromTemplate = id => ({
+  title: TEMPLATES[id].title,
+  blocks: TEMPLATES[id].blocks.map((b, i) => ({ ...b, id: `t_${Date.now()}_${i}` })),
+});
+
 export default function PostAppointmentSettings({ styles: s, bg, accent, studioName }) {
   const [page, setPage] = useState('tattoo');
   const [saved, setSaved] = useState(null);
@@ -33,6 +72,9 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
   const current = PAGES.find(p => p.id === page);
   const doc = draft?.[current.key] || { title: '', blocks: [] };
   const setDoc = changes => set(current.key, { ...doc, ...changes });
+  const [confirmTemplate, setConfirmTemplate] = useState(false);
+  const useTemplate = () => { set(current.key, fromTemplate(page)); setConfirmTemplate(false); };
+  const empty = !doc.title && doc.blocks.length === 0;
   const dirty = draft && saved && JSON.stringify(draft) !== JSON.stringify(saved);
 
   async function save(e) {
@@ -97,7 +139,7 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
             {PAGES.map(p => {
               const count = (draft[p.key]?.blocks || []).length;
               return (
-                <button key={p.id} type="button" role="tab" aria-selected={page === p.id} onClick={() => setPage(p.id)}
+                <button key={p.id} type="button" role="tab" aria-selected={page === p.id} onClick={() => { setPage(p.id); setConfirmTemplate(false); }}
                   style={{ font: 'inherit', fontSize: '0.85rem', fontWeight: 600, padding: '0.4rem 0.9rem', borderRadius: 8, border: 0, cursor: 'pointer', touchAction: 'manipulation',
                     background: page === p.id ? 'var(--bg-card)' : 'transparent', color: page === p.id ? 'var(--text)' : 'var(--text-muted)',
                     boxShadow: page === p.id ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }}>
@@ -107,6 +149,22 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
             })}
           </div>
           <p style={{ ...s.sectionDesc, margin: 0 }}>This is what {current.label.toLowerCase()} clients get. Click anything to change it, use + to add text, notes or images, and drag to reorder.</p>
+          {empty ? (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '0.75rem 1rem', borderRadius: 10, border: '1px dashed var(--border)' }}>
+              <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', minWidth: 0 }}>Start from our {current.label.toLowerCase()} aftercare and change it to suit you, or build your own below.</span>
+              <Button size="sm" onClick={useTemplate}>Use the starter</Button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap', fontSize: '0.85rem' }}>
+              {confirmTemplate ? <>
+                <span style={{ color: 'var(--text-muted)' }}>Replace this page with the starter?</span>
+                <Button size="sm" variant="secondary" onClick={() => setConfirmTemplate(false)}>Keep mine</Button>
+                <Button size="sm" variant="danger" onClick={useTemplate}>Replace</Button>
+              </> : (
+                <Button size="sm" variant="ghost" onClick={() => setConfirmTemplate(true)}>Start over from the starter</Button>
+              )}
+            </div>
+          )}
           <ConsentFormEditor
             key={page}
             variant="aftercare"
