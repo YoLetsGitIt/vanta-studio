@@ -102,7 +102,7 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
   return (
     <form onSubmit={save} className="settings-span-12" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <p role="note" style={{ margin: 0, padding: '0.75rem 1rem', borderRadius: 10, border: '1px solid var(--color-warning-border)', background: 'var(--color-warning-surface)', color: 'var(--text)', fontSize: '0.9rem', lineHeight: 1.5 }}>
-        Coming soon: these settings are saved, but clients aren't sent anything yet.
+        In production: we're still building this. Set it up now and it'll be ready to go when it launches. Clients won't receive anything until then.
       </p>
 
       <section style={s.card}>
