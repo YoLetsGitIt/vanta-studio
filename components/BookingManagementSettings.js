@@ -26,6 +26,17 @@ function flowFor(mode, availabilityRequired) {
       { who: 'Booked', does: 'Confirmed once the deposit is paid', done: true },
     ];
   }
+  if (mode === 'either') {
+    // Whoever replies first: the studio can reply itself, or hand it to an artist who does.
+    return [
+      request,
+      { who: 'Studio', does: 'Assigns an artist', skip: 'Skipped if the client picks an artist, or the studio replies itself' },
+      ...(availabilityRequired ? [] : [availability]),
+      { who: 'Artist or studio', does: `${SENDS_TIMES}, whoever replies first`, key: true },
+      { who: 'Client', does: PAYS },
+      { who: 'Booked', does: 'Confirmed once the deposit is paid. The other side doesn’t need to accept', done: true },
+    ];
+  }
   return [
     request,
     ...(availabilityRequired
@@ -47,6 +58,12 @@ const OPTIONS = [
     title: 'The studio confirms',
     summary: 'The studio sends the times, quote and session length. Artists don’t need to accept. Good when the studio runs the diary.',
     note: 'Already agreed a time with the client? Use “Book a time” to book it straight in.',
+  },
+  {
+    value: 'either',
+    title: 'Artist or studio',
+    summary: 'Whoever replies first, the assigned artist or the studio, sends the client times, a quote and the session length. The other doesn’t need to accept. Good when both keep an eye on the diary.',
+    note: 'The studio can also use “Book a time” to book a time it agreed with the client.',
   },
 ];
 
@@ -85,7 +102,7 @@ export default function BookingManagementSettings({ styles: s, availabilityRequi
     <section style={s.card} aria-labelledby="booking-management-title">
       <h2 id="booking-management-title" style={s.sectionTitle}>Who confirms booking times</h2>
       <p style={s.sectionDesc}>
-        Choose who replies to a booking request with times, a quote and the session length. Either way, it’s booked once the client picks a time and pays the deposit.
+        Choose who replies to a booking request with times, a quote and the session length. Whichever you choose, it’s booked once the client picks a time and pays the deposit.
       </p>
       <p className={styles.formNote}>
         {availabilityRequired
