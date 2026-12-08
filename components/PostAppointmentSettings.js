@@ -164,9 +164,9 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
 
       {draft.email_enabled && <>
       <section style={s.card}>
-        <Toggle s={s} title="Ask for a review" desc="Adds “How did we do?” to the email. Clients tap a star and can leave a comment. Low ratings only go to you." on={draft.reviews_enabled} onChange={v => set('reviews_enabled', v)} />
+        <Toggle s={s} title="Ask for a review" desc="Adds “How did we do?” to the email. Clients tap a star, then can add a message if they want to." on={draft.reviews_enabled} onChange={v => set('reviews_enabled', v)} />
         {draft.reviews_enabled && <>
-          <Field label="Google review link" hint="Optional. Clients who rate 4 or 5 stars are offered it.">
+          <Field label="Google review link" hint="Optional. Offered to every client after they leave their review.">
             <Input type="url" inputMode="url" placeholder="https://g.page/r/…" value={draft.review_google_url} onChange={e => set('review_google_url', e.target.value)} />
           </Field>
         </>}
