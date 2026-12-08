@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { getPostAppointmentSettings, savePostAppointmentSettings, uploadMarketingPhoto, uploadAftercarePdf, previewAftercarePdf } from '@/lib/api';
+import { getPostAppointmentSettings, savePostAppointmentSettings, uploadMarketingPhoto, uploadAftercarePdf, previewAftercarePdf, previewPostAppointmentEmail } from '@/lib/api';
 import ConsentFormEditor from '@/components/forms/ConsentFormEditor';
 import Button from '@/components/ui/Button';
 import Field, { Input } from '@/components/ui/Field';
 import { SkeletonBar } from '@/components/ui/DetailParts';
 
-// Settings → After appointment: ask for a review, accept optional tips, send aftercare.
+// Settings → After appointment: the post-appointment email. Review, optional tip and
+// aftercare all go in ONE email, each part only when it's on.
 // Rough first cut: settings are saved, but nothing is sent to clients yet.
 const PAGES = [
   { id: 'tattoo', key: 'aftercare_tattoo', label: 'Tattoo' },
@@ -136,6 +137,11 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
   }
 
   const tipText = (draft.tip_percents || []).join(', ');
+  const parts = [
+    draft.aftercare_enabled && 'aftercare',
+    draft.reviews_enabled && 'a review request',
+    draft.tips_enabled && 'an optional tip',
+  ].filter(Boolean);
 
   return (
     <form onSubmit={save} className="settings-span-12" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -144,11 +150,20 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
       </p>
 
       <section style={s.card}>
-        <Toggle s={s} title="Ask for a review" desc="After the appointment, clients get a link to rate it out of 5 and leave a comment. Low ratings only go to you." on={draft.reviews_enabled} onChange={v => set('reviews_enabled', v)} />
+        <div>
+          <h2 style={s.sectionTitle}>Post-appointment email</h2>
+          <p style={s.sectionDesc}>One email to the client after their appointment, with whichever parts below you turn on. {parts.length ? `Right now it has: ${parts.join(', ')}.` : 'Turn on at least one part to send it.'}</p>
+        </div>
+        <Field label="When to send" hint="After the booking is marked complete.">
+          <select className="studio-control" value={draft.email_delay_hours ?? 2} onChange={e => set('email_delay_hours', Number(e.target.value))} style={{ maxWidth: 260 }}>
+            {SEND_TIMES.map(t => <option key={t.hours} value={t.hours}>{t.label}</option>)}
+          </select>
+        </Field>
+      </section>
+
+      <section style={s.card}>
+        <Toggle s={s} title="Ask for a review" desc="Adds “How did we do?” to the email. Clients tap a star and can leave a comment. Low ratings only go to you." on={draft.reviews_enabled} onChange={v => set('reviews_enabled', v)} />
         {draft.reviews_enabled && <>
-          <Field label="When to ask" hint="Hours after the appointment ends (1 to 168).">
-            <Input type="number" inputMode="numeric" min={1} max={168} value={draft.review_delay_hours} onChange={e => set('review_delay_hours', Number(e.target.value))} style={{ maxWidth: 160 }} />
-          </Field>
           <Field label="Google review link" hint="Optional. Clients who rate 4 or 5 stars are offered it.">
             <Input type="url" inputMode="url" placeholder="https://g.page/r/…" value={draft.review_google_url} onChange={e => set('review_google_url', e.target.value)} />
           </Field>
@@ -156,7 +171,7 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
       </section>
 
       <section style={s.card}>
-        <Toggle s={s} title="Accept tips" desc="Clients who'd like to say thanks can add an optional tip by card on the same page. It's never asked for or added to their bill." on={draft.tips_enabled} onChange={v => set('tips_enabled', v)} />
+        <Toggle s={s} title="Accept tips" desc="Adds a short, optional “Say thanks” part to the email for clients who'd like to leave a tip by card. It's never asked for or added to their bill." on={draft.tips_enabled} onChange={v => set('tips_enabled', v)} />
         {draft.tips_enabled && <>
           <Field label="Suggested amounts (%)" hint="Up to 4, separated by commas. Clients can also enter their own amount or skip.">
             <Input inputMode="numeric" value={tipText} onChange={e => set('tip_percents', e.target.value.split(',').map(v => parseInt(v.trim(), 10)).filter(n => !Number.isNaN(n)))} style={{ maxWidth: 220 }} />
@@ -171,7 +186,7 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
       </section>
 
       <section style={s.card}>
-        <Toggle s={s} title="Send aftercare" desc="Sent to the client when the booking is marked complete, with the instructions for their session type." on={draft.aftercare_enabled} onChange={v => set('aftercare_enabled', v)} />
+        <Toggle s={s} title="Include aftercare" desc="Adds the aftercare for their session type (tattoo or piercing) to the email." on={draft.aftercare_enabled} onChange={v => set('aftercare_enabled', v)} />
         {draft.aftercare_enabled && <>
           <div role="tablist" aria-label="Aftercare page" style={{ display: 'inline-flex', gap: 4, padding: 3, borderRadius: 10, background: 'var(--bg-input)', border: '1px solid var(--border)', alignSelf: 'flex-start' }}>
             {PAGES.map(p => {
@@ -257,12 +272,66 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
         </>}
       </section>
 
+      {parts.length > 0 && <EmailPreview s={s} draft={draft} />}
+
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <Button type="submit" loading={saving} loadingLabel="Saving…" disabled={!dirty}>Save</Button>
         {notice && <span role="status" style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{notice}</span>}
         {error && <p role="alert" style={s.errorText}>{error}</p>}
       </div>
     </form>
+  );
+}
+
+const SEND_TIMES = [
+  { hours: 0, label: 'Straight away' },
+  { hours: 1, label: '1 hour later' },
+  { hours: 2, label: '2 hours later' },
+  { hours: 4, label: '4 hours later' },
+  { hours: 24, label: 'The next day' },
+  { hours: 48, label: '2 days later' },
+  { hours: 72, label: '3 days later' },
+];
+
+// The email as the client would get it, from the unsaved settings, with example names.
+function EmailPreview({ s, draft }) {
+  const [type, setType] = useState('tattoo');
+  const [email, setEmail] = useState(null);
+  const [error, setError] = useState('');
+  const key = JSON.stringify(draft);
+  useEffect(() => {
+    let live = true;
+    const timer = setTimeout(() => {
+      previewPostAppointmentEmail(JSON.parse(key), type)
+        .then(v => { if (live) { setEmail(v); setError(''); } })
+        .catch(err => { if (live) setError(err.message); });
+    }, 400);
+    return () => { live = false; clearTimeout(timer); };
+  }, [key, type]);
+  return (
+    <section style={s.card} aria-labelledby="pa-email-preview">
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ minWidth: 0 }}>
+          <h2 id="pa-email-preview" style={s.sectionTitle}>Preview</h2>
+          <p style={s.sectionDesc}>What a client gets, with example names. Updates as you change things.</p>
+        </div>
+        <div role="tablist" aria-label="Preview for" style={{ display: 'inline-flex', gap: 4, padding: 3, borderRadius: 10, background: 'var(--bg-input)', border: '1px solid var(--border)' }}>
+          {['tattoo', 'piercing'].map(t => (
+            <button key={t} type="button" role="tab" aria-selected={type === t} onClick={() => setType(t)}
+              style={{ font: 'inherit', fontSize: '0.85rem', fontWeight: 600, padding: '0.35rem 0.8rem', borderRadius: 8, border: 0, cursor: 'pointer', touchAction: 'manipulation',
+                background: type === t ? 'var(--bg-card)' : 'transparent', color: type === t ? 'var(--text)' : 'var(--text-muted)', boxShadow: type === t ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }}>
+              {t === 'tattoo' ? 'Tattoo' : 'Piercing'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {error && <p role="alert" style={{ ...s.errorText, margin: 0 }}>{error}</p>}
+      {!email && !error && <SkeletonBar h={320} />}
+      {email && (email.html ? <>
+        <p style={{ margin: 0, fontSize: '0.9rem' }}><span style={{ color: 'var(--text-muted)' }}>Subject:</span> <strong>{email.subject}</strong></p>
+        <iframe title="Post-appointment email preview" srcDoc={email.html} sandbox="" style={{ width: '100%', height: 560, border: '1px solid var(--border)', borderRadius: 12, background: '#11151b' }} />
+      </> : <p style={{ ...s.sectionDesc, margin: 0 }}>Nothing is sent to {type} clients with these settings.</p>)}
+    </section>
   );
 }
 
