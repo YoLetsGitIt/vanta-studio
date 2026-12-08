@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { getPostAppointmentSettings, savePostAppointmentSettings, uploadMarketingPhoto } from '@/lib/api';
+import { useEffect, useRef, useState } from 'react';
+import { getPostAppointmentSettings, savePostAppointmentSettings, uploadMarketingPhoto, uploadAftercarePdf, previewAftercarePdf } from '@/lib/api';
 import ConsentFormEditor from '@/components/forms/ConsentFormEditor';
 import Button from '@/components/ui/Button';
 import Field, { Input } from '@/components/ui/Field';
@@ -48,7 +48,22 @@ const TEMPLATES = {
     ],
   },
 };
+// Aftercare for a session type is exactly one of these.
+const SOURCES = [
+  { id: 'build', label: 'Build a page', hint: 'We turn it into a PDF for you' },
+  { id: 'pdf', label: 'Upload a PDF', hint: 'Your own pamphlet' },
+  { id: 'link', label: 'Web link', hint: 'A page on your website' },
+];
+const sourceOf = doc => doc?.source || 'build';
+const isEmpty = doc => {
+  const src = sourceOf(doc);
+  if (src === 'pdf') return !doc?.pdf_url;
+  if (src === 'link') return !doc?.link?.trim();
+  return !doc?.title && !(doc?.blocks || []).length;
+};
+
 const fromTemplate = id => ({
+  source: 'build',
   title: TEMPLATES[id].title,
   blocks: TEMPLATES[id].blocks.map((b, i) => ({ ...b, id: `t_${Date.now()}_${i}` })),
 });
@@ -74,7 +89,30 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
   const setDoc = changes => set(current.key, { ...doc, ...changes });
   const [confirmTemplate, setConfirmTemplate] = useState(false);
   const useTemplate = () => { set(current.key, fromTemplate(page)); setConfirmTemplate(false); };
-  const empty = !doc.title && doc.blocks.length === 0;
+  const source = sourceOf(doc);
+  const empty = !doc.title && (doc.blocks || []).length === 0;
+  const [busy, setBusy] = useState('');
+  const [fileError, setFileError] = useState('');
+  const pdfInput = useRef(null);
+  async function pickPdf(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBusy('upload'); setFileError('');
+    try { setDoc({ pdf_url: await uploadAftercarePdf(file), pdf_name: file.name }); }
+    catch (err) { setFileError(err.message); }
+    finally { setBusy(''); }
+  }
+  async function previewPdf() {
+    setBusy('preview'); setFileError('');
+    // Open the tab now so pop-up blockers allow it, then point it at the PDF.
+    const tab = window.open('', '_blank');
+    try {
+      const url = URL.createObjectURL(await previewAftercarePdf(doc));
+      if (tab) tab.location.href = url; else window.location.href = url;
+    } catch (err) { tab?.close(); setFileError(err.message); }
+    finally { setBusy(''); }
+  }
   const dirty = draft && saved && JSON.stringify(draft) !== JSON.stringify(saved);
 
   async function save(e) {
@@ -137,49 +175,85 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
         {draft.aftercare_enabled && <>
           <div role="tablist" aria-label="Aftercare page" style={{ display: 'inline-flex', gap: 4, padding: 3, borderRadius: 10, background: 'var(--bg-input)', border: '1px solid var(--border)', alignSelf: 'flex-start' }}>
             {PAGES.map(p => {
-              const count = (draft[p.key]?.blocks || []).length;
+              const blank = isEmpty(draft[p.key]);
               return (
                 <button key={p.id} type="button" role="tab" aria-selected={page === p.id} onClick={() => { setPage(p.id); setConfirmTemplate(false); }}
                   style={{ font: 'inherit', fontSize: '0.85rem', fontWeight: 600, padding: '0.4rem 0.9rem', borderRadius: 8, border: 0, cursor: 'pointer', touchAction: 'manipulation',
                     background: page === p.id ? 'var(--bg-card)' : 'transparent', color: page === p.id ? 'var(--text)' : 'var(--text-muted)',
                     boxShadow: page === p.id ? '0 1px 2px rgba(0,0,0,0.08)' : 'none' }}>
-                  {p.label}{count ? '' : ' · empty'}
+                  {p.label}{blank ? ' · empty' : ''}
                 </button>
               );
             })}
           </div>
-          <p style={{ ...s.sectionDesc, margin: 0 }}>This is what {current.label.toLowerCase()} clients get. Click anything to change it, use + to add text, notes or images, and drag to reorder.</p>
-          {empty ? (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '0.75rem 1rem', borderRadius: 10, border: '1px dashed var(--border)' }}>
-              <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', minWidth: 0 }}>Start from our {current.label.toLowerCase()} aftercare and change it to suit you, or build your own below.</span>
-              <Button size="sm" onClick={useTemplate}>Use the starter</Button>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap', fontSize: '0.85rem' }}>
-              {confirmTemplate ? <>
-                <span style={{ color: 'var(--text-muted)' }}>Replace this page with the starter?</span>
-                <Button size="sm" variant="secondary" onClick={() => setConfirmTemplate(false)}>Keep mine</Button>
-                <Button size="sm" variant="danger" onClick={useTemplate}>Replace</Button>
-              </> : (
-                <Button size="sm" variant="ghost" onClick={() => setConfirmTemplate(true)}>Start over from the starter</Button>
-              )}
+          <div role="radiogroup" aria-label={`Where ${current.label.toLowerCase()} aftercare comes from`} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+            {SOURCES.map(o => {
+              const on = source === o.id;
+              return (
+                <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => { setDoc({ source: o.id }); setFileError(''); }}
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, textAlign: 'left', padding: '0.65rem 0.8rem', borderRadius: 10, cursor: 'pointer', font: 'inherit', touchAction: 'manipulation',
+                    border: `1.5px solid ${on ? 'var(--accent)' : 'var(--border)'}`, background: on ? 'color-mix(in srgb, var(--accent) 8%, transparent)' : 'transparent', color: 'var(--text)' }}>
+                  <strong style={{ fontSize: '0.88rem' }}>{o.label}</strong>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{o.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p style={{ ...s.sectionDesc, margin: 0 }}>{current.label} clients get one of these. Choosing another replaces this one when you save.</p>
+
+          {source === 'build' && <>
+            {empty ? (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '0.75rem 1rem', borderRadius: 10, border: '1px dashed var(--border)' }}>
+                <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', minWidth: 0 }}>Start from our {current.label.toLowerCase()} aftercare and change it to suit you, or build your own below.</span>
+                <Button size="sm" onClick={useTemplate}>Use the starter</Button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap', fontSize: '0.85rem' }}>
+                {confirmTemplate ? <>
+                  <span style={{ color: 'var(--text-muted)' }}>Replace this page with the starter?</span>
+                  <Button size="sm" variant="secondary" onClick={() => setConfirmTemplate(false)}>Keep mine</Button>
+                  <Button size="sm" variant="danger" onClick={useTemplate}>Replace</Button>
+                </> : <>
+                  <Button size="sm" variant="ghost" onClick={() => setConfirmTemplate(true)}>Start over from the starter</Button>
+                  <Button size="sm" variant="secondary" onClick={previewPdf} loading={busy === 'preview'} loadingLabel="Making PDF…">Preview PDF</Button>
+                </>}
+              </div>
+            )}
+            <ConsentFormEditor
+              key={page}
+              variant="aftercare"
+              name={doc.title || ''}
+              onName={title => setDoc({ title })}
+              fields={doc.blocks || []}
+              onFields={blocks => setDoc({ blocks })}
+              onUpload={uploadMarketingPhoto}
+              bg={bg}
+              accent={accent}
+              studioName={studioName}
+            />
+          </>}
+
+          {source === 'pdf' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '0.9rem 1rem', borderRadius: 10, border: `1px ${doc.pdf_url ? 'solid' : 'dashed'} var(--border)` }}>
+              <input ref={pdfInput} type="file" accept="application/pdf" hidden onChange={pickPdf} />
+              {doc.pdf_url ? <>
+                <span aria-hidden="true" style={{ fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.04em', padding: '0.5rem 0.45rem', borderRadius: 6, background: 'var(--color-danger)', color: '#fff' }}>PDF</span>
+                <a href={doc.pdf_url} target="_blank" rel="noreferrer" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text)', fontWeight: 600, fontSize: '0.9rem' }}>{doc.pdf_name || 'Aftercare.pdf'}</a>
+                <Button size="sm" variant="secondary" onClick={() => pdfInput.current?.click()} loading={busy === 'upload'} loadingLabel="Uploading…">Replace</Button>
+              </> : <>
+                <span style={{ flex: 1, minWidth: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>Your own aftercare pamphlet, up to 10 MB. Clients get a link to it.</span>
+                <Button size="sm" onClick={() => pdfInput.current?.click()} loading={busy === 'upload'} loadingLabel="Uploading…">Choose PDF</Button>
+              </>}
             </div>
           )}
-          <ConsentFormEditor
-            key={page}
-            variant="aftercare"
-            name={doc.title}
-            onName={title => setDoc({ title })}
-            fields={doc.blocks}
-            onFields={blocks => setDoc({ blocks })}
-            onUpload={uploadMarketingPhoto}
-            bg={bg}
-            accent={accent}
-            studioName={studioName}
-          />
-          <Field label="Aftercare pamphlet link" hint="Optional. A link to your own PDF or web page.">
-            <Input type="url" inputMode="url" placeholder="https://" value={draft.aftercare_link} onChange={e => set('aftercare_link', e.target.value)} />
-          </Field>
+
+          {source === 'link' && (
+            <Field label="Aftercare page" hint="A page on your website. Clients get this link.">
+              <Input type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://yourstudio.com/aftercare" value={doc.link || ''} onChange={e => setDoc({ link: e.target.value })} />
+            </Field>
+          )}
+
+          {fileError && <p role="alert" style={{ ...s.errorText, margin: 0 }}>{fileError}</p>}
         </>}
       </section>
 
