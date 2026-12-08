@@ -150,17 +150,19 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
       </p>
 
       <section style={s.card}>
-        <div>
-          <h2 style={s.sectionTitle}>Post-appointment email</h2>
-          <p style={s.sectionDesc}>One email to the client after their appointment, with whichever parts below you turn on. {parts.length ? `Right now it has: ${parts.join(', ')}.` : 'Turn on at least one part to send it.'}</p>
-        </div>
-        <Field label="When to send" hint="After the booking is marked complete.">
+        <Toggle s={s} title="Post-appointment email"
+          desc={draft.email_enabled
+            ? `One email to the client after their appointment, with whichever parts below you turn on. ${parts.length ? `Right now it has: ${parts.join(', ')}.` : 'Turn on at least one part to send it.'}`
+            : 'Optional. Turn it on to email clients after their appointment with aftercare, a review request or an optional tip.'}
+          on={!!draft.email_enabled} onChange={v => set('email_enabled', v)} />
+        {draft.email_enabled && <Field label="When to send" hint="After the booking is marked complete.">
           <select className="studio-control" value={draft.email_delay_hours ?? 2} onChange={e => set('email_delay_hours', Number(e.target.value))} style={{ maxWidth: 260 }}>
             {SEND_TIMES.map(t => <option key={t.hours} value={t.hours}>{t.label}</option>)}
           </select>
-        </Field>
+        </Field>}
       </section>
 
+      {draft.email_enabled && <>
       <section style={s.card}>
         <Toggle s={s} title="Ask for a review" desc="Adds “How did we do?” to the email. Clients tap a star and can leave a comment. Low ratings only go to you." on={draft.reviews_enabled} onChange={v => set('reviews_enabled', v)} />
         {draft.reviews_enabled && <>
@@ -273,6 +275,7 @@ export default function PostAppointmentSettings({ styles: s, bg, accent, studioN
       </section>
 
       {parts.length > 0 && <EmailPreview s={s} draft={draft} />}
+      </>}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <Button type="submit" loading={saving} loadingLabel="Saving…" disabled={!dirty}>Save</Button>
