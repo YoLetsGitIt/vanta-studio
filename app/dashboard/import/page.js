@@ -15,6 +15,7 @@ import { prepareImport, importReportCSV } from '@/lib/prepareImport';
 import { importStudioData, getStudioArtists, getMyStudioAccount } from '@/lib/api';
 import { invalidatePrefix } from '@/lib/cache';
 import styles from './ImportPage.module.css';
+import DesktopOnly from '@/components/DesktopOnly';
 
 const CHUNK_SIZE = 200;
 const UNASSIGNED = '';
@@ -25,7 +26,15 @@ function ImportIcon({ type = 'upload' }) {
   </svg>;
 }
 
-export default function ImportPage() {
+export default function ImportPageGate() {
+  return (
+    <DesktopOnly feature="Importing clients" why="Importing means picking a CSV file and matching its columns, which needs a bigger screen.">
+      <ImportPage />
+    </DesktopOnly>
+  );
+}
+
+function ImportPage() {
   const { t } = useLanguage();
   const [step, setStep] = useState('upload'); // upload | map | preview | importing | failed | done
   const [fileName, setFileName] = useState('');
