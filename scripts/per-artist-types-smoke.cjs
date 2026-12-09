@@ -46,7 +46,7 @@ function fakeTypes(context) {
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
-      await page.locator('[data-tour-settings-tab="types"]').first().click();
+      await page.locator('[data-tour-settings-tab="booking"]').first().click(); // appointment types live on the Booking tab
       const studio = page.getByRole('group', { name: 'All tattooers' });
       await studio.waitFor();
       const chipNames = g => g.locator('[class*="chipName"]').allTextContents();
@@ -149,7 +149,7 @@ function fakeTypes(context) {
     const page = await context.newPage();
     await page.goto(`${base}/dashboard/schedule`, { waitUntil: 'networkidle' });
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', { detail: { bookingType: 'studio' } })));
-    const panel = page.getByRole('dialog', { name: 'New Appointment', exact: true });
+    const panel = page.getByRole('dialog', { name: 'New booking', exact: true });
     await panel.waitFor();
     const chips = panel.locator('[aria-labelledby="new-appointment-preset"] [role="radio"]');
     const offered = () => chips.evaluateAll(els => els.map(e => e.querySelector('span').textContent));
@@ -179,7 +179,7 @@ function fakeTypes(context) {
     }
     // Settings: a piercers-only studio type isn't offered by Sam; unticking one artist turns it off for them.
     await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
-    await page.locator('[data-tour-settings-tab="types"]').first().click();
+    await page.locator('[data-tour-settings-tab="booking"]').first().click(); // appointment types live on the Booking tab
     const list = page.getByRole('group', { name: 'All tattooers' });
     await list.waitFor();
     // A piercers' type shows under Piercers even with no piercers yet.

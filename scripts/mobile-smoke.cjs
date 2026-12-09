@@ -46,7 +46,7 @@ async function closeAppointment(page) {
   await page.waitForFunction(() => document.querySelector('.studio-appointment-panel')?.getAttribute('aria-hidden') === 'true' || document.querySelector('dialog[open][role="alertdialog"]'));
   const discard = page.getByRole('button', { name: 'Discard appointment', exact: true });
   if (await discard.isVisible()) await discard.click();
-  await page.getByRole('dialog', { name: 'New Appointment', exact: true }).waitFor({ state: 'hidden' });
+  await page.getByRole('dialog', { name: 'New booking', exact: true }).waitFor({ state: 'hidden' });
 }
 
 const layoutErrors = [];
@@ -101,7 +101,7 @@ async function contained(page, label) {
           await page.getByRole('button', { name: 'Open studio navigation' }).click();
           await page.getByRole('dialog', { name: 'More', exact: true }).waitFor();
           await page.keyboard.press('Escape');
-          await page.getByRole('button', { name: 'New Appointment', exact: true }).click();
+          await page.getByRole('button', { name: 'New booking', exact: true }).click();
           await closeAppointment(page);
           await page.screenshot({ path: `/private/tmp/studio-landscape-home-${width}.png` });
         }
@@ -122,8 +122,8 @@ async function contained(page, label) {
             const navigation = page.getByRole('dialog', { name: 'More', exact: true });
             for (const name of ['Schedule', 'Bookings', 'Clients', 'Settings']) await navigation.getByRole('link', { name, exact: true }).waitFor();
             await page.keyboard.press('Escape');
-            await toolbar.getByRole('button', { name: 'New Appointment', exact: true }).click();
-            await page.getByRole('dialog', { name: 'New Appointment', exact: true }).waitFor();
+            await toolbar.getByRole('button', { name: 'New booking', exact: true }).click();
+            await page.getByRole('dialog', { name: 'New booking', exact: true }).waitFor();
             await closeAppointment(page);
             const currentDate = await page.locator('.studio-calendar-toolbar-date').innerText();
             await toolbar.getByRole('button', { name: 'Previous day', exact: true }).click();
@@ -205,8 +205,8 @@ async function contained(page, label) {
     assert.ok(menuBounds.y >= 0 && menuBounds.y + menuBounds.height <= 391);
     await page.keyboard.press('Escape');
     assert.equal(await menu.count(), 0);
-    await page.locator('.studio-mobile-header').getByRole('button', { name: 'New Appointment', exact: true }).click();
-    const form = page.getByRole('dialog', { name: 'New Appointment', exact: true });
+    await page.locator('.studio-mobile-header').getByRole('button', { name: 'New booking', exact: true }).click();
+    const form = page.getByRole('dialog', { name: 'New booking', exact: true });
     await form.waitFor();
     await page.waitForTimeout(250);
     assert.equal(await form.evaluate(el => el.scrollWidth > el.clientWidth), false);

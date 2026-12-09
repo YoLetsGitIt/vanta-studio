@@ -99,23 +99,24 @@ async function routes(context, calls) {
           // ── Needs action lists both ──
           await page.goto(`${base}/dashboard/schedule`, { waitUntil: 'domcontentloaded' });
           const needs = page.locator('section[aria-labelledby="needs-action-title"]').first();
-          await needs.getByRole('button', { name: /New time requested/ }).click();
           await needs.getByText('“Could we do the Saturday after?”').waitFor();
-          await needs.getByRole('button', { name: /Refunds to send/ }).click();
+          await needs.getByText('Refund to send').first().waitFor();
           await needs.getByText(/\$80\.00 deposit/).waitFor();
           if (shots) await page.screenshot({ path: `${shots}/needs-action.png` });
 
           // ── The studio's cancel says the client is refunded in full ──
           await needs.getByRole('button', { name: /Riley Chen/ }).click();
           const global = page.getByRole('complementary', { name: 'Riley Chen booking details' });
-          await global.getByRole('button', { name: 'Cancel', exact: true }).first().click();
+          await global.getByRole('button', { name: 'More actions' }).click();
+          await page.getByRole('menuitem', { name: 'Cancel booking' }).click();
           const dialog = page.getByRole('dialog', { name: 'Cancel booking' });
           await dialog.getByText(/refunded everything they paid \(\$103\.50, including the Vanta booking fee\)/).waitFor({ timeout: 10000 });
           await dialog.getByText(/you cover the \$3\.50 booking fee/).waitFor({ timeout: 10000 });
           if (shots) await page.screenshot({ path: `${shots}/cancel-dialog.png` });
 
           // ── Settings: cancellation policy ──
-          await page.goto(`${base}/dashboard/settings?tab=payments`, { waitUntil: 'domcontentloaded' });
+          await page.goto(`${base}/dashboard/settings?tab=policies`, { waitUntil: 'domcontentloaded' });
+          await page.getByRole('button', { name: 'Change' }).first().click({ timeout: 15000 });
           // One setting: when a client can cancel and still get their deposit back.
           const refund = page.getByLabel('Deposit refund');
           await refund.waitFor({ timeout: 15000 });
@@ -130,7 +131,8 @@ async function routes(context, calls) {
           assert.equal(saved[1].deposit_refundable, true);
           assert.equal(saved[1].reschedule_window_hours, 72);
           assert.equal(saved[1].reschedule_notice_hours, 168);
-          // Never: the deposit is kept, the notice stays as it was.
+          // Never: the deposit is kept, the notice stays as it was. (Saving closed the section.)
+          await page.getByRole('button', { name: 'Change' }).first().click();
           await refund.selectOption('never');
           await page.getByText('You keep the deposit whenever the client cancels.', { exact: false }).waitFor();
           await page.locator('form:has(#deposit-refund) button[type="submit"]').click();

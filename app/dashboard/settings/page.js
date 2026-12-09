@@ -1434,7 +1434,13 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <div id="booking-who-confirms" className="settings-span-12 settings-cell"><BookingManagementSettings styles={s} availabilityRequired={!!(formFields?.availability_windows?.enabled && formFields?.availability_windows?.required)} /></div>
+        <div id="booking-who-confirms" className="settings-span-12 settings-cell">
+          <SettingsSummary boxed title="Who confirms booking times" label="Change" summary={bookingManagement === 'studio'
+            ? 'The studio confirms booking times: it sends the client times, a quote and the session length, and it’s booked once they pick a time and pay the deposit.'
+            : 'Artists confirm booking times: the studio assigns an artist, who sends the client times, a quote and the session length. It’s booked once the client picks a time and pays the deposit.'}>
+          <BookingManagementSettings styles={s} availabilityRequired={!!(formFields?.availability_windows?.enabled && formFields?.availability_windows?.required)} />
+          </SettingsSummary>
+        </div>
 
         <div id="settings-types" className="settings-span-12 settings-cell"><AppointmentTypesSettings styles={s} /></div>
 

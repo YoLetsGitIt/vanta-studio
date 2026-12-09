@@ -26,7 +26,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3060';
    const week=page.getByRole('region',{name:'Weekly schedule'});
    await week.waitFor();
    const filter=page.getByLabel('Filter weekly schedule');
-   const panel=page.getByRole('dialog',{name:'New Appointment',exact:true});
+   const panel=page.getByRole('dialog',{name:'New booking',exact:true});
    async function close(){await panel.getByRole('button',{name:'Close new appointment'}).click(); const discard=page.getByRole('button',{name:'Discard appointment',exact:true});if(await discard.isVisible())await discard.click();await panel.waitFor({state:'hidden'});}
    async function openSlot(date,minutes){const slot=week.locator(`[data-booking-slot="${date}-${minutes}"]`);if(width<1000)await slot.tap();else await slot.click();await panel.waitFor();await panel.locator('#new-appointment-artist option[value="artist-0"]').waitFor({state:'attached'});}
    async function checkSlot(date,hour,minutes){await page.waitForFunction(d=>document.querySelector('#new-appointment-date')?.value===d,date);assert.equal(await panel.locator('#new-appointment-date').inputValue(),date);assert.equal(await panel.getByLabel('Start time hour',{exact:true}).inputValue(),hour);assert.equal(await panel.getByLabel('Start time minutes',{exact:true}).inputValue(),minutes);}

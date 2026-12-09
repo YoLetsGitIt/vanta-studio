@@ -29,7 +29,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3029';
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
-      await page.locator('[data-tour-settings-tab="types"]').first().click();
+      await page.locator('[data-tour-settings-tab="booking"]').first().click(); // appointment types live on the Booking tab
       await page.getByRole('group', { name: 'All tattooers' }).waitFor();
       assert.ok(await page.getByRole('group', { name: 'All tattooers' }).getByText('No price').isVisible(), `${width}: an old quoted type reads No price`);
 

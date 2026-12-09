@@ -1,7 +1,7 @@
 // Booking details on a phone: the appointment, then one list of rows (price, deposit,
 // consent, allergies, and Session: the appointment type with the session under it); "Deposit: None", the source pill and long
 // explanations are left out; notes, timeline, marketing and other bookings wait behind
-// "More details", which opens and closes them; No show and Cancel wait behind •••. Desktop keeps everything in view. Booking details have no
+// "More details", which opens and closes them; No show and Cancel wait behind More, on phones and computers, under one next step. Desktop keeps the details in view. Booking details have no
 // SMS reminder switch, and email marketing is shown read only. All requests mocked.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
@@ -70,8 +70,16 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
         assert.equal(await more.isVisible().catch(() => false), false, 'no More details on desktop');
         assert.equal(await visible('Timeline'), true);
         assert.equal(await visible(/Its length is recorded/), true);
-        await panel.getByRole('button', { name: /No show/ }).waitFor();
-        assert.equal(await page.getByRole('button', { name: 'More actions' }).count(), 0);
+        // One next step, said in a sentence; No show and Cancel wait under More, as on phones.
+        await panel.getByRole('button', { name: /Mark complete/ }).waitFor();
+        await page.locator('.studio-bdp-next', { hasText: 'The session time has passed' }).waitFor();
+        assert.equal(await panel.getByRole('button', { name: /No show/ }).count(), 0);
+        await page.getByRole('button', { name: 'More actions' }).click();
+        const menu = page.getByRole('menu', { name: 'More actions' });
+        await menu.getByRole('menuitem', { name: 'No show' }).waitFor();
+        await menu.getByRole('menuitem', { name: 'Cancel booking' }).waitFor();
+        await page.keyboard.press('Escape');
+        await menu.waitFor({ state: 'hidden' });
       }
       if (phone) await more.click();
       assert.equal(await panel.getByText('SMS reminder').count(), 0, 'no SMS reminder');

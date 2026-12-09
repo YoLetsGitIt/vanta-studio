@@ -6,14 +6,22 @@
 // something that isn't saved yet.
 import { useEffect, useState } from 'react';
 
-export default function SettingsSummary({ summary, label = 'Change', savedSignal, startOpen = false, children }) {
+// title + boxed: for a section that is its own card when open (draws the card while closed).
+export default function SettingsSummary({ summary, label = 'Change', savedSignal, startOpen = false, title, boxed = false, children }) {
   const [open, setOpen] = useState(startOpen);
   useEffect(() => { if (savedSignal) setOpen(false); }, [savedSignal]);
   if (open) return children;
-  return (
+  const row = (
     <div className="settings-summary">
       <p>{summary}</p>
       <button type="button" className="studio-button studio-button--secondary studio-button--sm" onClick={() => setOpen(true)}>{label}</button>
     </div>
+  );
+  if (!boxed) return row;
+  return (
+    <section className="settings-summary-box">
+      {title && <h2>{title}</h2>}
+      {row}
+    </section>
   );
 }
