@@ -7,6 +7,8 @@ import { isLightHex as isLightColorHex, DEFAULT_LIGHT_ACCENT } from '@/lib/formT
 import StudioLogoUpload from '@/components/StudioLogoUpload';
 import ConsentFormEditor from '@/components/forms/ConsentFormEditor';
 import DesktopOnly from '@/components/DesktopOnly';
+import SettingsSummary from '@/components/SettingsSummary';
+import { hoursSummary, stationsSummary, commissionSummary, policiesSummary, remindersSummary } from '@/lib/settingsSummaries.mjs';
 // import SmartSchedulingSettings from '@/components/SmartSchedulingSettings'; // smart scheduling temporarily hidden
 import SMSSettings from '@/components/SMSSettings';
 import MessageUsage from '@/components/MessageUsage';
@@ -392,6 +394,7 @@ export default function SettingsPage() {
 
   const [hours, setHours] = useState(defaultHours());
   const [hoursSaving, setHoursSaving] = useState(false);
+  const [hoursSet, setHoursSet] = useState(false); // saved before, rather than the defaults
   const [hoursSaved, setHoursSaved] = useState(false);
 
   const [stations, setStations] = useState([]);
@@ -440,7 +443,7 @@ export default function SettingsPage() {
         setWalkInUrl(window.location.origin + '/studio-booking?s=' + account.studio_id);
         // Swap in the short vanta.tattoo link once it loads; the long link still works.
         getBookingLink().then(({ slug }) => { if (!slug) return; setBookingSlug(slug); setSlugDraft(slug); setWalkInUrl(`${SHORT_LINK_BASE}/b/${slug}`); }).catch(() => {});
-        if (hoursData.hours?.length === 7) setHours(hoursData.hours);
+        if (hoursData.hours?.length === 7) { setHours(hoursData.hours); setHoursSet(true); }
         setStations(stationsData.stations ?? []);
         setConsentTemplates(templateData.templates ?? []);
         setWidgetConsentTemplateId(account.studio?.widget_consent_template_id ?? '');
@@ -995,6 +998,7 @@ export default function SettingsPage() {
 
         <section style={s.card}>
           <h2 style={s.sectionTitle}>{t('hours')}</h2>
+          <SettingsSummary key={hoursSet ? 'set' : 'new'} startOpen={!hoursSet} summary={hoursSummary(hours)} savedSignal={hoursSaved}>
           <div style={s.hoursGrid}>
             {hours.map((day, i) => (
               <div key={i} className="studio-hours-row" style={s.hoursRow}>
@@ -1036,6 +1040,7 @@ export default function SettingsPage() {
           <button onClick={handleSaveHours} style={s.saveBtn} disabled={hoursSaving}>
             {hoursSaving ? t('saving') : hoursSaved ? t('saved') : t('save_hours')}
           </button>
+          </SettingsSummary>
         </section>
         </div>
         <div className="settings-span-5 settings-column">
@@ -1081,6 +1086,7 @@ export default function SettingsPage() {
               onCancel={() => setStationLastDayTarget(null)}
             />
           )}
+          <SettingsSummary summary={stationsSummary(stations)}>
           <div style={s.stationList}>
             {stations.map(st => (
               <div key={st.id} style={s.stationRow}>
@@ -1164,6 +1170,7 @@ export default function SettingsPage() {
           <button onClick={handleAddStation} style={s.saveBtn} disabled={stationLoading}>
             {t('add_station')}
           </button>
+          </SettingsSummary>
         </section>
         </div>
         </>}
@@ -1176,6 +1183,7 @@ export default function SettingsPage() {
             <h2 style={s.sectionTitle}>Commission</h2>
             <p style={s.sectionDesc}>Set the studio share for each booking source. The remainder is paid to the artist. Imported bookings aren’t included in payouts, since they were settled before you moved to Vanta.</p>
           </div>
+          <SettingsSummary summary={commissionSummary(walkinCut, personalCut)} savedSignal={saved}>
           <form onSubmit={handleSaveProfile} style={s.paymentsForm}>
             <div style={s.field}>
               <div className="studio-commission-grid" style={s.commissionGrid}>
@@ -1247,6 +1255,7 @@ export default function SettingsPage() {
               {saving ? t('saving') : saved ? t('saved') : t('save_changes')}
             </button>
           </form>
+          </SettingsSummary>
         </section>
 
         <div className="settings-span-12 settings-cell"><ArtistCommissionOverrides styles={s} defaults={{ studio: walkinCut, personal: personalCut }} /></div>
@@ -1259,6 +1268,7 @@ export default function SettingsPage() {
             <h2 style={s.sectionTitle}>Cancelling and moving bookings</h2>
             <p style={s.sectionDesc}>What clients can do once they’ve booked, and what happens to their deposit. Clients see this before they pay.</p>
           </div>
+          <SettingsSummary summary={policiesSummary({ depositRefundable, cancelWindow, rescheduleNotice })} savedSignal={saved}>
           <form onSubmit={handleSaveProfile} style={s.paymentsForm}>
             <div className="studio-payment-setting" style={s.paymentSetting}>
               <div style={s.paymentSettingCopy}>
@@ -1363,6 +1373,7 @@ export default function SettingsPage() {
               {saving ? t('saving') : saved ? t('saved') : t('save_changes')}
             </button>
           </form>
+          </SettingsSummary>
         </section>
         </>}
 
@@ -1630,6 +1641,7 @@ export default function SettingsPage() {
         <section className="settings-span-6" style={s.card}>
           <h2 style={s.sectionTitle}>Emails</h2>
           <p style={s.sectionDesc}>Booking confirmation is always sent. Choose up to 2 reminder emails for your clients.</p>
+          <SettingsSummary summary={remindersSummary({ sendReminder7d, sendReminder3d, sendReminder24h })} savedSignal={saved}>
           <p id="email-reminder-limit" role="status" style={{ fontSize: '0.8rem', color: selectedReminderCount > 2 ? 'var(--color-danger)' : 'var(--text-muted)', margin: 0 }}>
             {selectedReminderCount > 2
               ? 'Turn off a reminder before saving. You can select up to 2.'
@@ -1709,6 +1721,7 @@ export default function SettingsPage() {
           <button onClick={saveProfile} style={s.saveBtn} disabled={saving || selectedReminderCount > 2}>
             {saving ? t('saving') : saved ? t('saved') : t('save')}
           </button>
+          </SettingsSummary>
         </section>
 
         <div className="settings-span-6 settings-cell"><SMSSettings styles={s} /></div>

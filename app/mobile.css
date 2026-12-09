@@ -790,3 +790,5 @@
 .settings-advanced > summary::-webkit-details-marker { display: none; }
 .settings-advanced > summary::after { content: '▾'; margin-left: .4rem; font-size: .7rem; transition: transform 150ms ease; }
 .settings-advanced[open] > summary::after { transform: rotate(180deg); }
+.settings-summary { display: flex; align-items: center; gap: 1rem; justify-content: space-between; flex-wrap: wrap; }
+.settings-summary p { margin: 0; flex: 1 1 220px; min-width: 0; font-size: .92rem; line-height: 1.55; color: var(--text); text-wrap: pretty; }
