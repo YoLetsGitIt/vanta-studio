@@ -1188,8 +1188,8 @@ export default function SettingsPage() {
             <div style={s.field}>
               <div className="studio-commission-grid" style={s.commissionGrid}>
                 {[
-                  { label: 'Studio & walk-in', description: 'Bookings sourced or recorded by the studio.', sources: ['Studio', 'Walk-in'], value: walkinCut, set: setWalkinCut },
-                  { label: 'Personal & app', description: 'Bookings brought in by an artist, or made in the Vanta app.', sources: ['Personal', 'App'], value: personalCut, set: setPersonalCut },
+                  { label: 'Studio bookings & walk-ins', description: 'Bookings that come in through the studio, or that the studio adds.', sources: ['Studio', 'Walk-in'], value: walkinCut, set: setWalkinCut },
+                  { label: 'Artists’ own & Vanta app', description: 'Bookings an artist brings in themselves, or that clients make with them in the Vanta app.', sources: ['Artist’s own', 'Vanta app'], value: personalCut, set: setPersonalCut },
                 ].map(({ label, description, sources, value, set }) => {
                   const parsedValue = parseFloat(value);
                   const studioShare = Number.isFinite(parsedValue) ? Math.min(100, Math.max(0, parsedValue)) : 0;

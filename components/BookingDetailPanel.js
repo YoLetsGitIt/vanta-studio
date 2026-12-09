@@ -741,7 +741,7 @@ export default function BookingDetailPanel({
             {source && (
               // Studio, walk-in or personal: decides how the money is counted.
               <span className="studio-bdp-source" style={{ ...p.typeTag, color: 'var(--text-muted)' }} title="Booking source">
-                {{ studio: 'Studio booking', walkin: 'Walk-in', personal: 'Personal booking', app: 'Booked in the app', import: 'Imported booking' }[normalizeBookingSource(source)]}
+                {{ studio: 'Studio booking', walkin: 'Walk-in', personal: 'Artist’s own booking', app: 'Booked in the Vanta app', import: 'Imported booking' }[normalizeBookingSource(source)]}
               </span>
             )}
             {clientAge != null && clientAge < 18 && <Pill tone="warning">{t('bdp_minor')}</Pill>}
