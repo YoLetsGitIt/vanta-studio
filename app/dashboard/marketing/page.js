@@ -10,6 +10,7 @@ import MarketingSettings from '@/components/marketing/Settings';
 import History from '@/components/marketing/History';
 import { getMarketing } from '@/lib/api';
 import styles from '@/components/marketing/marketing.module.css';
+import DesktopOnly from '@/components/DesktopOnly';
 
 const SECTIONS = ['templates', 'history', 'settings'];
 const SECTION_COPY = {
@@ -26,7 +27,15 @@ function SectionIcon({ section }) {
   </svg>;
 }
 
-export default function MarketingPage() {
+export default function MarketingPageGate() {
+  return (
+    <DesktopOnly feature="Marketing" why="Writing emails and choosing who gets them needs a bigger screen.">
+      <MarketingPage />
+    </DesktopOnly>
+  );
+}
+
+function MarketingPage() {
   const { t: mt } = useLanguage();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');

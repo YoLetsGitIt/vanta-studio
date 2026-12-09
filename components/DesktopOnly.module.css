@@ -1,0 +1,6 @@
+.page, .card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .6rem; box-sizing: border-box; color: var(--text); }
+.page { min-height: 60svh; justify-content: center; padding: 2rem max(16px, env(safe-area-inset-left, 0px)); }
+.card { grid-column: 1 / -1; padding: 1.5rem 1.25rem; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-card); }
+.icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--bg-chip); color: var(--text-dim); }
+.title { margin: .25rem 0 0; font-size: 1.05rem; font-weight: 650; letter-spacing: -.01em; text-wrap: balance; }
+.body { margin: 0 0 .4rem; max-width: 34ch; font-size: .88rem; line-height: 1.55; color: var(--text-dim); text-wrap: pretty; }
