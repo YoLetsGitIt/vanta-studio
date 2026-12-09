@@ -33,6 +33,10 @@ export function StudioSetupLinks() {
           <span className={styles.shortcutCopy}><strong id="account-setup-checklist-title">Setup checklist</strong><span id="account-setup-checklist-description">Review your studio, artists and booking setup.</span></span>
           <ArrowIcon />
         </a>
+        <a className={styles.shortcutLink} href="/dashboard/whats-new" aria-labelledby="account-whats-new-title" aria-describedby="account-whats-new-description">
+          <span className={styles.shortcutCopy}><strong id="account-whats-new-title">What’s new</strong><span id="account-whats-new-description">Everything that’s changed in Vanta Studio, newest first.</span></span>
+          <ArrowIcon />
+        </a>
         <a className={styles.shortcutLink} href="/dashboard/import" aria-labelledby="account-import-title" aria-describedby="account-import-description">
           <span className={styles.shortcutCopy}><strong id="account-import-title">Import data</strong><span id="account-import-description">Bring clients and appointments from Acuity, Jotform or a CSV.</span></span>
           <ArrowIcon />
