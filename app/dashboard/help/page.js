@@ -121,6 +121,7 @@ export default function HelpPage() {
         </div>
         <div className={st.rowActions}>
           <Link className="studio-button studio-button--secondary" href="/dashboard/setup">Setup</Link>
+          <Link className="studio-button studio-button--secondary" href="/dashboard/whats-new">What’s new</Link>
           {SETUP_CALL_URL && <a className="studio-button" href={SETUP_CALL_URL} target="_blank" rel="noreferrer">Book a setup call</a>}
         </div>
       </section>

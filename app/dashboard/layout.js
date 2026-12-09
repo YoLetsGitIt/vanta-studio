@@ -27,6 +27,8 @@ import { syncAccountTheme } from '@/lib/accountTheme';
 import { guideSeen, markGuideSeen } from '@/lib/guides';
 import { SETUP_STEPS, isStepDone, setupReturn, clearSetupReturn } from '@/lib/studioSetup';
 import setupStyles from '@/components/StudioSetup.module.css';
+import WhatsNew from '@/components/WhatsNew';
+import { unseenReleases, markReleasesSeen } from '@/lib/whatsNew';
 
 const NAV = [
   { href: '/dashboard/schedule',     tKey: 'nav_schedule',  icon: GridCalIcon },
@@ -155,6 +157,7 @@ function DashboardShell({ children }) {
   const [tourStep, setTourStep] = useState(null);
   const [setupState, setSetupState] = useState(null);
   const [setupBack, setSetupBack] = useState('');
+  const [whatsNew, setWhatsNew] = useState(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [fullNavigation, setFullNavigation] = useState(false);
   const [pendingArtists, setPendingArtists] = useState(0);
@@ -262,6 +265,13 @@ function DashboardShell({ children }) {
       const requestedByRoute = new URLSearchParams(window.location.search).get('tour') === '1';
       if (requestedByRoute) window.history.replaceState({}, '', '/dashboard/schedule');
       const seen = guideSeen(session.user, 'tour');
+      // What's new: a brand-new account starts from today's release (it's all new to them);
+      // everyone else sees the releases since they last looked, once.
+      if (!seen) markReleasesSeen(session.user);
+      else if (!requestedByRoute) {
+        const fresh = unseenReleases(session.user);
+        if (fresh.length) setWhatsNew(fresh);
+      }
       const onboarding = await getStudioOnboarding().catch(() => null);
       setSetupState(onboarding);
       // A brand-new studio (no hours, no artists) starts in guided setup instead of the
@@ -472,6 +482,8 @@ function DashboardShell({ children }) {
           <button type="button" aria-label="Stay here and close" onClick={() => { clearSetupReturn(); setSetupBack(''); }}>✕</button>
         </div>
       )}
+
+      {whatsNew && tourStep === null && <WhatsNew releases={whatsNew} onClose={() => { markReleasesSeen(user); setWhatsNew(null); }} />}
 
       {tourStep !== null && (
         <DashboardTour

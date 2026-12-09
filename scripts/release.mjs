@@ -75,6 +75,18 @@ if (deployedSha && out('git rev-parse HEAD').startsWith(deployedSha) && !changes
   process.exit(0);
 }
 
+// ── 3b. What's new ──────────────────────────────────────────────────────────
+// Studios see a "What's new" dialog for each release note in lib/whatsNew.js. A release
+// with nothing for studios to notice can go without one, but say so.
+if (known) {
+  let noted = true;
+  try { run(`git diff --quiet ${deployedSha} HEAD -- lib/whatsNew.js`, { stdio: 'ignore' }); noted = false; } catch { /* changed */ }
+  if (!noted) {
+    console.log('\n⚠ No new "What\'s new" note in lib/whatsNew.js since the last deploy, so studios won\'t be told about this release.');
+    if (!(await confirm('Publish without one?'))) fail('Stopped. Add an entry to RELEASES in lib/whatsNew.js and release again.');
+  }
+}
+
 // ── 4. Build, push, publish ─────────────────────────────────────────────────
 step('Building');
 run('npx next build');
