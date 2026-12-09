@@ -106,7 +106,7 @@ export default function SidebarNeedsAction({ paymentRecording, onNavigate }) {
   const total = groups.reduce((n, g) => n + g.items.length, 0);
 
   return (
-    <section className={styles.wrap} aria-labelledby="needs-action-title">
+    <section className={styles.wrap} aria-labelledby="needs-action-title" data-guide="needs-action">
       <h2 id="needs-action-title" className={styles.title}>
         Needs action {total > 0 && <span className={styles.total}>{total}</span>}
       </h2>

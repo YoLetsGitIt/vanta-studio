@@ -17,6 +17,9 @@ import { registerServiceWorker } from '@/lib/push';
 import { useHideHeaderOnScroll } from '@/lib/useHideHeaderOnScroll';
 import SidebarCalendar from '@/components/SidebarCalendar';
 import SidebarNeedsAction from '@/components/SidebarNeedsAction';
+import GuideRunner from '@/components/GuideRunner';
+import PracticeCoach from '@/components/PracticeCoach';
+import { installPracticeFetch } from '@/lib/practice';
 import GlobalBookingPanel from '@/components/GlobalBookingPanel';
 import SpaceAccent from '@/components/SpaceAccent';
 import { ScheduleBootSkeleton } from '@/components/ScheduleSkeleton';
@@ -36,7 +39,8 @@ const NAV = [
 ];
 
 const MOBILE_NAV = [NAV[0], NAV[3], NAV[2]];
-const MORE_NAV = [NAV[1], NAV[4], NAV[5], NAV[6], { href: '/dashboard/settings', tKey: 'settings', icon: GearIcon }];
+const HELP_NAV = { href: '/dashboard/help', tKey: 'nav_help', icon: HelpIcon };
+const MORE_NAV = [NAV[1], NAV[4], NAV[5], NAV[6], HELP_NAV, { href: '/dashboard/settings', tKey: 'settings', icon: GearIcon }];
 
 const TOUR_STEPS = [
   {
@@ -202,7 +206,7 @@ function DashboardShell({ children }) {
     return () => window.removeEventListener('vanta:open-new-appointment', openAppointment);
   }, []);
 
-  useEffect(() => { initTheme(); }, []);
+  useEffect(() => { initTheme(); installPracticeFetch(); }, []);
 
   // "Back to setup" while a guided-setup trip to Settings, Artists or the importer is open.
   useEffect(() => {
@@ -342,7 +346,7 @@ function DashboardShell({ children }) {
           <SpaceAccent />
           <span style={s.logoMark}>vanta</span><span style={s.logoSub}>studio</span>
         </Link>
-        <button type="button" className="studio-button studio-button--sm studio-mobile-new" aria-label={t('new_appointment')} onClick={() => { setAppointmentSlot(null); setAppointmentPanelOpen(true); }}>
+        <button type="button" data-guide="new-appointment" className="studio-button studio-button--sm studio-mobile-new" aria-label={t('new_appointment')} onClick={() => { setAppointmentSlot(null); setAppointmentPanelOpen(true); }}>
           <PlusIcon />{t('new_short')}
         </button>
       </header>
@@ -392,6 +396,14 @@ function DashboardShell({ children }) {
                   </Link>
                 );
               })}
+              <Link
+                href={HELP_NAV.href}
+                aria-current={pathname.startsWith(HELP_NAV.href) ? 'page' : undefined}
+                style={{ ...s.navItem, ...(pathname.startsWith(HELP_NAV.href) ? s.navActive : {}), color: pathname.startsWith(HELP_NAV.href) ? 'var(--accent)' : 'var(--text-muted)' }}
+              >
+                <HelpIcon size={16} />
+                <span style={{ fontWeight: pathname.startsWith(HELP_NAV.href) ? 600 : 400 }}>{t('nav_help')}</span>
+              </Link>
             </nav>
             <Link
               href="/dashboard/settings"
@@ -451,6 +463,8 @@ function DashboardShell({ children }) {
       />
 
       <GlobalBookingPanel />
+      <GuideRunner />
+      <PracticeCoach />
 
       {setupBack && (
         <div className={`studio-button ${setupStyles.returnPill}`}>
@@ -605,6 +619,16 @@ function GridCalIcon({ size = 16 }) {
       <path d="M1.5 6.5h13" stroke="currentColor" strokeWidth="1.2" />
       <path d="M5.5 1.5v2M10.5 1.5v2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
       <path d="M4.5 9.5h2M9.5 9.5h2M4.5 12h2M9.5 12h2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function HelpIcon({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6" />
+      <path d="M12 17h.01" />
     </svg>
   );
 }

@@ -339,6 +339,7 @@ function DoneStep({ facts, onBack }) {
       <div className={st.nav}>
         <button type="button" className="studio-button studio-button--ghost" onClick={onBack}>Back</button>
         <div className={st.navRight}>
+          <Link className="studio-button studio-button--secondary" href="/dashboard/help">Try a practice booking</Link>
           <Link className="studio-button studio-button--secondary" href="/dashboard/schedule?tour=1">Take the tour</Link>
           <Link className="studio-button" href="/dashboard/schedule">Go to your schedule</Link>
         </div>

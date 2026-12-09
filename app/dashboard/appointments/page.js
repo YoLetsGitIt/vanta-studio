@@ -344,7 +344,7 @@ function AppointmentsInner() {
       )}
       {cancelTarget && (
         <RejectBookingModal
-          title={t('cancel_booking_title')}
+          title={t('cancel_booking_title')} tip="first-cancel"
           placeholder="Reason for cancellation…"
           confirmLabel={t('cancel_booking_confirm')}
           saving={actionLoading}

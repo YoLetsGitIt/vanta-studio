@@ -1,0 +1,25 @@
+.back { align-self: flex-start; font-size: .82rem; color: var(--text-dim); text-decoration: none; }
+.tour { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.videoWrap { min-width: 0; }
+.chapters { min-width: 0; display: flex; flex-direction: column; gap: .3rem; }
+.chapters ol { list-style: none; margin: .5rem 0 0; padding: 0; max-height: 340px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+.chapters button { width: 100%; display: flex; gap: .7rem; align-items: baseline; padding: .45rem .5rem; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: .84rem; text-align: left; cursor: pointer; }
+.chapters button span { flex: 0 0 2.6rem; color: var(--text-faint); font-variant-numeric: tabular-nums; font-size: .78rem; }
+.meta { margin: 0; font-size: .78rem; color: var(--text-faint); }
+.connected { margin: var(--space-4) 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: .6rem; }
+.connected div { padding: .9rem 1rem; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-card); }
+.connected dt { font-weight: 600; font-size: .88rem; margin-bottom: .25rem; }
+.connected dd { margin: 0; font-size: .82rem; line-height: 1.5; color: var(--text-dim); }
+.features { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.feature { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.feature:not(:has(img)) { grid-template-columns: minmax(0, 1fr); }
+.shot { width: 150px; max-width: 100%; border-radius: 18px; border: 1px solid var(--border); }
+.section { margin: 0; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-faint); }
+.featureTitle { margin: .2rem 0 .3rem; font-size: .95rem; font-weight: 600; }
+.featureText { margin: 0; max-width: 60ch; font-size: .86rem; line-height: 1.55; color: var(--text-dim); }
+@media (hover: hover) and (pointer: fine) { .chapters button:hover { background: var(--bg-row-hover); } }
+@media (max-width: 760px) {
+  .tour { grid-template-columns: minmax(0, 1fr); }
+  .feature { grid-template-columns: 96px minmax(0, 1fr); }
+  .shot { width: 96px; border-radius: 12px; }
+}
