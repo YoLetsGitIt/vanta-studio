@@ -9,6 +9,7 @@ import { GUIDES, startGuide } from '@/lib/helpGuides';
 import { HELP_VIDEOS } from '@/lib/helpVideos';
 import { startPractice } from '@/lib/practice';
 import Dialog from '@/components/ui/Dialog';
+import DesktopOnly from '@/components/DesktopOnly';
 import st from './help.module.css';
 
 const SETUP_CALL_URL = process.env.NEXT_PUBLIC_SETUP_CALL_URL || '';
@@ -42,6 +43,7 @@ export default function HelpPage() {
       </header>
 
       {practiceShown && (
+        <DesktopOnly compact feature="The practice booking" why="It walks you around the schedule and booking panel side by side, which needs a bigger screen.">
         <section className={st.practice} aria-labelledby="practice-title">
           <div>
             <p className={st.eyebrow}>Try it</p>
@@ -50,6 +52,7 @@ export default function HelpPage() {
           </div>
           <button type="button" className="studio-button" onClick={practice} disabled={starting}>{starting ? 'Starting…' : 'Start practice booking'}</button>
         </section>
+        </DesktopOnly>
       )}
 
       {guides.length > 0 && (
