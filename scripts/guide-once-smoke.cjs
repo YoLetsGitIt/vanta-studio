@@ -46,7 +46,7 @@ let browser;
     assert.equal(first.shown, true, 'A brand new studio sees the tour');
     assert.ok(first.saved.some(data => data?.studio_tour_seen), 'Showing it records it on the account straight away');
 
-    const elsewhere = await open({ metadata: { studio_tour_seen: '2026-11-28T00:00:00Z' }, local: false });
+    const elsewhere = await open({ metadata: { studio_whats_new_seen: '9999-12-31', studio_tour_seen: '2026-11-28T00:00:00Z' }, local: false });
     assert.equal(elsewhere.shown, false, 'Seen on the account: not again in another browser');
     assert.equal(elsewhere.saved.length, 0, 'Nothing more to save');
 
@@ -54,7 +54,7 @@ let browser;
     assert.equal(before.shown, false, 'Seen in this browser before: not again');
     assert.ok(before.saved.some(data => data?.studio_tour_seen), 'And it is copied onto the account');
 
-    const replay = await open({ metadata: { studio_tour_seen: '2026-11-28T00:00:00Z' }, local: true, query: '?tour=1' });
+    const replay = await open({ metadata: { studio_whats_new_seen: '9999-12-31', studio_tour_seen: '2026-11-28T00:00:00Z' }, local: true, query: '?tour=1' });
     assert.equal(replay.shown, true, '?tour=1 still replays it');
     console.log('PASS the tour shows once ever (account record, browser record copied, replay link)');
   } finally {
