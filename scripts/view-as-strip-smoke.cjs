@@ -14,7 +14,7 @@ const ID = '22222222-2222-4222-8222-222222222222';
       await setup(context);
       await context.addInitScript(id => {
         if (window !== window.top) return;
-        const user = { id, email: 'studio@example.test', user_metadata: { studio_tour_seen: 'x', studio_artist_guide_seen: 'x' } };
+        const user = { id, email: 'studio@example.test', user_metadata: { studio_whats_new_seen: '9999-12-31', studio_tour_seen: 'x', studio_artist_guide_seen: 'x' } };
         localStorage.setItem('sb-aznxvdnpvbcofaqxgmtu-auth-token', JSON.stringify({ access_token: 't', refresh_token: 'r', expires_at: 2000000000, user }));
         sessionStorage.setItem('vanta-view-as', 'vview.' + btoa(JSON.stringify({ sub: id, exp: 4102444800, studio: 'Tattoora Body Art Studio' })) + '.x');
       }, ID);
