@@ -834,3 +834,13 @@ textarea {
 @media (hover: hover) and (pointer: fine) { .vanta-password-toggle:hover { color: var(--text); background: var(--bg-row-hover); } }
 .vanta-password-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 @media (pointer: coarse) { .vanta-password-toggle { min-height: 44px; } }
+
+/* Sidebar / More menu: "Finish setup" until the checklist is done or hidden. */
+.studio-setup-nudge { display: flex; flex-direction: column; gap: .45rem; margin: 0 0 .5rem; padding: .65rem .75rem; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); text-decoration: none; transition: border-color 150ms; }
+.studio-setup-nudge[aria-current="page"] { border-color: var(--text-dim); }
+.studio-setup-nudge-text { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; font-size: .8rem; }
+.studio-setup-nudge-text strong { font-weight: 600; }
+.studio-setup-nudge-text span { color: var(--text-dim); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.studio-setup-nudge-bar { height: 3px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.studio-setup-nudge-bar span { display: block; height: 100%; background: var(--text); border-radius: inherit; transition: width 300ms cubic-bezier(0.23, 1, 0.32, 1); }
+@media (hover: hover) and (pointer: fine) { .studio-setup-nudge:hover { border-color: var(--border-strong); } }

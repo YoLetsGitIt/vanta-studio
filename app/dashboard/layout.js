@@ -7,7 +7,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { getSupabase } from '@/lib/supabase';
 import { getStudioSession, getViewAs, endViewAs, ADMIN_URL } from '@/lib/viewAs';
-import { getMyStudioAccount, getStudioArtists, startBillingCheckout, openBillingPortal } from '@/lib/api';
+import { getMyStudioAccount, getStudioArtists, getStudioOnboarding, startBillingCheckout, openBillingPortal } from '@/lib/api';
 import { initTheme } from '@/lib/theme';
 import { useLanguage, LanguageProvider } from '@/lib/i18n';
 import NewAppointmentPanel from '@/components/NewAppointmentPanel';
@@ -22,6 +22,8 @@ import SpaceAccent from '@/components/SpaceAccent';
 import { ScheduleBootSkeleton } from '@/components/ScheduleSkeleton';
 import { syncAccountTheme } from '@/lib/accountTheme';
 import { guideSeen, markGuideSeen } from '@/lib/guides';
+import { SETUP_STEPS, isStepDone, setupReturn, clearSetupReturn } from '@/lib/studioSetup';
+import setupStyles from '@/components/StudioSetup.module.css';
 
 const NAV = [
   { href: '/dashboard/schedule',     tKey: 'nav_schedule',  icon: GridCalIcon },
@@ -147,6 +149,8 @@ function DashboardShell({ children }) {
   const [appointmentPanelOpen, setAppointmentPanelOpen] = useState(false);
   const [appointmentSlot, setAppointmentSlot] = useState(null);
   const [tourStep, setTourStep] = useState(null);
+  const [setupState, setSetupState] = useState(null);
+  const [setupBack, setSetupBack] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
   const [fullNavigation, setFullNavigation] = useState(false);
   const [pendingArtists, setPendingArtists] = useState(0);
@@ -200,6 +204,12 @@ function DashboardShell({ children }) {
 
   useEffect(() => { initTheme(); }, []);
 
+  // "Back to setup" while a guided-setup trip to Settings, Artists or the importer is open.
+  useEffect(() => {
+    setSetupBack(pathname.startsWith('/dashboard/setup') ? '' : setupReturn());
+    if (pathname.startsWith('/dashboard/setup')) getStudioOnboarding().then(setSetupState).catch(() => {});
+  }, [pathname]);
+
   useEffect(() => {
     const settingsTab = TOUR_STEPS[tourStep]?.settingsTab;
     if (settingsTab) document.body.dataset.vantaTourSettingsTab = settingsTab;
@@ -248,6 +258,19 @@ function DashboardShell({ children }) {
       const requestedByRoute = new URLSearchParams(window.location.search).get('tour') === '1';
       if (requestedByRoute) window.history.replaceState({}, '', '/dashboard/schedule');
       const seen = guideSeen(session.user, 'tour');
+      const onboarding = await getStudioOnboarding().catch(() => null);
+      setSetupState(onboarding);
+      // A brand-new studio (no hours, no artists) starts in guided setup instead of the
+      // tour; the tour is offered at the end of it. Someone joining a studio that's
+      // already set up gets the tour as before.
+      const freshStudio = onboarding?.facts && !onboarding.facts.hours_saved && onboarding.facts.approved_artists === 0;
+      if (!requestedByRoute && !seen && !guideSeen(session.user, 'setup') && freshStudio) {
+        markGuideSeen(session.user, 'setup');
+        markGuideSeen(session.user, 'tour');
+        if (!window.location.pathname.startsWith('/dashboard/setup')) router.replace('/dashboard/setup/start');
+        setReady(true);
+        return;
+      }
       if (requestedByRoute || !seen) setTourStep(0);
       markGuideSeen(session.user, 'tour');
       setReady(true);
@@ -291,6 +314,8 @@ function DashboardShell({ children }) {
   }
 
   const displayName = studioName || 'Studio';
+  const setupDone = setupState ? SETUP_STEPS.filter(step => isStepDone(setupState, step.id)).length : 0;
+  const setupLeft = setupState && !setupState.dismissed ? SETUP_STEPS.length - setupDone : 0;
 
   function finishTour() {
     if (user) markGuideSeen(user, 'tour');
@@ -338,6 +363,12 @@ function DashboardShell({ children }) {
           </div>
 
           <div className="studio-dashboard-sidebar-bottom" style={s.sidebarBottom}>
+            {setupLeft > 0 && (
+              <Link href="/dashboard/setup" className="studio-setup-nudge" aria-current={pathname.startsWith('/dashboard/setup') ? 'page' : undefined}>
+                <span className="studio-setup-nudge-text"><strong>Finish setup</strong><span>{setupDone} of {SETUP_STEPS.length} done</span></span>
+                <span className="studio-setup-nudge-bar" aria-hidden="true"><span style={{ width: `${(setupDone / SETUP_STEPS.length) * 100}%` }} /></span>
+              </Link>
+            )}
             <nav className="studio-dashboard-navigation" aria-label="Studio navigation" style={s.nav}>
               {NAV.map(({ href, tKey, icon: Icon }, index) => {
                 const active = pathname.startsWith(href);
@@ -402,6 +433,7 @@ function DashboardShell({ children }) {
         <Dialog title={t('nav_more')} onClose={() => setMoreOpen(false)} footer={<button type="button" className="studio-button studio-button--secondary" onClick={() => setMoreOpen(false)}>{t('close')}</button>}>
           <p className="studio-mobile-studio-name">{displayName}</p>
           <div className="studio-mobile-needs-action"><SidebarNeedsAction paymentRecording={paymentRecording} onNavigate={() => setMoreOpen(false)} /></div>
+          {setupLeft > 0 && <Link href="/dashboard/setup" className="studio-setup-nudge" onClick={() => setMoreOpen(false)}><span className="studio-setup-nudge-text"><strong>Finish setup</strong><span>{setupDone} of {SETUP_STEPS.length} done</span></span></Link>}
           <nav className="studio-mobile-menu" aria-label="More studio navigation">
             {(fullNavigation ? [...NAV, MORE_NAV.find(item => item.href === '/dashboard/settings')] : MORE_NAV).map(({ href, tKey, icon: Icon }) => (
               <Link key={href} href={href} onClick={() => setMoreOpen(false)} aria-current={pathname.startsWith(href) ? 'page' : undefined} aria-label={navLabel(href, t(tKey))}><Icon size={20} />{t(tKey)}{pendingFor(href) > 0 && <span aria-hidden="true" style={s.navCount}>{pendingFor(href)}</span>}</Link>
@@ -419,6 +451,13 @@ function DashboardShell({ children }) {
       />
 
       <GlobalBookingPanel />
+
+      {setupBack && (
+        <div className={`studio-button ${setupStyles.returnPill}`}>
+          <Link href={setupBack} style={{ color: 'inherit', textDecoration: 'none' }} onClick={() => { clearSetupReturn(); setSetupBack(''); }}>← Back to setup</Link>
+          <button type="button" aria-label="Stay here and close" onClick={() => { clearSetupReturn(); setSetupBack(''); }}>✕</button>
+        </div>
+      )}
 
       {tourStep !== null && (
         <DashboardTour
