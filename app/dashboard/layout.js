@@ -22,6 +22,8 @@ import SpaceAccent from '@/components/SpaceAccent';
 import { ScheduleBootSkeleton } from '@/components/ScheduleSkeleton';
 import { syncAccountTheme } from '@/lib/accountTheme';
 import { guideSeen, markGuideSeen } from '@/lib/guides';
+import WhatsNew from '@/components/WhatsNew';
+import { unseenReleases, markReleasesSeen } from '@/lib/whatsNew';
 
 const NAV = [
   { href: '/dashboard/schedule',     tKey: 'nav_schedule',  icon: GridCalIcon },
@@ -147,6 +149,7 @@ function DashboardShell({ children }) {
   const [appointmentPanelOpen, setAppointmentPanelOpen] = useState(false);
   const [appointmentSlot, setAppointmentSlot] = useState(null);
   const [tourStep, setTourStep] = useState(null);
+  const [whatsNew, setWhatsNew] = useState(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [fullNavigation, setFullNavigation] = useState(false);
   const [pendingArtists, setPendingArtists] = useState(0);
@@ -248,6 +251,13 @@ function DashboardShell({ children }) {
       const requestedByRoute = new URLSearchParams(window.location.search).get('tour') === '1';
       if (requestedByRoute) window.history.replaceState({}, '', '/dashboard/schedule');
       const seen = guideSeen(session.user, 'tour');
+      // What's new: a brand-new account starts from today's release (it's all new to them);
+      // everyone else sees the releases since they last looked, once.
+      if (!seen) markReleasesSeen(session.user);
+      else if (!requestedByRoute) {
+        const fresh = unseenReleases(session.user);
+        if (fresh.length) setWhatsNew(fresh);
+      }
       if (requestedByRoute || !seen) setTourStep(0);
       markGuideSeen(session.user, 'tour');
       setReady(true);
@@ -419,6 +429,8 @@ function DashboardShell({ children }) {
       />
 
       <GlobalBookingPanel />
+
+      {whatsNew && tourStep === null && <WhatsNew releases={whatsNew} onClose={() => { markReleasesSeen(user); setWhatsNew(null); }} />}
 
       {tourStep !== null && (
         <DashboardTour
