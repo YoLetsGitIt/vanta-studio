@@ -15,7 +15,7 @@ async function setup(context) {
   await context.addInitScript(() => {
     if (window !== window.top) return;
     // A returning studio: the one-time guides are already seen (on the account; lib/guides).
-    const user = { id: '22222222-2222-4222-8222-222222222222', email: 'studio@example.test', user_metadata: { studio_tour_seen: '2026-01-01T00:00:00Z', studio_artist_guide_seen: '2026-01-01T00:00:00Z' } };
+    const user = { id: '22222222-2222-4222-8222-222222222222', email: 'studio@example.test', user_metadata: { studio_whats_new_seen: '9999-12-31', studio_tour_seen: '2026-01-01T00:00:00Z', studio_artist_guide_seen: '2026-01-01T00:00:00Z' } };
     localStorage.setItem('sb-aznxvdnpvbcofaqxgmtu-auth-token', JSON.stringify({ access_token: 'test-access-token', refresh_token: 'test-refresh-token', expires_at: 2000000000, user }));
     localStorage.setItem(`vanta-studio-tour:${user.id}`, 'complete');
     localStorage.setItem(`vanta-studio-artist-guide:${user.id}`, 'complete');
@@ -51,7 +51,7 @@ async function closeAppointment(page) {
   await page.waitForFunction(() => document.querySelector('.studio-appointment-panel')?.getAttribute('aria-hidden') === 'true' || document.querySelector('dialog[open][role="alertdialog"]'));
   const discard = page.getByRole('button', { name: 'Discard appointment', exact: true });
   if (await discard.isVisible()) await discard.click();
-  await page.getByRole('dialog', { name: 'New Appointment', exact: true }).waitFor({ state: 'hidden' });
+  await page.getByRole('dialog', { name: 'New booking', exact: true }).waitFor({ state: 'hidden' });
 }
 
 const layoutErrors = [];

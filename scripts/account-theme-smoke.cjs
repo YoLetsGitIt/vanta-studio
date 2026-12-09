@@ -15,7 +15,7 @@ async function open({ id = A, account = {}, session = account, local, record, vi
   await context.addInitScript(([id, session, local, record, viewAs]) => {
     if (window !== window.top || sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
-    const seen = { studio_tour_seen: 'x', studio_artist_guide_seen: 'x' };
+    const seen = { studio_whats_new_seen: '9999-12-31', studio_tour_seen: 'x', studio_artist_guide_seen: 'x' };
     localStorage.setItem('seed-user', JSON.stringify({ id, email: 'studio@example.test', user_metadata: { ...seen, ...session } }));
     if (local) localStorage.setItem('vanta-theme', local);
     if (record) localStorage.setItem('vanta-theme-account', JSON.stringify(record));
