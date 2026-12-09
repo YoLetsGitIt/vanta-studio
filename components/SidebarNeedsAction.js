@@ -104,45 +104,77 @@ export default function SidebarNeedsAction({ paymentRecording, onNavigate }) {
     { key: 'reimburse', title: 'Reimbursements', tone: 'warning', items: (data.pending_reimbursements ?? []).map(r => ({ id: r.id, title: r.artist_name ?? 'Artist', lines: [`$${Number(r.amount ?? 0).toFixed(2)}${r.description ? ` · ${r.description}` : ''}`], href: '/dashboard/financial' })) },
   ].filter(g => g.items.length);
   const total = groups.reduce((n, g) => n + g.items.length, 0);
+  // Three plain sections instead of a stack of folders: what to answer, what to finish,
+  // and money. Each shows its most urgent few (groups are listed most urgent first).
+  const SECTIONS = [
+    ['reply', 'Reply to', ['pending', 'confirm', 'reschedule', 'artists']],
+    ['finish', 'Finish up', ['walkins', 'overdue']],
+    ['money', 'Money', ['refunds', 'check', 'deposit', 'reimburse']],
+  ];
+  const SHOWN = 3;
 
   return (
-    <section className={styles.wrap} aria-labelledby="needs-action-title">
+    <section className={styles.wrap} aria-labelledby="needs-action-title" data-guide="needs-action">
       <h2 id="needs-action-title" className={styles.title}>
         Needs action {total > 0 && <span className={styles.total}>{total}</span>}
       </h2>
       {total === 0 && <p className={styles.empty}>You’re all caught up.</p>}
-      {groups.map(g => {
-        const expanded = Boolean(open[g.key]);
+      {SECTIONS.map(([key, title, keys]) => {
+        const items = keys.flatMap(k => {
+          const g = groups.find(x => x.key === k);
+          return g ? g.items.map(item => ({ ...item, tag: GROUP_TAGS[k] ?? g.title, tone: g.tone, key: `${k}:${item.id}` })) : [];
+        });
+        if (!items.length) return null;
+        const expanded = Boolean(open[key]);
+        const shown = expanded ? items : items.slice(0, SHOWN);
         return (
-          <div key={g.key} className={styles.group}>
-            <button type="button" className={styles.groupHead} aria-expanded={expanded} onClick={() => setOpen(o => ({ ...o, [g.key]: !expanded }))}>
-              <span className={`${styles.marker} ${styles[g.tone]}`} aria-hidden="true" />
-              <span className={styles.groupTitle}>{g.title}</span>
-              <span className={styles.count}>{g.items.length}</span>
-              <span className={styles.chevron} aria-hidden="true">{expanded ? '⌃' : '⌄'}</span>
-            </button>
-            {expanded && (
-              <ul className={styles.list}>
-                {g.items.map(item => (
-                  <li key={item.id}>
-                    {item.booking ? (
-                      <button type="button" className={styles.item} data-booking-id={item.id} onClick={() => { onNavigate?.(); openBookingPanel(item.id, item.booking); }}>
-                        <span className={styles.itemTitle}>{item.title}</span>
-                        {item.lines.map(line => <span key={line} className={styles.itemSub}>{line}</span>)}
-                      </button>
-                    ) : (
-                      <Link href={item.href} className={styles.item} onClick={onNavigate}>
-                        <span className={styles.itemTitle}>{item.title}</span>
-                        {item.lines.map(line => <span key={line} className={styles.itemSub}>{line}</span>)}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
+          <div key={key} className={styles.group} role="group" aria-labelledby={`needs-${key}`}>
+            <h3 id={`needs-${key}`} className={styles.groupHead}>
+              <span className={styles.groupTitle}>{title}</span>
+              <span className={styles.count}>{items.length}</span>
+            </h3>
+            <ul className={styles.list}>
+              {shown.map(item => (
+                <li key={item.key}>
+                  {item.booking ? (
+                    <button type="button" className={styles.item} data-booking-id={item.id} onClick={() => { onNavigate?.(); openBookingPanel(item.id, item.booking); }}>
+                      <ItemBody item={item} />
+                    </button>
+                  ) : (
+                    <Link href={item.href} className={styles.item} onClick={onNavigate}>
+                      <ItemBody item={item} />
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {items.length > SHOWN && (
+              <button type="button" className={styles.more} aria-expanded={expanded} onClick={() => setOpen(o => ({ ...o, [key]: !expanded }))}>
+                {expanded ? 'Show fewer' : `Show all ${items.length}`}
+              </button>
             )}
           </div>
         );
       })}
     </section>
+  );
+}
+
+// What each item is, in a few words, shown beside it.
+const GROUP_TAGS = {
+  pending: 'Request', confirm: 'To confirm', reschedule: 'New time requested', artists: 'Wants to join',
+  walkins: 'Walk-in to finish', overdue: 'Session to finish',
+  refunds: 'Refund to send', check: 'Deposit to check', deposit: 'Deposit unpaid', reimburse: 'Reimbursement',
+};
+
+function ItemBody({ item }) {
+  return (
+    <>
+      <span className={styles.itemTop}>
+        <span className={styles.itemTitle}>{item.title}</span>
+        <span className={`${styles.tag} ${styles[item.tone]}`}>{item.tag}</span>
+      </span>
+      {item.lines.slice(0, 1).map(line => <span key={line} className={styles.itemSub}>{line}</span>)}
+    </>
   );
 }
