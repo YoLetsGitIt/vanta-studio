@@ -6,6 +6,7 @@ import { WidgetPreview, CONSENT_DEFAULT_BG, CONSENT_DEFAULT_ACCENT } from '@/com
 import { isLightHex as isLightColorHex, DEFAULT_LIGHT_ACCENT } from '@/lib/formTheme';
 import StudioLogoUpload from '@/components/StudioLogoUpload';
 import ConsentFormEditor from '@/components/forms/ConsentFormEditor';
+import DesktopOnly from '@/components/DesktopOnly';
 // import SmartSchedulingSettings from '@/components/SmartSchedulingSettings'; // smart scheduling temporarily hidden
 import SMSSettings from '@/components/SMSSettings';
 import MessageUsage from '@/components/MessageUsage';
@@ -1555,6 +1556,7 @@ export default function SettingsPage() {
 
         <ConsentCopySettings styles={s} />
 
+        <DesktopOnly compact feature="The consent form builder" why="Building the form means dragging questions around and editing them side by side, which needs a bigger screen.">
         <section className="settings-span-12" style={s.card} aria-label="Consent form editor">
           <div>
             <h2 style={s.sectionTitle}>Your consent form</h2>
@@ -1587,6 +1589,7 @@ export default function SettingsPage() {
             )}
           </div>
         </section>
+        </DesktopOnly>
 
 
         </>}
