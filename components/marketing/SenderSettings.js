@@ -100,7 +100,7 @@ export default function SenderSettings({ settings = {}, available, domainAvailab
   const verified = settings.domain_status === 'verified';
   const current = senderSummary(settings, mt);
   const METHODS = [
-    ['mailbox', 'Your Gmail or Outlook', 'Emails come from your own address. Best for small sends, up to 100 a day.'],
+    ['mailbox', 'Your Gmail', 'Emails come from your own address. Best for small sends, up to 100 a day.'],
     ['resend', 'Your studio domain or Vanta', 'Send from your own domain once verified, or from Vanta’s address with replies going to you. Best for larger sends, with open and click tracking.'],
   ];
   return (
@@ -155,7 +155,7 @@ export default function SenderSettings({ settings = {}, available, domainAvailab
       {mode === 'resend' && <details className={styles.details} open={Boolean(settings.domain) && !verified}>
         <summary><span>{mt("Send from your own domain")} <span className={styles.rowSubInline}>{mt("(optional)")}</span> {settings.domain && statusBadge(settings.domain_status, mt)}</span></summary>
         <div className={styles.detailsBody}>
-        <p className={styles.desc}>{mt("With a verified domain, emails send from")} {form.from_local || 'hello'}@{settings.domain || 'yourstudio.com'}{mt(". Add the DNS records at your domain provider to verify ownership. Without verification, emails use your studio name via Vanta, with replies sent to you. To send directly from Gmail or Outlook, connect your account above and choose it as your sending method.")}</p>
+        <p className={styles.desc}>{mt("With a verified domain, emails send from")} {form.from_local || 'hello'}@{settings.domain || 'yourstudio.com'}{mt(". Add the DNS records at your domain provider to verify ownership. Without verification, emails use your studio name via Vanta, with replies sent to you. To send directly from Gmail, connect your account above and choose it as your sending method.")}</p>
         {!settings.domain ? (
           <div className={styles.row}>
             <Field label={mt("Your domain")} hint={mt("For example yourstudio.com")}>

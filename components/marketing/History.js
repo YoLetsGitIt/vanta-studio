@@ -69,7 +69,7 @@ function Recipients({ campaign, onResend }) {
           <Button size="sm" variant="secondary" onClick={() => onResend(unopened.map(r => r.client_id))}>{mt("Email the")} {unopened.length} {mt("who didn’t open")}</Button>
         )}
       </div>
-      {!tracksOpens && campaign.sent > 0 && <p className={styles.hint}>{mt("No opens recorded. Emails sent from a connected Gmail or Outlook account don’t report opens or clicks.")}</p>}
+      {!tracksOpens && campaign.sent > 0 && <p className={styles.hint}>{mt("No opens recorded. Emails sent from a connected Gmail account don’t report opens or clicks.")}</p>}
       <ul className={styles.clientList} aria-label={mt("Recipients")}>
         {shown.map(r => (
           <li key={r.client_id} className={styles.clientRow} style={{ cursor: 'default' }}>
