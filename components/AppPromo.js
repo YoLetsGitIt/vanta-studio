@@ -5,6 +5,7 @@
 // App Store; Android visitors get the Android beta.
 import { useEffect, useState } from 'react';
 import { APP_STORE_URL } from '@/lib/artistFeatureCatalog';
+import { tr } from '@/lib/form-i18n.mjs';
 
 export const ANDROID_BETA_URL = 'https://play.google.com/apps/testing/vanta.tattoo';
 
@@ -17,12 +18,12 @@ export default function AppPromo() {
       <div style={p.head}>
         <img src="/vanta-app-icon.png" alt="" width={44} height={44} style={p.icon} />
         <div>
-          <div style={p.title}>Browse tattoos and book seamlessly on the Vanta app</div>
-          <div style={p.sub}>Find artists and designs you love, book in a few taps, and keep every booking in one place.</div>
+          <div style={p.title}>{tr('Browse tattoos and book seamlessly on the Vanta app')}</div>
+          <div style={p.sub}>{tr('Find artists and designs you love, book in a few taps, and keep every booking in one place.')}</div>
         </div>
       </div>
       <a href={android ? ANDROID_BETA_URL : APP_STORE_URL} target="_blank" rel="noopener noreferrer" style={p.button}>
-        {android ? 'Join the Android beta' : 'Download on the App Store'}
+        {android ? tr('Join the Android beta') : tr('Download on the App Store')}
       </a>
     </div>
   );

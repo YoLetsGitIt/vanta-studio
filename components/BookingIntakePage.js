@@ -24,13 +24,16 @@ import { getStudioPublic, createWalkIn, createGuestStudioBooking, createWalkInBo
 import { COUNTRIES, detectCountry } from '@/lib/phoneCountries';
 import { formTheme, formThemeMode } from '@/lib/formTheme';
 import { signatureBlob } from '@/lib/signature';
+import { msg, tr, trc } from '@/lib/form-i18n.mjs';
+import { useFormLang } from '@/lib/useFormLang';
 
-const PIERCING_PLACEMENTS = ['Earlobe', 'Helix', 'Tragus', 'Conch', 'Daith', 'Rook', 'Industrial', 'Nostril', 'Septum', 'Eyebrow', 'Lip', 'Tongue', 'Navel', 'Nipple', 'Other'];
+// Saved in English; people see tr(value).
+const PIERCING_PLACEMENTS = [msg('Earlobe'), msg('Helix'), msg('Tragus'), msg('Conch'), msg('Daith'), msg('Rook'), msg('Industrial'), msg('Nostril'), msg('Septum'), msg('Eyebrow'), msg('Lip'), msg('Tongue'), msg('Navel'), msg('Nipple'), msg('Other')];
 
 const PLACEMENTS = [
-  'Ankle', 'Arm', 'Back', 'Calf', 'Chest', 'Foot', 'Forearm',
-  'Hand', 'Head', 'Hip', 'Knee', 'Neck', 'Ribs', 'Shoulder',
-  'Stomach', 'Thigh', 'Wrist', 'Other',
+  msg('Ankle'), msg('Arm'), msg('Back'), msg('Calf'), msg('Chest'), msg('Foot'), msg('Forearm'),
+  msg('Hand'), msg('Head'), msg('Hip'), msg('Knee'), msg('Neck'), msg('Ribs'), msg('Shoulder'),
+  msg('Stomach'), msg('Thigh'), msg('Wrist'), msg('Other'),
 ];
 
 // One intake form, two entry points:
@@ -321,24 +324,24 @@ function IntakeInner({ mode, onStyle }) {
   function missingRequirement(bookingEmail = guest ? guestEmail.trim() : session?.user?.email?.trim() || '') {
     const miss = (message, target) => { missingTarget.current = target; return message; };
     missingTarget.current = '';
-    if (!firstName.trim()) return miss('Please provide your first name.', 'input[autocomplete="given-name"]');
-    if (!lastName.trim()) return miss('Please provide your last name.', 'input[autocomplete="family-name"]');
-    if (guest && !validEmail(bookingEmail)) return miss(bookingEmail ? EMAIL_ERROR : 'Please provide your email address.', 'input[type="email"]');
-    if (!phoneNum.trim()) return miss('Please provide your phone number.', '#booking-phone');
-    if (!dob) return miss('Please provide your date of birth.', '[data-need="dob"]');
-    if (walkIn && !artistId) return miss('Please choose your artist.', '[data-need="artist"]');
-    if (instantMode && !instantChoice) return miss('Please choose your appointment.', '[data-need="time"]');
-    if (instantMode && !instantStart) return miss('Please choose a time.', '[data-need="time"]');
+    if (!firstName.trim()) return miss(tr('Please provide your first name.'), 'input[autocomplete="given-name"]');
+    if (!lastName.trim()) return miss(tr('Please provide your last name.'), 'input[autocomplete="family-name"]');
+    if (guest && !validEmail(bookingEmail)) return miss(bookingEmail ? tr(EMAIL_ERROR) : tr('Please provide your email address.'), 'input[type="email"]');
+    if (!phoneNum.trim()) return miss(tr('Please provide your phone number.'), '#booking-phone');
+    if (!dob) return miss(tr('Please provide your date of birth.'), '[data-need="dob"]');
+    if (walkIn && !artistId) return miss(tr('Please choose your artist.'), '[data-need="artist"]');
+    if (instantMode && !instantChoice) return miss(tr('Please choose your appointment.'), '[data-need="time"]');
+    if (instantMode && !instantStart) return miss(tr('Please choose a time.'), '[data-need="time"]');
     if (addressAt) {
       const problem = addressProblem(address, addressRequired);
-      if (problem) return miss(`Address: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`, '[data-need="address"]');
+      if (problem) return miss(`${tr('Address')}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`, '[data-need="address"]');
     }
-    if (field('body_location').enabled && placements.length === 0) return miss('Please select at least one placement.', '[data-need="placement"]');
+    if (field('body_location').enabled && placements.length === 0) return miss(tr('Please select at least one placement.'), '[data-need="placement"]');
     if (field('availability_windows').enabled && field('availability_windows').required && availability.length === 0) {
-      return miss('Please add at least one time you’re available.', '[data-need="availability"]');
+      return miss(tr('Please add at least one time you’re available.'), '[data-need="availability"]');
     }
     if (field('image_paths').enabled && field('image_paths').required && photoPreviews.length === 0) {
-      return miss('Please add at least one reference photo.', '[data-need="photos"]');
+      return miss(tr('Please add at least one reference photo.'), '[data-need="photos"]');
     }
 
     // Validate consent form templates — only enforce required ones
@@ -349,27 +352,27 @@ function IntakeInner({ mode, onStyle }) {
       for (const f of (t.fields ?? [])) {
         if (f.required && ['text', 'textarea', 'yesno', 'photo_id'].includes(f.type)) {
           if (!ts.answers?.[f.id]) {
-            return miss(`Please complete all required fields in "${t.name}".`, `[data-need="form-${t.id}"]`);
+            return miss(tr('Please complete all required fields in “{form}”.', { form: t.name }), `[data-need="form-${t.id}"]`);
           }
         }
         if (f.required && f.type === 'checkbox' && !ts.answers?.[f.id]) {
-          return miss(`Please check all required boxes in "${t.name}".`, `[data-need="form-${t.id}"]`);
+          return miss(tr('Please check all required boxes in “{form}”.', { form: t.name }), `[data-need="form-${t.id}"]`);
         }
       }
       if (!ts.answers?.__agreed__) {
-        return miss(`Please confirm you have read and agreed to "${t.name}".`, `[data-need="agree-${t.id}"]`);
+        return miss(tr('Please confirm you have read and agreed to “{form}”.', { form: t.name }), `[data-need="agree-${t.id}"]`);
       }
       if (t.requires_signature && !ts.sigBlob) {
-        return miss(`Please sign "${t.name}".`, `[data-need="sign-${t.id}"]`);
+        return miss(tr('Please sign “{form}”.', { form: t.name }), `[data-need="sign-${t.id}"]`);
       }
       if (isMinor) {
-        if (!guardianName.trim()) return miss('Please provide the guardian\'s name.', `#guardian-name-${t.id}`);
-        if (guardianEmail.trim() && !validEmail(guardianEmail)) return miss(`Guardian email: ${EMAIL_ERROR}`, `#guardian-email-${t.id}`);
-        if (!ts.guardianSigBlob) return miss(`Guardian signature required for "${t.name}".`, `[data-need="guardian-sign-${t.id}"]`);
+        if (!guardianName.trim()) return miss(tr('Please provide the guardian’s name.'), `#guardian-name-${t.id}`);
+        if (guardianEmail.trim() && !validEmail(guardianEmail)) return miss(tr('Guardian email: {error}', { error: tr(EMAIL_ERROR) }), `#guardian-email-${t.id}`);
+        if (!ts.guardianSigBlob) return miss(tr('Guardian signature required for “{form}”.', { form: t.name }), `[data-need="guardian-sign-${t.id}"]`);
       }
     }
     const form = formRef.current;
-    if (form && !form.checkValidity()) return miss('Please fill in everything marked *.', ':invalid');
+    if (form && !form.checkValidity()) return miss(tr('Please fill in everything marked *.'), ':invalid');
     return '';
   }
 
@@ -398,11 +401,11 @@ function IntakeInner({ mode, onStyle }) {
       const { data: { session: currentSession } } = await getSupabase().auth.getSession();
       if (!currentSession || currentSession.user.id !== session?.user.id) {
         setSession(currentSession ?? null);
-        setSubmitError('Please sign in again before requesting your booking.');
+        setSubmitError(tr('Please sign in again before requesting your booking.'));
         return;
       }
       bookingEmail = currentSession.user.email?.trim() || '';
-      if (!bookingEmail) { setSubmitError('Please sign in with an account that has an email address.'); return; }
+      if (!bookingEmail) { setSubmitError(tr('Please sign in with an account that has an email address.')); return; }
     }
     const missing = missingRequirement(bookingEmail);
     if (missing) { showMissing(); return; }
@@ -422,7 +425,7 @@ function IntakeInner({ mode, onStyle }) {
             body: photos[i],
           })
         ));
-        if (uploads.some(r => !r.ok)) throw new Error('Photo upload failed — please try again or remove the photos.');
+        if (uploads.some(r => !r.ok)) throw new Error(tr('Photo upload failed — please try again or remove the photos.'));
         imagePaths = slots.map(s => s.storage_object_path);
       }
 
@@ -430,7 +433,7 @@ function IntakeInner({ mode, onStyle }) {
       async function uploadSignature(blob, label) {
         const [slot] = await signatureUploadSign(studioId, [{ mime_type: 'image/png', byte_size: blob.size }]);
         const resp = await fetch(slot.upload_url, { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: blob });
-        if (!resp.ok) throw new Error(`${label} upload failed — please try again.`);
+        if (!resp.ok) throw new Error(tr('{label} upload failed — please try again.', { label }));
         return slot.storage_object_path;
       }
 
@@ -442,10 +445,10 @@ function IntakeInner({ mode, onStyle }) {
         let guardianSigPath = '';
 
         if (t.requires_signature && ts.sigBlob) {
-          clientSigPath = await uploadSignature(ts.sigBlob, `Signature for "${t.name}"`);
+          clientSigPath = await uploadSignature(ts.sigBlob, tr('Signature for “{form}”', { form: t.name }));
         }
         if (isMinor && ts.guardianSigBlob) {
-          guardianSigPath = await uploadSignature(ts.guardianSigBlob, `Guardian signature for "${t.name}"`);
+          guardianSigPath = await uploadSignature(ts.guardianSigBlob, tr('Guardian signature for “{form}”', { form: t.name }));
         }
 
         const answers = await uploadPhotoIdAnswers(ts.answers ?? {}, file => signStudioPhotoId(process.env.NEXT_PUBLIC_BACKEND_URL, studioId, file));
@@ -517,7 +520,7 @@ function IntakeInner({ mode, onStyle }) {
     window.location.assign(returnURL(window.location.href));
   }
 
-  if (!studioId) return <p style={s.msg}>Invalid link — no studio ID.</p>;
+  if (!studioId) return <p style={s.msg}>{tr('Invalid link — no studio ID.')}</p>;
   if (studioErr) return <p role="alert" style={{ ...s.msg, color: 'var(--color-danger)' }}>{studioErr}</p>;
   if (!studio || formConfig === null) return <BrandLoader />;
   const blocker = studio && !done ? missingRequirement() : '';
@@ -526,31 +529,31 @@ function IntakeInner({ mode, onStyle }) {
     const zone = instantInfo?.timezone || studio.timezone;
     return (
       <div style={s.card} aria-live="polite">
-        {payment.state === 'checking' && <><h2 style={s.successTitle}>{payment.result === 'paid' ? 'Confirming your booking…' : 'One moment…'}</h2><p style={s.successSub}>This only takes a few seconds.</p></>}
+        {payment.state === 'checking' && <><h2 style={s.successTitle}>{payment.result === 'paid' ? tr('Confirming your booking…') : tr('One moment…')}</h2><p style={s.successSub}>{tr('This only takes a few seconds.')}</p></>}
         {payment.state === 'booked' && <>
           <div style={s.successIcon}>✓</div>
-          <h2 style={s.successTitle}>You’re booked in</h2>
-          <p style={s.successSub}>{payment.chosen_time && zone ? `${formatWhen(payment.chosen_time, zone)} at ${studio.name}. ` : ''}Your deposit is paid and a confirmation is on its way to your email.</p>
+          <h2 style={s.successTitle}>{tr('You’re booked in')}</h2>
+          <p style={s.successSub}>{payment.chosen_time && zone ? `${tr('{when} at {studio}.', { when: formatWhen(payment.chosen_time, zone), studio: studio.name })} ` : ''}{tr('Your deposit is paid and a confirmation is on its way to your email.')}</p>
         </>}
         {payment.state === 'waiting' && <>
           <div style={s.successIcon}>✓</div>
-          <h2 style={s.successTitle}>Payment received</h2>
-          <p style={s.successSub}>We’re confirming your booking now. You’ll get an email as soon as it’s done.</p>
+          <h2 style={s.successTitle}>{tr('Payment received')}</h2>
+          <p style={s.successSub}>{tr('We’re confirming your booking now. You’ll get an email as soon as it’s done.')}</p>
         </>}
         {payment.state === 'processing' && <>
           <div style={s.successIcon}>✓</div>
-          <h2 style={s.successTitle}>Your bank payment is on its way</h2>
-          <p style={s.successSub}>{payment.chosen_time && zone ? `${formatWhen(payment.chosen_time, zone)} at ${studio.name} is held for you. ` : 'Your time is held for you. '}Bank payments can take a little while to arrive. You’ll get an email as soon as it has and you’re booked in.</p>
+          <h2 style={s.successTitle}>{tr('Your bank payment is on its way')}</h2>
+          <p style={s.successSub}>{payment.chosen_time && zone ? `${tr('{when} at {studio} is held for you.', { when: formatWhen(payment.chosen_time, zone), studio: studio.name })} ` : `${tr('Your time is held for you.')} `}{tr('Bank payments can take a little while to arrive. You’ll get an email as soon as it has and you’re booked in.')}</p>
         </>}
         {payment.state === 'closed' && <>
-          <h2 style={s.successTitle}>This time is no longer held</h2>
-          <p style={s.successSub}>The hold ran out before payment finished, so you haven’t been charged for it. Pick a time again to book.</p>
-          <Button onClick={bookAgain}>Pick a time</Button>
+          <h2 style={s.successTitle}>{tr('This time is no longer held')}</h2>
+          <p style={s.successSub}>{tr('The hold ran out before payment finished, so you haven’t been charged for it. Pick a time again to book.')}</p>
+          <Button onClick={bookAgain}>{tr('Pick a time')}</Button>
         </>}
         {payment.state === 'released' && <>
-          <h2 style={s.successTitle}>Payment cancelled</h2>
-          <p style={s.successSub}>You haven’t been charged and the time wasn’t booked. You can pick a time again whenever you’re ready.</p>
-          <Button onClick={bookAgain}>Book again</Button>
+          <h2 style={s.successTitle}>{tr('Payment cancelled')}</h2>
+          <p style={s.successSub}>{tr('You haven’t been charged and the time wasn’t booked. You can pick a time again whenever you’re ready.')}</p>
+          <Button onClick={bookAgain}>{tr('Book again')}</Button>
         </>}
       </div>
     );
@@ -558,19 +561,19 @@ function IntakeInner({ mode, onStyle }) {
 
   if (!walkIn && session === undefined) return <BrandLoader />;
   if (!session && !guest) return <ClientAuthGate studioId={studioId} studioName={studio.name} logoUrl={studio.logo_url} purpose="booking" onGuest={() => setGuestChosen(true)} />;
-  if (!guest && accountError) return <div style={s.card}><p role="alert" style={s.error}>{accountError}</p><Button onClick={() => setAccountRetry(value => value + 1)}>Try again</Button></div>;
+  if (!guest && accountError) return <div style={s.card}><p role="alert" style={s.error}>{accountError}</p><Button onClick={() => setAccountRetry(value => value + 1)}>{tr('Try again')}</Button></div>;
   if (!guest && !accountReady) return <BrandLoader />;
 
   if (done && walkIn) {
     return (
       <div style={s.card}>
         <div style={s.successIcon}>✓</div>
-        <h2 style={s.successTitle}>You're booked in!</h2>
+        <h2 style={s.successTitle}>{tr('You\'re booked in!')}</h2>
         <p style={s.successSub}>
           {artistBusy
-            ? `${bookedArtist || 'Your artist'} is with another client right now and will see you when they’re done.`
-            : bookedArtist ? `${bookedArtist} will be with you shortly.` : 'Your artist will be with you shortly.'}
-          {' '}Take a seat and let the front desk know you're here.
+            ? tr('{artist} is with another client right now and will see you when they’re done.', { artist: bookedArtist || tr('Your artist') })
+            : bookedArtist ? tr('{artist} will be with you shortly.', { artist: bookedArtist }) : tr('Your artist will be with you shortly.')}
+          {' '}{tr('Take a seat and let the front desk know you’re here.')}
         </p>
       </div>
     );
@@ -580,8 +583,8 @@ function IntakeInner({ mode, onStyle }) {
     return (
       <div style={s.card}>
         <div style={s.successIcon}>✓</div>
-        <h2 style={s.successTitle}>You're on the list!</h2>
-        <p style={s.successSub}>Your booking request has been sent to {studio.name}. They'll confirm your spot shortly.</p>
+        <h2 style={s.successTitle}>{tr('You\'re on the list!')}</h2>
+        <p style={s.successSub}>{tr('Your booking request has been sent to {studio}. They’ll confirm your spot shortly.', { studio: studio.name })}</p>
       </div>
     );
   }
@@ -589,13 +592,13 @@ function IntakeInner({ mode, onStyle }) {
   return (
     <div style={s.card}>
       {guest && !walkIn && (
-        <button type="button" onClick={leaveGuest} style={s.backBtn} aria-label="Back to sign-in options">
-          <span aria-hidden="true" style={{ fontSize: '1.1rem', lineHeight: 1 }}>←</span> Back
+        <button type="button" onClick={leaveGuest} style={s.backBtn} aria-label={tr('Back to sign-in options')}>
+          <span aria-hidden="true" style={{ fontSize: '1.1rem', lineHeight: 1 }}>←</span> {tr('Back')}
         </button>
       )}
       <div style={s.studioHeader}>
-        {studio.logo_url && <img src={studio.logo_url} alt={`${studio.name} logo`} style={{ maxHeight: 64, maxWidth: 220, objectFit: 'contain', alignSelf: 'flex-start', marginBottom: '0.5rem' }} />}
-        <span style={s.studioLabel}>{walkIn ? 'Walk-in' : 'Studio booking'}</span>
+        {studio.logo_url && <img src={studio.logo_url} alt={tr('{studio} logo', { studio: studio.name })} style={{ maxHeight: 64, maxWidth: 220, objectFit: 'contain', alignSelf: 'flex-start', marginBottom: '0.5rem' }} />}
+        <span style={s.studioLabel}>{walkIn ? tr('Walk-in') : tr('Studio booking')}</span>
         <h1 style={s.studioName}>{studio.name}</h1>
       </div>
 
@@ -605,28 +608,28 @@ function IntakeInner({ mode, onStyle }) {
       <form ref={formRef} onSubmit={handleSubmit} onChange={() => setValidityTick(n => n + 1)} style={s.form}>
           {!guest && <ClientAccountActions email={session.user.email} />}
 
-          <Section title="Your details" first>
-            <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 13 }}>{walkIn ? `${studio.name} uses these details to contact you about your appointment.` : guest ? `You’re booking as a guest, no account needed. ${studio.name} uses these details to contact you about your booking.` : 'Review your details and update anything that has changed.'}</p>
+          <Section title={tr('Your details')} first>
+            <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 13 }}>{walkIn ? tr('{studio} uses these details to contact you about your appointment.', { studio: studio.name }) : guest ? tr('You’re booking as a guest, no account needed. {studio} uses these details to contact you about your booking.', { studio: studio.name }) : tr('Review your details and update anything that has changed.')}</p>
             <div style={s.nameRow}>
-              <Field label="First name">
-                <input style={s.input} type="text" value={firstName} required autoComplete="given-name" onChange={e => setFirstName(e.target.value)} placeholder="First name" />
+              <Field label={tr('First name')}>
+                <input style={s.input} type="text" value={firstName} required autoComplete="given-name" onChange={e => setFirstName(e.target.value)} placeholder={tr('First name')} />
               </Field>
-              <Field label="Last name">
-                <input style={s.input} type="text" value={lastName} required autoComplete="family-name" onChange={e => setLastName(e.target.value)} placeholder="Last name" />
+              <Field label={tr('Last name')}>
+                <input style={s.input} type="text" value={lastName} required autoComplete="family-name" onChange={e => setLastName(e.target.value)} placeholder={tr('Last name')} />
               </Field>
             </div>
-            <Field label="Date of birth" required>
+            <Field label={tr('Date of birth')} required>
               <div data-need="dob"><DateOfBirthInput style={s.input} value={dob} onChange={setDob} /></div>
             </Field>
-            <Field label="Email">
+            <Field label={tr('Email')}>
               {guest
                 ? <input style={s.input} type="email" value={guestEmail} required autoComplete="email" inputMode="email" autoCapitalize="none" onChange={e => setGuestEmail(e.target.value)} placeholder="you@example.com" />
-                : <><input style={s.input} type="email" value={session.user.email || ''} required readOnly autoComplete="email" placeholder="you@example.com" />{/@privaterelay\.appleid\.com$/i.test(session.user?.email || '') && <span style={{ display: 'block', marginTop: 6, color: 'var(--text-muted)', fontSize: '0.78rem', lineHeight: 1.5 }}>Your private Apple email. Messages are forwarded to your inbox.</span>}</>}
+                : <><input style={s.input} type="email" value={session.user.email || ''} required readOnly autoComplete="email" placeholder="you@example.com" />{/@privaterelay\.appleid\.com$/i.test(session.user?.email || '') && <span style={{ display: 'block', marginTop: 6, color: 'var(--text-muted)', fontSize: '0.78rem', lineHeight: 1.5 }}>{tr('Your private Apple email. Messages are forwarded to your inbox.')}</span>}</>}
             </Field>
-            <Field label="Phone" id="booking-phone" required>
+            <Field label={tr('Phone')} id="booking-phone" required>
               <div style={s.phoneRow}>
                 <select
-                  aria-label="Phone country code"
+                  aria-label={tr('Phone country code')}
                   style={{ ...s.input, ...s.select, ...s.phoneCodeSelect }}
                   value={phoneCode}
                   onChange={e => setPhoneCode(e.target.value)}
@@ -654,23 +657,23 @@ function IntakeInner({ mode, onStyle }) {
           </Section>
 
           {/* ── Your tattoo ── */}
-          <Section title="Your appointment">
-            {!walkIn && <Field label="Appointment type">
+          <Section title={tr('Your appointment')}>
+            {!walkIn && <Field label={tr('Appointment type')}>
               <select style={{ ...s.input, ...s.select }} value={appointmentType} onChange={e => { setAppointmentType(e.target.value); setPlacements([]); }}>
-                <option value="tattoo">Tattoo</option>
-                <option value="piercing">Piercing</option>
+                <option value="tattoo">{tr('Tattoo')}</option>
+                <option value="piercing">{tr('Piercing')}</option>
               </select>
             </Field>}
             {walkIn && (
               <div data-need="artist"><ArtistChoice artists={studio.artists} value={artistId} onChange={setArtistId} /></div>
             )}
             {!walkIn && field('artist_id').enabled && (
-              <Field label={<>{'Artist preference'}{field('artist_id').required ? null : <Optional />}</>}>
+              <Field label={<>{tr('Artist preference')}{field('artist_id').required ? null : <Optional />}</>}>
                 <select style={{ ...s.input, ...s.select }} value={artistId} required={field('artist_id').required} onChange={e => setArtistId(e.target.value)}>
-                  <option value="">{walkIn ? 'Choose your artist' : 'No preference — studio will assign'}</option>
+                  <option value="">{walkIn ? tr('Choose your artist') : tr('No preference — studio will assign')}</option>
                   {studio.artists.map(a => (
                     <option key={a.artistId} value={a.artistId}>
-                      {a.name}{a.studioType === 'guest' ? ' (Guest)' : ''}
+                      {a.name}{a.studioType === 'guest' ? ` (${tr('Guest')})` : ''}
                     </option>
                   ))}
                 </select>
@@ -679,14 +682,14 @@ function IntakeInner({ mode, onStyle }) {
 
             {instantMode && (
               <p style={{ ...s.sectionHint, marginTop: '-0.25rem' }}>
-                {studio.artists.find(a => a.artistId === artistId)?.name || 'This artist'} can be booked straight away: pick a time below and pay the deposit to lock it in.
+                {tr('{artist} can be booked straight away: pick a time below and pay the deposit to lock it in.', { artist: studio.artists.find(a => a.artistId === artistId)?.name || tr('This artist') })}
               </p>
             )}
 
             {field('body_location').enabled && (
               <div data-need="placement" style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                 <label style={s.label}>
-                  Placement{field('body_location').required ? <Required /> : null}
+                  {tr('Placement')}{field('body_location').required ? <Required /> : null}
                   <span style={{ color: 'var(--text-muted)', fontWeight: 400, marginLeft: 6 }}>
                     {placements.length}/3
                   </span>
@@ -709,7 +712,7 @@ function IntakeInner({ mode, onStyle }) {
                         }}
                         style={{ ...s.placementChip, ...(active ? s.placementChipActive : {}), ...(!active && placements.length >= 3 ? s.placementChipDisabled : {}) }}
                       >
-                        {p}
+                        {trc(p, 'body part')}
                       </button>
                     );
                   })}
@@ -718,24 +721,24 @@ function IntakeInner({ mode, onStyle }) {
             )}
 
             {field('design_details').enabled && (
-              <Field label={<>{isPiercing ? 'Piercing details' : 'Design description'}{field('design_details').required ? null : <Optional />}</>}>
-                <textarea style={{ ...s.input, ...s.textarea }} value={design} required={field('design_details').required} onChange={e => setDesign(e.target.value)} placeholder="Describe what you'd like…" />
+              <Field label={<>{isPiercing ? tr('Piercing details') : tr('Design description')}{field('design_details').required ? null : <Optional />}</>}>
+                <textarea style={{ ...s.input, ...s.textarea }} value={design} required={field('design_details').required} onChange={e => setDesign(e.target.value)} placeholder={tr('Describe what you\'d like…')} />
               </Field>
             )}
 
             {!isPiercing && field('skin_tone').enabled && (
-              <Field label={<>Skin tone{field('skin_tone').required ? null : <Optional />}</>}>
+              <Field label={<>{tr('Skin tone')}{field('skin_tone').required ? null : <Optional />}</>}>
                 <select style={{ ...s.input, ...s.select }} value={skinTone} required={field('skin_tone').required} onChange={e => setSkinTone(e.target.value)}>
-                  <option value="">Select skin tone…</option>
-                  {['Very light', 'Light', 'Medium', 'Olive', 'Brown', 'Dark'].map(t => (
-                    <option key={t} value={t}>{t}</option>
+                  <option value="">{tr('Select skin tone…')}</option>
+                  {[msg('Very light'), msg('Light'), msg('Medium'), msg('Olive'), msg('Brown'), msg('Dark')].map(t => (
+                    <option key={t} value={t}>{tr(t)}</option>
                   ))}
                 </select>
               </Field>
             )}
 
             {!isPiercing && field('size').enabled && (
-              <Field id="booking-size" required={field('size').required} label={<>Size{!field('size').required && <Optional />}</>}>
+              <Field id="booking-size" required={field('size').required} label={<>{tr('Size')}{!field('size').required && <Optional />}</>}>
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                   <input
                     style={{ ...s.input, flex: 1 }}
@@ -746,7 +749,7 @@ function IntakeInner({ mode, onStyle }) {
                     required={field('size').required}
                     onChange={e => { const v = e.target.value; if (v === '' || /^\d*\.?\d*$/.test(v)) setSize(v); }}
                     onKeyDown={e => ['e','E','+','-'].includes(e.key) && e.preventDefault()}
-                    placeholder="e.g. 10"
+                    placeholder={tr('e.g. 10')}
                   />
                   <div style={{ display: 'flex', background: 'rgba(var(--ink-rgb), 0.06)', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(var(--ink-rgb), 0.1)', flexShrink: 0 }}>
                     {['cm', 'in'].map(u => (
@@ -769,9 +772,9 @@ function IntakeInner({ mode, onStyle }) {
             )}
 
             {!isPiercing && !walkIn && <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-              <label style={s.label}>Colour</label>
+              <label style={s.label}>{tr('Colour')}</label>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
-                {[['Black & Grey', 'Black & grey'], ['Color', 'Colour']].map(([opt, label]) => {
+                {[['Black & Grey', tr('Black & grey')], ['Color', tr('Colour')]].map(([opt, label]) => {
                   const active = colorStyle === opt;
                   return (
                     <button
@@ -798,16 +801,16 @@ function IntakeInner({ mode, onStyle }) {
                 })}
               </div>
               {colorStyle === 'Color' && (
-                <input style={{ ...s.input, marginTop: '0.3rem' }} type="text" aria-label="Which colours?" maxLength={200}
-                  value={colorDetails} onChange={e => setColorDetails(e.target.value)} placeholder="Which colours? e.g. deep red, gold highlights" />
+                <input style={{ ...s.input, marginTop: '0.3rem' }} type="text" aria-label={tr('Which colours?')} maxLength={200}
+                  value={colorDetails} onChange={e => setColorDetails(e.target.value)} placeholder={tr('Which colours? e.g. deep red, gold highlights')} />
               )}
             </div>
 
             }
 
             {field('notes').enabled && (
-              <Field label={<>Additional notes{field('notes').required ? null : <Optional />}</>}>
-                <textarea style={{ ...s.input, ...s.textarea }} value={notes} required={field('notes').required} onChange={e => setNotes(e.target.value)} placeholder="Anything else the artist should know" />
+              <Field label={<>{tr('Additional notes')}{field('notes').required ? null : <Optional />}</>}>
+                <textarea style={{ ...s.input, ...s.textarea }} value={notes} required={field('notes').required} onChange={e => setNotes(e.target.value)} placeholder={tr('Anything else the artist should know')} />
               </Field>
             )}
 
@@ -815,15 +818,15 @@ function IntakeInner({ mode, onStyle }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-dim)', cursor: 'pointer' }}>
                   <input type="checkbox" checked={hasAllergies} onChange={e => { setHasAllergies(e.target.checked); if (!e.target.checked) setAllergyDetails(''); }} style={{ width: 16, height: 16, accentColor: 'var(--cf-accent)', cursor: 'pointer' }} />
-                  I have allergies or sensitivities{field('allergies').required ? '' : ' (optional)'}
+                  {tr('I have allergies or sensitivities')}{field('allergies').required ? '' : ` ${tr('(optional)')}`}
                 </label>
                 {hasAllergies && (
                   <textarea
                     style={{ ...s.input, ...s.textarea }}
-                    aria-label="Allergies or sensitivities" value={allergyDetails}
+                    aria-label={tr('Allergies or sensitivities')} value={allergyDetails}
                     required={field('allergies').required}
                     onChange={e => setAllergyDetails(e.target.value)}
-                    placeholder="Please describe your allergies or sensitivities…"
+                    placeholder={tr('Please describe your allergies or sensitivities…')}
                   />
                 )}
               </div>
@@ -832,7 +835,7 @@ function IntakeInner({ mode, onStyle }) {
 
           {/* ── Instant booking: one of the artist's open times ── */}
           {instantMode && (
-            <Section title="Pick a time" need="time">
+            <Section title={tr('Pick a time')} need="time">
               <InstantTimePicker backend={process.env.NEXT_PUBLIC_BACKEND_URL} artistId={artistId} info={instantInfo}
                 typeId={instantType} onType={setInstantType} start={instantStart} onStart={setInstantStart} />
             </Section>
@@ -840,8 +843,8 @@ function IntakeInner({ mode, onStyle }) {
 
           {/* ── Weekly availability ── */}
           {field('availability_windows').enabled && (
-            <Section title="Your availability" need="availability">
-              <Field label={<>Earliest date you can come in<Optional /></>}>
+            <Section title={tr('Your availability')} need="availability">
+              <Field label={<>{tr('Earliest date you can come in')}<Optional /></>}>
                 <input
                   type="date" className="cf-date" style={s.input} value={earliestDate}
                   min={new Date().toLocaleDateString('en-CA')}
@@ -849,8 +852,8 @@ function IntakeInner({ mode, onStyle }) {
                 />
               </Field>
               <p style={s.sectionHint}>
-                Which hours usually suit you each week?{' '}
-                {availabilityForArtist ? 'Required, so your artist can send you times.' : field('availability_windows').required ? 'Required.' : 'Optional.'}
+                {tr('Which hours usually suit you each week?')}{' '}
+                {availabilityForArtist ? tr('Required, so your artist can send you times.') : field('availability_windows').required ? tr('Required.') : tr('Optional.')}
               </p>
               <WeeklyAvailabilityGrid value={availability} onChange={setAvailability} hours={studioHours} />
             </Section>
@@ -858,16 +861,16 @@ function IntakeInner({ mode, onStyle }) {
 
           {/* ── Reference photos ── */}
           {field('image_paths').enabled && (
-            <Section title="Reference photos" need="photos">
-              <p style={s.sectionHint}>{field('image_paths').required ? 'Required — up to 5 images' : 'Optional — up to 5 images'}</p>
+            <Section title={tr('Reference photos')} need="photos">
+              <p style={s.sectionHint}>{field('image_paths').required ? tr('Required — up to 5 images') : tr('Optional — up to 5 images')}</p>
               <input ref={photoInputRef} type="file" accept="image/*" multiple hidden onChange={handlePhotoChange} />
-              <Button variant="secondary" onClick={() => photoInputRef.current?.click()}>+ Add photos</Button>
+              <Button variant="secondary" onClick={() => photoInputRef.current?.click()}>{tr('+ Add photos')}</Button>
               {photoPreviews.length > 0 && (
                 <div style={s.photoGrid}>
                   {photoPreviews.map((url, i) => (
                     <div key={i} style={s.photoThumb}>
                       <img src={url} alt="" style={s.thumbImg} />
-                      <button type="button" aria-label={`Remove reference photo ${i + 1}`} style={s.thumbRemove} onClick={() => removePhoto(i)}>✕</button>
+                      <button type="button" aria-label={tr('Remove reference photo {n}', { n: i + 1 })} style={s.thumbRemove} onClick={() => removePhoto(i)}>✕</button>
                     </div>
                   ))}
                 </div>
@@ -886,7 +889,7 @@ function IntakeInner({ mode, onStyle }) {
                       addressAt === `${t.id}:${field.id}` ? (
                         <div key={field.id} data-need="address"><AddressFields value={address} onChange={setAddress} required={addressRequired}
                           inputStyle={s.input} classes={{ field: 'studio-field', label: 'studio-field-label' }}
-                          legend={field.label || 'Address'} legendExtra={addressRequired ? null : <Optional />} /></div>
+                          legend={field.label || tr('Address')} legendExtra={addressRequired ? null : <Optional />} /></div>
                       ) : null
                     ) : (
                       <ConsentFormField
@@ -906,45 +909,45 @@ function IntakeInner({ mode, onStyle }) {
                         style={{ accentColor: 'var(--cf-accent)', flexShrink: 0, marginTop: 2 }}
                       />
                       <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-                        I have read and agreed to the above <span style={{ color: 'var(--color-danger)' }}>*</span>
+                        {tr('I have read and agreed to the above')} <span style={{ color: 'var(--color-danger)' }}>*</span>
                       </span>
                     </label>
 
                     {isMinor && (
                       <div style={s.guardianBox}>
-                        <p style={s.guardianTitle}>Parent / Guardian Consent Required</p>
+                        <p style={s.guardianTitle}>{tr('Parent / Guardian Consent Required')}</p>
                         <p style={{ ...s.consentText, marginBottom: '0.75rem' }}>
-                          The client is under 18. A parent or legal guardian must provide their details and sign below.
+                          {tr('The client is under 18. A parent or legal guardian must provide their details and sign below.')}
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                             <div>
-                              <label htmlFor={`guardian-name-${t.id}`} style={s.label}>Guardian name <span style={{ color: 'var(--color-danger)' }}>*</span></label>
+                              <label htmlFor={`guardian-name-${t.id}`} style={s.label}>{tr('Guardian name')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
                               <input id={`guardian-name-${t.id}`} style={s.input} type="text" value={guardianName} required
-                                onChange={e => setGuardianName(e.target.value)} placeholder="Full name" />
+                                onChange={e => setGuardianName(e.target.value)} placeholder={tr('Full name')} />
                             </div>
                             <div>
-                              <label htmlFor={`guardian-relationship-${t.id}`} style={s.label}>Relationship</label>
+                              <label htmlFor={`guardian-relationship-${t.id}`} style={s.label}>{tr('Relationship')}</label>
                               <select id={`guardian-relationship-${t.id}`} style={{ ...s.input, ...s.select }} value={guardianRelationship} onChange={e => setGuardianRelationship(e.target.value)}>
-                                <option>Parent</option>
-                                <option>Legal Guardian</option>
-                                <option>Other</option>
+                                <option value="Parent">{tr('Parent')}</option>
+                                <option value="Legal Guardian">{tr('Legal Guardian')}</option>
+                                <option value="Other">{tr('Other')}</option>
                               </select>
                             </div>
                           </div>
                           <div>
-                            <label htmlFor={`guardian-email-${t.id}`} style={s.label}>Guardian email</label>
+                            <label htmlFor={`guardian-email-${t.id}`} style={s.label}>{tr('Guardian email')}</label>
                             <input id={`guardian-email-${t.id}`} style={s.input} type="email" value={guardianEmail}
                               onChange={e => setGuardianEmail(e.target.value)} placeholder="guardian@example.com" />
                           </div>
                           <div>
-                            <label htmlFor={`guardian-phone-${t.id}`} style={s.label}>Guardian phone</label>
+                            <label htmlFor={`guardian-phone-${t.id}`} style={s.label}>{tr('Guardian phone')}</label>
                             <input id={`guardian-phone-${t.id}`} style={s.input} type="tel" value={guardianPhone}
-                              onChange={e => setGuardianPhone(e.target.value)} placeholder="Phone number" />
+                              onChange={e => setGuardianPhone(e.target.value)} placeholder={tr('Phone number')} />
                           </div>
                           <div data-need={`guardian-sign-${t.id}`}>
-                            <label style={s.label}>Guardian signature <span style={{ color: 'var(--color-danger)' }}>*</span></label>
-                            <SignaturePad label="Guardian signature" onCapture={blob => setTemplateGuardianSigBlob(t.id, blob)} />
+                            <label style={s.label}>{tr('Guardian signature')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
+                            <SignaturePad label={tr('Guardian signature')} onCapture={blob => setTemplateGuardianSigBlob(t.id, blob)} />
                           </div>
                         </div>
                       </div>
@@ -952,8 +955,8 @@ function IntakeInner({ mode, onStyle }) {
 
                     {t.requires_signature && (
                       <div data-need={`sign-${t.id}`}>
-                        <label style={s.label}>{isMinor ? 'Client signature' : 'Signature'} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
-                        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 0 0.4rem', lineHeight: 1.5 }}>By signing, I agree that my electronic signature is legally binding and I consent to sign this form electronically.</p>
+                        <label style={s.label}>{isMinor ? tr('Client signature') : tr('Signature')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
+                        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 0 0.4rem', lineHeight: 1.5 }}>{tr('By signing, I agree that my electronic signature is legally binding and I consent to sign this form electronically.')}</p>
                         <SignaturePad onCapture={blob => setTemplateSigBlob(t.id, blob)} />
                       </div>
                     )}
@@ -965,14 +968,14 @@ function IntakeInner({ mode, onStyle }) {
           <div style={s.submitSection}>
             {!walkIn && <label style={{ display: 'flex', gap: 10, fontSize: 13, lineHeight: 1.6, marginBottom: 24, color: 'var(--text)' }}>
               <input type="checkbox" checked={smsOptIn} onChange={e => setSMSOptIn(e.target.checked)} />
-              Send me one SMS reminder before this appointment. Optional; I can stop SMS reminders using the link in the message.
+              {tr('Send me one SMS reminder before this appointment. Optional; I can stop SMS reminders using the link in the message.')}
             </label>}
             {/* Never pre-ticked (Australian spam rules). Walk-ins are asked about email only. */}
             <label style={{ display: 'flex', gap: 10, fontSize: 13, lineHeight: 1.6, marginTop: walkIn ? 0 : -12, marginBottom: 24, color: 'var(--text)' }}>
               <input type="checkbox" checked={offersOptIn} onChange={e => setOffersOptIn(e.target.checked)} />
               {walkIn
-                ? `Send me marketing emails from ${studio.name}, like offers and news. Optional; I can unsubscribe at any time.`
-                : `Send me offers and updates from ${studio.name} by email and text. Optional; I can unsubscribe at any time.`}
+                ? tr('Send me marketing emails from {studio}, like offers and news. Optional; I can unsubscribe at any time.', { studio: studio.name })
+                : tr('Send me offers and updates from {studio} by email and text. Optional; I can unsubscribe at any time.', { studio: studio.name })}
             </label>
             {submitError && <p role="alert" style={s.error}>{submitError}</p>}
             {/* What's still missing sits right above the button; tapping either goes to it. */}
@@ -983,18 +986,18 @@ function IntakeInner({ mode, onStyle }) {
                   <path d="M8 4.75v3.75M8 11h.01" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
                 </svg>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <strong style={{ display: 'block', fontWeight: 650 }}>Still needed</strong>
+                  <strong style={{ display: 'block', fontWeight: 650 }}>{tr('Still needed')}</strong>
                   {blocker}
                 </span>
-                <button type="button" onClick={showMissing} style={s.blockerGo}>Show me</button>
+                <button type="button" onClick={showMissing} style={s.blockerGo}>{tr('Show me')}</button>
               </div>
             )}
-            <Button type="submit" loading={submitting} loadingLabel="Submitting…" fullWidth aria-describedby={blocker ? 'booking-blocker' : undefined}
+            <Button type="submit" loading={submitting} loadingLabel={tr('Submitting…')} fullWidth aria-describedby={blocker ? 'booking-blocker' : undefined}
               onClick={blocker ? e => { e.preventDefault(); showMissing(); } : undefined}
-              style={blocker ? { opacity: 0.55 } : undefined}>{walkIn ? 'Book me in' : instantMode ? (instantChoice && instantStart ? `Pay ${money(depositCharge(instantChoice.deposit).total)}` : 'Book and pay deposit') : 'Request booking'}</Button>
-            {instantMode && instantChoice && instantStart && <p style={{ ...s.sectionHint, marginTop: 10, textAlign: 'center' }}>{formatWhen(instantStart, instantInfo.timezone)}. Your time is held for 30 minutes while you pay. {instantInfo.fee_absorbed
-              ? <>{formatMoney(instantChoice.deposit)} deposit in total. {BOOKING_FEE_COVERED_NOTE} {payWays(false)}</>
-              : <>{formatMoney(instantChoice.deposit)} deposit + {money(depositCharge(instantChoice.deposit).fee)} Vanta booking fee = {money(depositCharge(instantChoice.deposit).total)} in total. {BOOKING_FEE_NOTE} {payWays(false)}</>}</p>}
+              style={blocker ? { opacity: 0.55 } : undefined}>{walkIn ? tr('Book me in') : instantMode ? (instantChoice && instantStart ? tr('Pay {amount}', { amount: money(depositCharge(instantChoice.deposit).total) }) : tr('Book and pay deposit')) : tr('Request booking')}</Button>
+            {instantMode && instantChoice && instantStart && <p style={{ ...s.sectionHint, marginTop: 10, textAlign: 'center' }}>{tr('{when}. Your time is held for 30 minutes while you pay.', { when: formatWhen(instantStart, instantInfo.timezone) })} {instantInfo.fee_absorbed
+              ? <>{tr('{deposit} deposit in total.', { deposit: formatMoney(instantChoice.deposit) })} {tr(BOOKING_FEE_COVERED_NOTE)} {payWays(false)}</>
+              : <>{tr('{deposit} deposit + {fee} Vanta booking fee = {total} in total.', { deposit: formatMoney(instantChoice.deposit), fee: money(depositCharge(instantChoice.deposit).fee), total: money(depositCharge(instantChoice.deposit).total) })} {tr(BOOKING_FEE_NOTE)} {payWays(false)}</>}</p>}
           </div>
 
         </form>
@@ -1041,7 +1044,7 @@ function ConsentFormField({ field, value, onChange }) {
                   background: value === opt ? 'var(--cf-accent-soft)' : 'rgba(var(--ink-rgb), 0.04)',
                   color: value === opt ? 'var(--cf-accent)' : 'rgba(var(--ink-rgb), 0.5)',
                   fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-                }}>{opt}</button>
+                }}>{tr(opt)}</button>
             ))}
           </div>
         </div>
@@ -1053,7 +1056,7 @@ function ConsentFormField({ field, value, onChange }) {
             {field.label}{field.required && <span style={{ color: 'var(--color-danger)' }}>*</span>}
           </span>
           <textarea aria-label={field.label} required={field.required} style={{ ...s.input, minHeight: 70, resize: 'vertical' }}
-            value={value} onChange={e => onChange(e.target.value)} placeholder="Your answer…" />
+            value={value} onChange={e => onChange(e.target.value)} placeholder={tr('Your answer…')} />
         </div>
       );
     default: // 'text'
@@ -1062,13 +1065,13 @@ function ConsentFormField({ field, value, onChange }) {
           <span style={labelStyle}>
             {field.label}{field.required && <span style={{ color: 'var(--color-danger)' }}>*</span>}
           </span>
-          <input type="text" aria-label={field.label} required={field.required} style={s.input} value={value} onChange={e => onChange(e.target.value)} placeholder="Your answer…" />
+          <input type="text" aria-label={field.label} required={field.required} style={s.input} value={value} onChange={e => onChange(e.target.value)} placeholder={tr('Your answer…')} />
         </div>
       );
   }
 }
 
-function SignaturePad({ onCapture, label = 'Client signature' }) {
+function SignaturePad({ onCapture, label = tr('Client signature') }) {
   const canvasRef = useRef(null);
   const [drawing, setDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
@@ -1124,7 +1127,7 @@ function SignaturePad({ onCapture, label = 'Client signature' }) {
       <canvas
         ref={canvasRef}
         role="img"
-        aria-label={`${label}: draw using a pointer or touch`}
+        aria-label={tr('{label}: draw using a pointer or touch', { label })}
         width={440}
         height={140}
         style={s.sigCanvas}
@@ -1132,8 +1135,8 @@ function SignaturePad({ onCapture, label = 'Client signature' }) {
         onTouchStart={startDraw} onTouchMove={draw} onTouchEnd={endDraw}
       />
       <div style={s.sigFooter}>
-        <span style={s.sigHint}>Draw your signature above</span>
-        <button type="button" aria-label={`Clear ${label.toLowerCase()}`} onClick={clear} style={s.sigClear}>Clear</button>
+        <span style={s.sigHint}>{tr('Draw your signature above')}</span>
+        <button type="button" aria-label={`Clear ${label.toLowerCase()}`} onClick={clear} style={s.sigClear}>{tr('Clear')}</button>
       </div>
     </div>
   );
@@ -1176,7 +1179,7 @@ function ArtistChoice({ artists: all, value, onChange }) {
 
   return (
     <div ref={rootRef} style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', minWidth: 0 }}>
-      <span id="walkin-artist-label" style={s.label}>Artist <span aria-hidden="true">*</span></span>
+      <span id="walkin-artist-label" style={s.label}>{tr('Artist')} <span aria-hidden="true">*</span></span>
       <button
         ref={triggerRef}
         type="button"
@@ -1193,7 +1196,7 @@ function ArtistChoice({ artists: all, value, onChange }) {
       >
         {selected && <ArtistAvatar artist={selected} size={26} />}
         <span id="walkin-artist-value" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: selected ? 'var(--text)' : 'var(--text-muted)' }}>
-          {selected ? selected.name : 'Choose your artist'}
+          {selected ? selected.name : tr('Choose your artist')}
         </span>
         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" style={{ flexShrink: 0, opacity: 0.6, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms ease' }}>
           <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -1226,7 +1229,7 @@ function ArtistChoice({ artists: all, value, onChange }) {
                 <ArtistAvatar artist={a} size={32} />
                 <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
                   <span style={{ fontSize: '0.9rem', fontWeight: 600, overflowWrap: 'anywhere' }}>{a.name}</span>
-                  {(out || a.studioType === 'guest') && <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{[out && 'Not in today', a.studioType === 'guest' && 'Guest artist'].filter(Boolean).join(' · ')}</span>}
+                  {(out || a.studioType === 'guest') && <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{[out && tr('Not in today'), a.studioType === 'guest' && tr('Guest artist')].filter(Boolean).join(' · ')}</span>}
                 </span>
                 {on && (
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" style={{ flexShrink: 0, color: 'var(--cf-accent)' }}>
@@ -1238,8 +1241,8 @@ function ArtistChoice({ artists: all, value, onChange }) {
           })}
         </div>
       )}
-      {artists.length === 0 && <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>No artists are available right now. Please ask at the front desk.</p>}
-      {noneIn && <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>None of our artists are in today. Please ask at the front desk.</p>}
+      {artists.length === 0 && <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>{tr('No artists are available right now. Please ask at the front desk.')}</p>}
+      {noneIn && <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>{tr('None of our artists are in today. Please ask at the front desk.')}</p>}
     </div>
   );
 }
@@ -1255,7 +1258,7 @@ function ArtistAvatar({ artist, size }) {
 }
 
 function Optional() {
-  return <span style={{ color: 'var(--text-muted)', fontWeight: 400, marginLeft: 4 }}>(optional)</span>;
+  return <span style={{ color: 'var(--text-muted)', fontWeight: 400, marginLeft: 4 }}>{tr('(optional)')}</span>;
 }
 
 function Section({ title, children, first = false, need }) {
@@ -1272,6 +1275,7 @@ function Section({ title, children, first = false, need }) {
 }
 
 export default function BookingIntakePage({ mode = 'booking' }) {
+  useFormLang();
   // The studio's form colours, once its details load.
   const [style, setStyle] = useState(null);
   return (

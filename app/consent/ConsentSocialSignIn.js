@@ -3,8 +3,10 @@
 import { useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import styles from './ConsentPage.module.css';
+import { tr } from '@/lib/form-i18n.mjs';
+import { trParts } from '@/lib/useFormLang';
 
-export default function ConsentSocialSignIn({ studioId, returnPath = '/consent', disabled, onBusyChange, dividerLabel = 'or continue with email' }) {
+export default function ConsentSocialSignIn({ studioId, returnPath = '/consent', disabled, onBusyChange, dividerLabel = tr('or continue with email') }) {
   const [pending, setPending] = useState(null);
   const [error, setError] = useState('');
 
@@ -12,7 +14,7 @@ export default function ConsentSocialSignIn({ studioId, returnPath = '/consent',
     const url = new URL(window.location.href);
     const fragment = new URLSearchParams(url.hash.slice(1));
     if (!url.searchParams.has('error') && !fragment.has('error') && !fragment.has('error_description')) return;
-    setError('Sign-in was not completed. Please try again or continue with email.');
+    setError(tr('Sign-in was not completed. Please try again or continue with email.'));
     for (const key of ['error', 'error_code', 'error_description']) url.searchParams.delete(key);
     url.hash = '';
     window.history.replaceState(window.history.state, '', url.pathname + url.search);
@@ -44,7 +46,7 @@ export default function ConsentSocialSignIn({ studioId, returnPath = '/consent',
       }
       window.location.assign(data.url);
     } catch {
-      setError(`${label} sign-in is temporarily unavailable. Please continue with email or try again later.`);
+      setError(tr('{provider} sign-in is temporarily unavailable. Please continue with email or try again later.', { provider: label }));
       setPending(null);
       onBusyChange(false);
     }
@@ -52,18 +54,19 @@ export default function ConsentSocialSignIn({ studioId, returnPath = '/consent',
 
   return (
     <div className={styles.socialSection}>
-      <div className={styles.socialButtons} role="group" aria-label="Continue with a connected account" aria-busy={Boolean(pending)}>
+      <div className={styles.socialButtons} role="group" aria-label={tr('Continue with a connected account')} aria-busy={Boolean(pending)}>
         {['apple', 'google'].map(provider => (
           <button key={provider} className={styles.socialButton} type="button" disabled={disabled || Boolean(pending)} onClick={() => signIn(provider)}>
             {provider === 'apple' ? <AppleIcon /> : <GoogleIcon />}
-            {pending === provider ? 'Connecting…' : `Continue with ${provider === 'apple' ? 'Apple' : 'Google'}`}
+            {pending === provider ? tr('Connecting…') : tr('Continue with {provider}', { provider: provider === 'apple' ? 'Apple' : 'Google' })}
           </button>
         ))}
       </div>
       <p className={styles.socialTerms}>
-        By continuing with Apple or Google, you agree to the{' '}
-        <a href="https://www.vanta.tattoo/terms" target="_blank" rel="noopener noreferrer">Terms of Use</a> and{' '}
-        <a href="https://www.vanta.tattoo/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+        {trParts('By continuing with Apple or Google, you agree to the {terms} and {privacy}.', {
+          terms: <a href="https://www.vanta.tattoo/terms" target="_blank" rel="noopener noreferrer">{tr('Terms of Use')}</a>,
+          privacy: <a href="https://www.vanta.tattoo/privacy" target="_blank" rel="noopener noreferrer">{tr('Privacy Policy')}</a>,
+        })}
       </p>
       {error && <p role="alert" className={styles.socialError}>{error}</p>}
       {dividerLabel && <div className={styles.authDivider}><span>{dividerLabel}</span></div>}
