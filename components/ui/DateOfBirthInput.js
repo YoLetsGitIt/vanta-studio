@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import styles from './DateOfBirthInput.module.css';
+import { dateLocale, lang, tr } from '@/lib/form-i18n.mjs';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// In Korean and Chinese: 1월 … 12월, 1月 … 12月.
+const monthNames = () => (lang() === 'en' ? MONTHS
+  : Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(dateLocale(), { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, i, 1)))));
 
 // "YYYY-MM-DD" → { day, month, year } as strings ('' when unknown).
 function parts(value) {
@@ -48,20 +52,20 @@ export default function DateOfBirthInput({ value, onChange, style, id, required 
   const control = { ...style, minHeight: 44 };
 
   return (
-    <div className={styles.dob} role="group" aria-label="Date of birth" style={{ fontSize: style?.fontSize }}>
-      <select id={id} className={styles.part} style={control} aria-label="Day of birth" autoComplete="bday-day" required={required} disabled={disabled}
+    <div className={styles.dob} role="group" aria-label={tr('Date of birth')} style={{ fontSize: style?.fontSize }}>
+      <select id={id} className={styles.part} style={control} aria-label={tr('Day of birth')} autoComplete="bday-day" required={required} disabled={disabled}
         value={draft.day} data-empty={!draft.day || undefined} onChange={e => update({ day: e.target.value })}>
-        <option value="" disabled>Day</option>
+        <option value="" disabled>{tr('Day')}</option>
         {days.map(d => <option key={d} value={d}>{d}</option>)}
       </select>
-      <select className={styles.part} style={control} aria-label="Month of birth" autoComplete="bday-month" required={required} disabled={disabled}
+      <select className={styles.part} style={control} aria-label={tr('Month of birth')} autoComplete="bday-month" required={required} disabled={disabled}
         value={draft.month} data-empty={!draft.month || undefined} onChange={e => update({ month: e.target.value })}>
-        <option value="" disabled>Month</option>
-        {MONTHS.map((name, i) => <option key={name} value={String(i + 1)}>{name}</option>)}
+        <option value="" disabled>{tr('Month')}</option>
+        {monthNames().map((name, i) => <option key={i} value={String(i + 1)}>{name}</option>)}
       </select>
-      <select className={styles.part} style={control} aria-label="Year of birth" autoComplete="bday-year" required={required} disabled={disabled}
+      <select className={styles.part} style={control} aria-label={tr('Year of birth')} autoComplete="bday-year" required={required} disabled={disabled}
         value={draft.year} data-empty={!draft.year || undefined} onChange={e => update({ year: e.target.value })}>
-        <option value="" disabled>Year</option>
+        <option value="" disabled>{tr('Year')}</option>
         {years.map(y => <option key={y} value={y}>{y}</option>)}
       </select>
     </div>

@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { getMarketingUnsubscribe, confirmMarketingUnsubscribe } from '@/lib/api';
+import { useFormLang } from '@/lib/useFormLang';
+import { tr } from '@/lib/form-i18n.mjs';
 
 export default function UnsubscribePage() {
+  useFormLang();
   const [token, setToken] = useState('');
   const [info, setInfo] = useState(null);
   const [error, setError] = useState('');
@@ -11,12 +14,12 @@ export default function UnsubscribePage() {
 
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get('t');
-    if (!value) { setError('This unsubscribe link is incomplete.'); return; }
+    if (!value) { setError(tr('This unsubscribe link is incomplete.')); return; }
     setToken(value);
     let active = true;
     getMarketingUnsubscribe(value)
       .then(data => { if (active) setInfo(data); })
-      .catch(() => { if (active) setError('This unsubscribe link is not valid.'); });
+      .catch(() => { if (active) setError(tr('This unsubscribe link is not valid.')); });
     return () => { active = false; };
   }, []);
 
@@ -30,15 +33,15 @@ export default function UnsubscribePage() {
 
   return (
     <main style={{ maxWidth: 520, margin: '10vh auto', padding: 24, color: 'var(--text)', lineHeight: 1.7 }}>
-      <h1>{info?.studio_name || 'Email preferences'}</h1>
+      <h1>{info?.studio_name || tr('Email preferences')}</h1>
       {error && <p role="alert">{error}</p>}
-      {!info && !error && <p role="status">Loading…</p>}
+      {!info && !error && <p role="status">{tr('Loading…')}</p>}
       {info && (info.subscribed ? <>
-        <p>Stop marketing emails from {info.studio_name}{info.email ? ` to ${info.email}` : ''}? Booking confirmations and reminders for appointments you have made are not affected.</p>
+        <p>{info.email ? tr('Stop marketing emails from {studio} to {email}? Booking confirmations and reminders for appointments you have made are not affected.', { studio: info.studio_name, email: info.email }) : tr('Stop marketing emails from {studio}? Booking confirmations and reminders for appointments you have made are not affected.', { studio: info.studio_name })}</p>
         <button onClick={unsubscribe} disabled={saving} style={{ padding: '12px 18px', cursor: 'pointer', borderRadius: 8 }}>
-          {saving ? 'Saving…' : 'Unsubscribe'}
+          {saving ? tr('Saving…') : tr('Unsubscribe')}
         </button>
-      </> : <p role="status">You won’t receive marketing emails from {info.studio_name}. Your bookings are unchanged.</p>)}
+      </> : <p role="status">{tr('You won’t receive marketing emails from {studio}. Your bookings are unchanged.', { studio: info.studio_name })}</p>)}
     </main>
   );
 }

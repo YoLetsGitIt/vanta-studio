@@ -6,11 +6,14 @@ import { ensureClientProfile } from '@/lib/client-account';
 import ConsentSocialSignIn from '@/app/consent/ConsentSocialSignIn';
 import DateOfBirthInput from '@/components/ui/DateOfBirthInput';
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
+import { tr } from '@/lib/form-i18n.mjs';
+import { trParts, useFormLang } from '@/lib/useFormLang';
 
 
 // onGuest: when set (booking links), clients can continue without an account.
 // Guest is the main action; Apple/Google stay prominent; email sign-up is tucked away.
 export default function ClientAuthGate({ studioId, studioName, logoUrl, purpose = 'consent', collectMarketing = false, onGuest }) {
+  useFormLang();
   const [mode, setMode]       = useState('signup');
   const [showEmail, setShowEmail] = useState(!onGuest);
   const [email, setEmail]     = useState('');
@@ -27,8 +30,8 @@ export default function ClientAuthGate({ studioId, studioName, logoUrl, purpose 
   async function submit(e) {
     e.preventDefault();
     setErr(''); setNotice('');
-    if (!validEmail(email)) { setErr(EMAIL_ERROR); return; }
-    if (mode === 'signup' && !agreed) { setErr('You must agree to the Terms of Use and Privacy Policy.'); return; }
+    if (!validEmail(email)) { setErr(tr(EMAIL_ERROR)); return; }
+    if (mode === 'signup' && !agreed) { setErr(tr('You must agree to the Terms of Use and Privacy Policy.')); return; }
     setBusy(true);
     const supabase = getSupabase();
     try {
@@ -47,16 +50,16 @@ export default function ClientAuthGate({ studioId, studioName, logoUrl, purpose 
         });
         if (created.status === 409) {
           setMode('signin');
-          throw new Error('You already have a Vanta account with this email. Sign in with your password.');
+          throw new Error(tr('You already have a Vanta account with this email. Sign in with your password.'));
         }
-        if (!created.ok) throw new Error((await created.text()).trim() || 'Could not create your account. Please try again.');
+        if (!created.ok) throw new Error((await created.text()).trim() || tr('Could not create your account. Please try again.'));
         const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         await supabase.auth.updateUser({ data: details }).catch(() => {});
         await ensureClientProfile(data.session, name.trim());
       }
     } catch (e2) {
-      setErr(e2.message ?? 'Something went wrong. Please try again.');
+      setErr(e2.message ?? tr('Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -64,62 +67,64 @@ export default function ClientAuthGate({ studioId, studioName, logoUrl, purpose 
 
   return (
     <div style={s.card}>
-      {logoUrl && <img src={logoUrl} alt={`${studioName} logo`} style={{ maxHeight: 56, maxWidth: 200, objectFit: 'contain', alignSelf: 'flex-start' }} />}
+      {logoUrl && <img src={logoUrl} alt={tr('{studio} logo', { studio: studioName })} style={{ maxHeight: 56, maxWidth: 200, objectFit: 'contain', alignSelf: 'flex-start' }} />}
       <p style={s.studioTag}>{studioName}</p>
       {onGuest ? <>
-        <h2 style={s.heading}>Book with {studioName}</h2>
-        <p style={s.muted}>No account needed. Continue as a guest, or sign in to save your details for next time.</p>
-        <button type="button" disabled={busy} onClick={onGuest} style={{ ...s.btn, ...s.guestBtn, opacity: busy ? 0.6 : 1 }}>Continue as guest</button>
-        <div style={s.divider}><span style={s.dividerLine} /><span>or sign in</span><span style={s.dividerLine} /></div>
+        <h2 style={s.heading}>{tr('Book with {studio}', { studio: studioName })}</h2>
+        <p style={s.muted}>{tr('No account needed. Continue as a guest, or sign in to save your details for next time.')}</p>
+        <button type="button" disabled={busy} onClick={onGuest} style={{ ...s.btn, ...s.guestBtn, opacity: busy ? 0.6 : 1 }}>{tr('Continue as guest')}</button>
+        <div style={s.divider}><span style={s.dividerLine} /><span>{tr('or sign in')}</span><span style={s.dividerLine} /></div>
       </> : <>
-        <h2 style={s.heading}>{mode === 'signup' ? 'Create an account' : 'Sign in'}</h2>
+        <h2 style={s.heading}>{mode === 'signup' ? tr('Create an account') : tr('Sign in')}</h2>
         <p style={s.muted}>
-          {studioName} needs you to {mode === 'signup' ? 'create a Vanta account' : 'sign in'} before {purpose === 'booking' ? 'requesting a booking' : 'completing their consent form'}.
+          {mode === 'signup'
+            ? (purpose === 'booking' ? tr('{studio} needs you to create a Vanta account before requesting a booking.', { studio: studioName }) : tr('{studio} needs you to create a Vanta account before completing their consent form.', { studio: studioName }))
+            : (purpose === 'booking' ? tr('{studio} needs you to sign in before requesting a booking.', { studio: studioName }) : tr('{studio} needs you to sign in before completing their consent form.', { studio: studioName }))}
         </p>
       </>}
-      <ConsentSocialSignIn returnPath={purpose === 'booking' ? '/studio-booking' : '/consent'} studioId={studioId} disabled={busy} onBusyChange={setBusy} dividerLabel={showEmail ? (onGuest ? 'or use email' : undefined) : null} />
+      <ConsentSocialSignIn returnPath={purpose === 'booking' ? '/studio-booking' : '/consent'} studioId={studioId} disabled={busy} onBusyChange={setBusy} dividerLabel={showEmail ? (onGuest ? tr('or use email') : undefined) : null} />
       {!showEmail && (
         // One tap each: returning clients go straight to sign-in, new ones to sign-up.
         <div style={s.linkRow}>
-          <button type="button" disabled={busy} onClick={() => { setMode('signin'); setShowEmail(true); }} style={s.linkBtn}>Sign in with email</button>
+          <button type="button" disabled={busy} onClick={() => { setMode('signin'); setShowEmail(true); }} style={s.linkBtn}>{tr('Sign in with email')}</button>
           <span aria-hidden="true" style={{ color: 'rgba(var(--ink-rgb), 0.3)' }}>·</span>
-          <button type="button" disabled={busy} onClick={() => { setMode('signup'); setShowEmail(true); }} style={s.linkBtn}>Create account</button>
+          <button type="button" disabled={busy} onClick={() => { setMode('signup'); setShowEmail(true); }} style={s.linkBtn}>{tr('Create account')}</button>
         </div>
       )}
       {showEmail && <form onSubmit={submit} style={s.form}>
         {mode === 'signup' && (
           <>
-            <input style={s.input} type="text" required autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Full name" />
+            <input style={s.input} type="text" required autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Full name')} />
             <DateOfBirthInput style={s.input} value={dob} onChange={setDob} />
-            <input style={s.input} type="tel" required autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="Phone number" />
+            <input style={s.input} type="tel" required autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder={tr('Phone number')} />
           </>
         )}
-        <input style={s.input} type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" />
-        <input style={s.input} type="password" required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" />
+        <input style={s.input} type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder={tr('Email')} />
+        <input style={s.input} type="password" required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder={tr('Password')} />
         {mode === 'signup' && (
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem', fontSize: '0.8rem', lineHeight: '18px', color: 'rgba(var(--ink-rgb), 0.7)', cursor: 'pointer' }}>
             <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ flexShrink: 0, margin: '1px 0 0', width: 16, height: 16, minWidth: 'auto', accentColor: 'var(--cf-accent, #f5ecd9)' }} />
             <span>
-              I agree to the{' '}
-              <a href="https://www.vanta.tattoo/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cf-accent, #f5ecd9)' }}>Terms of Use</a>
-              {' '}and{' '}
-              <a href="https://www.vanta.tattoo/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cf-accent, #f5ecd9)' }}>Privacy Policy</a>{' '}
+              {trParts('I agree to the {terms} and {privacy}', {
+                terms: <a href="https://www.vanta.tattoo/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cf-accent, #f5ecd9)' }}>{tr('Terms of Use')}</a>,
+                privacy: <a href="https://www.vanta.tattoo/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cf-accent, #f5ecd9)' }}>{tr('Privacy Policy')}</a>,
+              })}{' '}
               <span style={{ color: 'var(--color-danger)' }}>*</span>
             </span>
           </label>
         )}
         {mode === 'signup' && collectMarketing && <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem', fontSize: '0.8rem', lineHeight: '18px', color: 'rgba(var(--ink-rgb), 0.7)', cursor: 'pointer' }}>
           <input type="checkbox" checked={marketing} onChange={event => setMarketing(event.target.checked)} style={{ flexShrink: 0, margin: '1px 0 0', width: 16, height: 16, minWidth: 'auto', accentColor: 'var(--cf-accent, #f5ecd9)' }} />
-          <span>Send me offers and updates from {studioName} by email &amp; text.</span>
+          <span>{tr('Send me offers and updates from {studio} by email & text.', { studio: studioName })}</span>
         </label>}
         {err && <p role="alert" style={s.error}>{err}</p>}
         {notice && <p style={s.hint}>{notice}</p>}
         <button type="submit" disabled={busy} style={{ ...s.btn, opacity: busy ? 0.6 : 1 }}>
-          {busy ? 'Please wait…' : mode === 'signup' ? 'Create account & continue' : 'Sign in & continue'}
+          {busy ? tr('Please wait…') : mode === 'signup' ? tr('Create account & continue') : tr('Sign in & continue')}
         </button>
         <button type="button" disabled={busy} onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setErr(''); setNotice(''); }}
           style={{ background: 'none', border: 'none', color: 'var(--cf-accent, #f5ecd9)', cursor: 'pointer', fontSize: '0.82rem', fontFamily: 'inherit' }}>
-          {mode === 'signup' ? 'Already have an account? Sign in' : 'New here? Create an account'}
+          {mode === 'signup' ? tr('Already have an account? Sign in') : tr('New here? Create an account')}
         </button>
       </form>}
     </div>
