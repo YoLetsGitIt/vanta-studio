@@ -85,7 +85,7 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
   const shiftWeek = n => setWeekStart(w => weekOf(plusDays(w, 7 * n))[0]);
 
   const status = error ? (
-    <p role="alert" style={st.error}>{error} <button type="button" style={st.link} onClick={() => setReload(n => n + 1)}>{tr('Try again')}</button></p>
+    <p role="alert" style={st.error}>{tr(error)} <button type="button" style={st.link} onClick={() => setReload(n => n + 1)}>{tr('Try again')}</button></p>
   ) : loading ? (
     <p style={{ ...st.hint, display: 'flex', alignItems: 'center', gap: 8 }} aria-live="polite">
       <span className="bk-spinner" aria-hidden="true" style={st.spinner} /> {tr('Finding open times…')}

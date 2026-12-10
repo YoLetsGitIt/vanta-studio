@@ -561,7 +561,7 @@ function IntakeInner({ mode, onStyle }) {
 
   if (!walkIn && session === undefined) return <BrandLoader />;
   if (!session && !guest) return <ClientAuthGate studioId={studioId} studioName={studio.name} logoUrl={studio.logo_url} purpose="booking" onGuest={() => setGuestChosen(true)} />;
-  if (!guest && accountError) return <div style={s.card}><p role="alert" style={s.error}>{accountError}</p><Button onClick={() => setAccountRetry(value => value + 1)}>{tr('Try again')}</Button></div>;
+  if (!guest && accountError) return <div style={s.card}><p role="alert" style={s.error}>{tr(accountError)}</p><Button onClick={() => setAccountRetry(value => value + 1)}>{tr('Try again')}</Button></div>;
   if (!guest && !accountReady) return <BrandLoader />;
 
   if (done && walkIn) {
@@ -977,7 +977,7 @@ function IntakeInner({ mode, onStyle }) {
                 ? tr('Send me marketing emails from {studio}, like offers and news. Optional; I can unsubscribe at any time.', { studio: studio.name })
                 : tr('Send me offers and updates from {studio} by email and text. Optional; I can unsubscribe at any time.', { studio: studio.name })}
             </label>
-            {submitError && <p role="alert" style={s.error}>{submitError}</p>}
+            {submitError && <p role="alert" style={s.error}>{tr(submitError)}</p>}
             {/* What's still missing sits right above the button; tapping either goes to it. */}
             {blocker && !submitError && (
               <div id="booking-blocker" role="status" style={s.blocker}>

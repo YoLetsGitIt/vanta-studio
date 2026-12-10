@@ -117,8 +117,8 @@ export default function ClientAuthGate({ studioId, studioName, logoUrl, purpose 
           <input type="checkbox" checked={marketing} onChange={event => setMarketing(event.target.checked)} style={{ flexShrink: 0, margin: '1px 0 0', width: 16, height: 16, minWidth: 'auto', accentColor: 'var(--cf-accent, #f5ecd9)' }} />
           <span>{tr('Send me offers and updates from {studio} by email & text.', { studio: studioName })}</span>
         </label>}
-        {err && <p role="alert" style={s.error}>{err}</p>}
-        {notice && <p style={s.hint}>{notice}</p>}
+        {err && <p role="alert" style={s.error}>{tr(err)}</p>}
+        {notice && <p style={s.hint}>{tr(notice)}</p>}
         <button type="submit" disabled={busy} style={{ ...s.btn, opacity: busy ? 0.6 : 1 }}>
           {busy ? tr('Please wait…') : mode === 'signup' ? tr('Create account & continue') : tr('Sign in & continue')}
         </button>
