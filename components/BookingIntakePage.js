@@ -645,7 +645,7 @@ function IntakeInner({ mode, onStyle }) {
                   value={phoneNum}
                   required
                   onChange={e => setPhoneNum(e.target.value)}
-                  placeholder="555 0100"
+                  placeholder={phoneCode === 'AU' ? '0412 345 678' : tr('Phone number')}
                 />
               </div>
             </Field>
@@ -690,9 +690,6 @@ function IntakeInner({ mode, onStyle }) {
               <div data-need="placement" style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                 <label style={s.label}>
                   {tr('Placement')}{field('body_location').required ? <Required /> : null}
-                  <span style={{ color: 'var(--text-muted)', fontWeight: 400, marginLeft: 6 }}>
-                    {placements.length}/3
-                  </span>
                 </label>
                 <div style={s.chipGrid}>
                   {(isPiercing ? PIERCING_PLACEMENTS : PLACEMENTS).map(p => {
@@ -702,15 +699,9 @@ function IntakeInner({ mode, onStyle }) {
                         key={p}
                         type="button"
                         aria-pressed={active}
-                        disabled={!active && placements.length >= 3}
-                        onClick={() => {
-                          if (active) {
-                            setPlacements(prev => prev.filter(x => x !== p));
-                          } else if (placements.length < 3) {
-                            setPlacements(prev => [...prev, p]);
-                          }
-                        }}
-                        style={{ ...s.placementChip, ...(active ? s.placementChipActive : {}), ...(!active && placements.length >= 3 ? s.placementChipDisabled : {}) }}
+                        // As many as the client needs, like the artist booking form on vanta.tattoo.
+                        onClick={() => setPlacements(prev => (active ? prev.filter(x => x !== p) : [...prev, p]))}
+                        style={{ ...s.placementChip, ...(active ? s.placementChipActive : {}) }}
                       >
                         {trc(p, 'body part')}
                       </button>
@@ -995,7 +986,7 @@ function IntakeInner({ mode, onStyle }) {
             <Button type="submit" loading={submitting} loadingLabel={tr('Submitting…')} fullWidth aria-describedby={blocker ? 'booking-blocker' : undefined}
               onClick={blocker ? e => { e.preventDefault(); showMissing(); } : undefined}
               style={blocker ? { opacity: 0.55 } : undefined}>{walkIn ? tr('Book me in') : instantMode ? (instantChoice && instantStart ? tr('Pay {amount}', { amount: money(depositCharge(instantChoice.deposit).total) }) : tr('Book and pay deposit')) : tr('Request booking')}</Button>
-            {instantMode && instantChoice && instantStart && <p style={{ ...s.sectionHint, marginTop: 10, textAlign: 'center' }}>{tr('{when}. Your time is held for 30 minutes while you pay.', { when: formatWhen(instantStart, instantInfo.timezone) })} {instantInfo.fee_absorbed
+            {instantMode && instantChoice && instantStart && <p style={{ ...s.sectionHint, marginTop: 10, textAlign: 'center' }}>{tr('{when}. When you tap Pay, your time is held for 30 minutes while you pay.', { when: formatWhen(instantStart, instantInfo.timezone) })} {instantInfo.fee_absorbed
               ? <>{tr('{deposit} deposit in total.', { deposit: formatMoney(instantChoice.deposit) })} {tr(BOOKING_FEE_COVERED_NOTE)} {payWays(false)}</>
               : <>{tr('{deposit} deposit + {fee} Vanta booking fee = {total} in total.', { deposit: formatMoney(instantChoice.deposit), fee: money(depositCharge(instantChoice.deposit).fee), total: money(depositCharge(instantChoice.deposit).total) })} {tr(BOOKING_FEE_NOTE)} {payWays(false)}</>}</p>}
           </div>

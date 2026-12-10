@@ -19,9 +19,9 @@ import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 import { tr } from '@/lib/form-i18n.mjs';
 import { trParts, useFormLang } from '@/lib/useFormLang';
 
-// The studio's reusable consent QR code lands here (/consent?s=<studioId>). Unlike the
-// emailed single-use link on vanta.tattoo, the client must sign in or create an account
-// first, so the submission is tied to a verified email.
+// The studio's reusable consent QR code lands here (/consent?s=<studioId>). Clients sign
+// in to use their account's details, or continue as a guest and type their email, like
+// a walk-in: no account needed.
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 async function signatureUploadSign(studioId, files) {
@@ -47,11 +47,12 @@ async function createProfile(session, name) {
   } catch {}
 }
 
-async function submitStudioConsent(studioId, accessToken, signerName, dob, phone, marketing, submissions) {
+// Signed in: the account's email. A guest (no accessToken): the email they typed.
+async function submitStudioConsent(studioId, accessToken, signerName, dob, phone, marketing, submissions, guestEmail) {
   const res = await fetch(`${BACKEND}/studios/${studioId}/consent`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify({ signer_name: signerName, dob, phone, marketing_email: !!marketing.email, marketing_sms: !!marketing.sms, submissions }),
+    headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+    body: JSON.stringify({ signer_name: signerName, dob, phone, marketing_email: !!marketing.email, marketing_sms: !!marketing.sms, submissions, ...(accessToken ? {} : { email: guestEmail }) }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? tr('Failed to submit consent'));
@@ -63,6 +64,9 @@ function ConsentForm({ onStyle }) {
   const studioId = searchParams.get('s');
 
   const [session, setSession]     = useState(undefined); // undefined = still checking
+  // A guest signs without an account and types their email.
+  const [guest, setGuest]         = useState(false);
+  const [guestEmail, setGuestEmail] = useState('');
   const [dob, setDob]             = useState('');
   const [signerName, setSignerName] = useState('');
   const [phone, setPhone]         = useState('');
@@ -161,6 +165,7 @@ function ConsentForm({ onStyle }) {
     e.preventDefault();
     const templates = info?.templates ?? [];
     if (!signerName.trim()) { setSubmitErr(tr('Please enter your full name.')); return; }
+    if (!session && !validEmail(guestEmail)) { setSubmitErr(guestEmail.trim() ? tr(EMAIL_ERROR) : tr('Please provide your email address.')); return; }
     if (!dob) { setSubmitErr(tr('Please enter your date of birth.')); return; }
     if (phone.replace(/\D/g, '').length < 7) { setSubmitErr(tr('Please enter a valid phone number.')); return; }
     if (templates.some(t => addressFieldOf(t))) {
@@ -224,9 +229,9 @@ function ConsentForm({ onStyle }) {
         });
       }
 
-      await submitStudioConsent(studioId, session.access_token, signerName.trim(), dob, phone.trim(), { email: marketingEmail, sms: marketingSMS }, submissions);
+      await submitStudioConsent(studioId, session?.access_token, signerName.trim(), dob, phone.trim(), { email: marketingEmail, sms: marketingSMS }, submissions, guestEmail.trim());
       // Remember their details on the account so they aren't asked again.
-      getSupabase().auth.updateUser({ data: { full_name: signerName.trim(), name: signerName.trim(), dob, phone: phone.trim() } }).catch(() => {});
+      if (session) getSupabase().auth.updateUser({ data: { full_name: signerName.trim(), name: signerName.trim(), dob, phone: phone.trim() } }).catch(() => {});
       setDone(true);
     } catch (e) {
       setSubmitErr(e.message);
@@ -250,8 +255,8 @@ function ConsentForm({ onStyle }) {
     return <BrandLoader />;
   }
 
-  if (!session) {
-    return <ClientAuthGate collectMarketing studioId={studioId} studioName={info.studio_name} logoUrl={info.logo_url} />;
+  if (!session && !guest) {
+    return <ClientAuthGate collectMarketing studioId={studioId} studioName={info.studio_name} logoUrl={info.logo_url} onGuest={() => setGuest(true)} />;
   }
 
   if (done) {
@@ -277,10 +282,12 @@ function ConsentForm({ onStyle }) {
       <h2 style={s.heading}>{tr('Consent form')}</h2>
 
       <form onSubmit={handleSubmit} style={s.form}>
-        <ClientAccountActions email={session.user?.email} />
+        {session ? <ClientAccountActions email={session.user?.email} /> : (
+          <button type="button" onClick={() => setGuest(false)} style={s.backBtn}>← {tr('Back to sign-in options')}</button>
+        )}
         <div style={s.detailsSection}>
           <p style={s.templateTitle}>{tr('Your details')}</p>
-          <p style={{ ...s.hint, margin: '0.25rem 0 0.85rem' }}>{tr('Review your details and update anything that has changed.')}</p>
+          <p style={{ ...s.hint, margin: '0.25rem 0 0.85rem' }}>{session ? tr('Review your details and update anything that has changed.') : tr('No account needed. {studio} keeps these details with your consent form.', { studio: info.studio_name })}</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
             <div>
               <label htmlFor="consent-name" style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Full name')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
@@ -292,7 +299,10 @@ function ConsentForm({ onStyle }) {
             </div>
             <div>
               <label htmlFor="consent-email" style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Email')}</label>
-              <input id="consent-email" style={s.input} type="email" readOnly autoComplete="email" value={session.user?.email || ''} />{/@privaterelay\.appleid\.com$/i.test(session.user?.email || '') && <span style={{ display: 'block', marginTop: 6, color: 'var(--text-muted)', fontSize: '0.78rem', lineHeight: 1.5 }}>{tr('Your private Apple email. Messages are forwarded to your inbox.')}</span>}
+              {session
+                ? <input id="consent-email" style={s.input} type="email" readOnly autoComplete="email" value={session.user?.email || ''} />
+                : <input id="consent-email" style={s.input} type="email" required autoComplete="email" inputMode="email" autoCapitalize="none" value={guestEmail} onChange={e => setGuestEmail(e.target.value)} placeholder="you@example.com" />}
+              {/@privaterelay\.appleid\.com$/i.test(session?.user?.email || '') && <span style={{ display: 'block', marginTop: 6, color: 'var(--text-muted)', fontSize: '0.78rem', lineHeight: 1.5 }}>{tr('Your private Apple email. Messages are forwarded to your inbox.')}</span>}
             </div>
             <div>
               <label htmlFor="consent-phone" style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Phone number')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
@@ -615,6 +625,7 @@ function consentTheme(style) {
 }
 
 const s = {
+  backBtn: { alignSelf: 'flex-start', background: 'none', border: 'none', padding: '0.25rem 0', color: 'var(--text-muted)', fontSize: '0.85rem', fontFamily: 'inherit', cursor: 'pointer' },
   page: {
     minHeight: '100dvh',
     display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
