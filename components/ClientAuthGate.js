@@ -70,7 +70,7 @@ export default function ClientAuthGate({ studioId, studioName, logoUrl, purpose 
       {logoUrl && <img src={logoUrl} alt={tr('{studio} logo', { studio: studioName })} style={{ maxHeight: 56, maxWidth: 200, objectFit: 'contain', alignSelf: 'flex-start' }} />}
       <p style={s.studioTag}>{studioName}</p>
       {onGuest ? <>
-        <h2 style={s.heading}>{tr('Book with {studio}', { studio: studioName })}</h2>
+        <h2 style={s.heading}>{purpose === 'booking' ? tr('Book with {studio}', { studio: studioName }) : tr('{studio} consent form', { studio: studioName })}</h2>
         <p style={s.muted}>{tr('No account needed. Continue as a guest, or sign in to save your details for next time.')}</p>
         <button type="button" disabled={busy} onClick={onGuest} style={{ ...s.btn, ...s.guestBtn, opacity: busy ? 0.6 : 1 }}>{tr('Continue as guest')}</button>
         <div style={s.divider}><span style={s.dividerLine} /><span>{tr('or sign in')}</span><span style={s.dividerLine} /></div>
@@ -100,7 +100,7 @@ export default function ClientAuthGate({ studioId, studioName, logoUrl, purpose 
           </>
         )}
         <input style={s.input} type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder={tr('Email')} />
-        <input style={s.input} type="password" required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder={tr('Password')} />
+        <input style={s.input} type="password" required minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} placeholder={tr('Password')} />
         {mode === 'signup' && (
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem', fontSize: '0.8rem', lineHeight: '18px', color: 'rgba(var(--ink-rgb), 0.7)', cursor: 'pointer' }}>
             <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ flexShrink: 0, margin: '1px 0 0', width: 16, height: 16, minWidth: 'auto', accentColor: 'var(--cf-accent, #f5ecd9)' }} />

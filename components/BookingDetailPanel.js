@@ -236,7 +236,8 @@ export default function BookingDetailPanel({
   const paymentMethod     = paid?.methods ?? booking?.payment_method ?? null;
   const outcomeAt         = booking?.outcome_recorded_at ?? null;
   const aftercareInstructions = booking?.aftercare_instructions ?? null;
-  const cancelReason      = booking?.cancellation_reason ?? null;
+  // A client's own reason from the cancel page; the old placeholder code isn't a reason.
+  const cancelReason      = booking?.cancellation_reason && booking.cancellation_reason !== 'client_requested' ? booking.cancellation_reason : null;
   const source            = booking?.source              ?? null;
   const stationId         = booking?.station_id          ?? entry?.stationId   ?? null;
   const createdAt              = booking?.created_at                   ?? entry?.createdAt ?? null;
