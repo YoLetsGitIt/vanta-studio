@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getStudioOnboarding, updateStudioOnboarding } from '@/lib/api';
 import styles from './StudioSetupChecklist.module.css';
+import { STUDIO_VERSION } from '@/lib/whatsNew';
 
 const STEPS = [
   { id: 'profile', title: 'Studio details', href: '/dashboard/settings?tab=studio', action: 'Review studio' },
@@ -34,7 +35,7 @@ export function StudioSetupLinks() {
           <ArrowIcon />
         </a>
         <a className={styles.shortcutLink} href="/dashboard/whats-new" aria-labelledby="account-whats-new-title" aria-describedby="account-whats-new-description">
-          <span className={styles.shortcutCopy}><strong id="account-whats-new-title">What’s new</strong><span id="account-whats-new-description">Everything that’s changed in Vanta Studio, newest first.</span></span>
+          <span className={styles.shortcutCopy}><strong id="account-whats-new-title">What’s new</strong><span id="account-whats-new-description">{STUDIO_VERSION ? `Version ${STUDIO_VERSION}. ` : ''}Everything that’s changed in Vanta Studio, newest first.</span></span>
           <ArrowIcon />
         </a>
         <a className={styles.shortcutLink} href="/dashboard/import" aria-labelledby="account-import-title" aria-describedby="account-import-description">

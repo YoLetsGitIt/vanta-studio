@@ -10,7 +10,7 @@
 //    (-a), which keeps the live pages that aren't in this code (signup, demos).
 // 5. Waits until the live site serves the new build.
 import { execSync } from 'node:child_process';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { builtPages, stalePages } from './release-check.mjs';
 
@@ -85,6 +85,16 @@ if (known) {
     console.log('\n⚠ No new "What\'s new" note in lib/whatsNew.js since the last deploy, so studios won\'t be told about this release.');
     if (!(await confirm('Publish without one?'))) fail('Stopped. Add an entry to RELEASES in lib/whatsNew.js and release again.');
   }
+}
+
+// Each note carries Vanta Studio's version ("Version 1.2 · 11 December 2026"): the newest
+// must have one, and no two notes may share one.
+{
+  const versions = [...readFileSync('lib/whatsNew.js', 'utf8').matchAll(/^\s*version:\s*'([^']+)'/gm)].map(m => m[1]);
+  const topHasVersion = /RELEASES = \[\s*\{\s*id:\s*'[^']+',\s*version:/.test(readFileSync('lib/whatsNew.js', 'utf8'));
+  if (!topHasVersion) fail('The newest entry in lib/whatsNew.js needs a version (the next one after the last, e.g. 1.2).');
+  const dup = versions.find((v, i) => versions.indexOf(v) !== i);
+  if (dup) fail(`Version ${dup} is used twice in lib/whatsNew.js. Give the newest entry the next version.`);
 }
 
 // ── 4. Build, push, publish ─────────────────────────────────────────────────

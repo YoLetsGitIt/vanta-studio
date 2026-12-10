@@ -5,21 +5,59 @@ import Dialog from '@/components/ui/Dialog';
 import { formatReleaseDate } from '@/lib/whatsNew';
 import st from './WhatsNew.module.css';
 
-export function ReleaseList({ releases }) {
+function Items({ items }) {
+  return (
+    <ul className={st.items}>
+      {items.map(item => (
+        <li key={item.title} className={st.item}>
+          <span className={st.dot} aria-hidden="true" />
+          <div className={st.itemText}>
+            <p className={st.itemTitle}>{item.title}</p>
+            <p className={st.itemBody}>{item.body}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// "Version 1.1 · 10 December 2026" (older notes without a version show just the date).
+function releaseMeta(release) {
+  const date = <time dateTime={release.id.slice(0, 10)}>{formatReleaseDate(release.id)}</time>;
+  return release.version ? <>Version {release.version} · {date}</> : date;
+}
+
+function ReleaseHead({ release, as: Heading = 'h3' }) {
+  return (
+    <header className={st.head}>
+      <Heading className={st.title}>{release.title}</Heading>
+      <p className={st.date}>{releaseMeta(release)}</p>
+    </header>
+  );
+}
+
+// `foldOlder`: the dialog shows the newest release in full and folds the older ones, so a
+// studio that missed a few releases isn't handed a wall of text. The page shows everything.
+export function ReleaseList({ releases, foldOlder = false }) {
+  const [latest, ...older] = releases;
+  if (!latest) return null;
   return (
     <div className={st.list}>
-      {releases.map(r => (
-        <section key={r.id} className={st.release} aria-label={`${r.title}, ${formatReleaseDate(r.id)}`}>
-          <p className={st.date}>{formatReleaseDate(r.id)}</p>
-          <ul className={st.items}>
-            {r.items.map(item => (
-              <li key={item.title}>
-                <strong>{item.title}</strong>
-                <span>{item.body}</span>
-              </li>
-            ))}
-          </ul>
+      {(foldOlder ? [latest] : releases).map(r => (
+        <section key={r.id} className={st.release}>
+          <ReleaseHead release={r} />
+          <Items items={r.items} />
         </section>
+      ))}
+      {foldOlder && older.map(r => (
+        <details key={r.id} className={st.older}>
+          <summary className={st.olderSummary}>
+            <span className={st.olderLabel}>Also new</span>
+            <span className={st.olderTitle}>{r.title}</span>
+            <span className={st.olderMeta}>{releaseMeta(r)} · {r.items.length} {r.items.length === 1 ? 'change' : 'changes'}</span>
+          </summary>
+          <Items items={r.items} />
+        </details>
       ))}
     </div>
   );
@@ -28,9 +66,9 @@ export function ReleaseList({ releases }) {
 export default function WhatsNew({ releases, onClose }) {
   if (!releases?.length) return null;
   return (
-    <Dialog title="What’s new in Vanta Studio" onClose={onClose} maxWidth={520}
+    <Dialog title="What’s new in Vanta Studio" onClose={onClose} maxWidth={640}
       footer={<button type="button" className="studio-button" onClick={onClose}>Got it</button>}>
-      <ReleaseList releases={releases} />
+      <ReleaseList releases={releases} foldOlder />
     </Dialog>
   );
 }

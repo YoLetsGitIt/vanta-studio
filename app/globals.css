@@ -380,6 +380,8 @@ select:focus {
   outline: var(--focus-ring-width) solid var(--focus-ring) !important;
   outline-offset: 3px;
 }
+/* Headings that dialogs and pages focus on open (tabindex=-1) aren't controls: no ring. */
+:is(h1, h2, h3)[tabindex="-1"]:focus-visible { outline: none !important; }
 
 ::placeholder { color: var(--text-ghost); opacity: 1; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
