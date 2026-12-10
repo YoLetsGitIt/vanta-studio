@@ -34,7 +34,7 @@ export default function UnsubscribePage() {
   return (
     <main style={{ maxWidth: 520, margin: '10vh auto', padding: 24, color: 'var(--text)', lineHeight: 1.7 }}>
       <h1>{info?.studio_name || tr('Email preferences')}</h1>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{tr(error)}</p>}
       {!info && !error && <p role="status">{tr('Loading…')}</p>}
       {info && (info.subscribed ? <>
         <p>{info.email ? tr('Stop marketing emails from {studio} to {email}? Booking confirmations and reminders for appointments you have made are not affected.', { studio: info.studio_name, email: info.email }) : tr('Stop marketing emails from {studio}? Booking confirmations and reminders for appointments you have made are not affected.', { studio: info.studio_name })}</p>

@@ -51,7 +51,7 @@ function Inner() {
     finally { setSending(false); }
   }
 
-  if (loadError) return <div style={s.card}><p style={s.title}>{tr('This link doesn’t work')}</p><p style={s.sub}>{loadError}</p></div>;
+  if (loadError) return <div style={s.card}><p style={s.title}>{tr('This link doesn’t work')}</p><p style={s.sub}>{tr(loadError)}</p></div>;
   if (!info) return <p style={s.msg}>{tr('Loading…')}</p>;
 
   const first = (info.client_name || '').trim().split(' ')[0];
@@ -107,7 +107,7 @@ function Inner() {
           <span style={s.fieldLabel}>{tr('Times that usually suit you')}</span>
           <WeeklyAvailabilityGrid value={availability} onChange={v => { setAvailability(v); setError(''); }} hours={info.hours} />
         </div>
-        {error && <p role="alert" style={s.error}>{error}</p>}
+        {error && <p role="alert" style={s.error}>{tr(error)}</p>}
         <Button type="submit" size="lg" fullWidth loading={sending} loadingLabel={tr('Sending…')}>
           {info.status === 'received' ? tr('Update my availability') : tr('Send my availability')}
         </Button>

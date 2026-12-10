@@ -28,7 +28,7 @@ export default function SMSReminderPage() {
   const appointment = data?.appointment;
   return <main style={{ maxWidth: 520, margin: '10vh auto', padding: 24, color: 'var(--text)', lineHeight: 1.7 }}>
     <h1>{appointment?.studio_name || tr('Appointment reminder')}</h1>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{tr(error)}</p>}
     {!data && !error && <p role="status">{tr('Loading your appointment…')}</p>}
     {appointment && <>
       <p>{appointment.status === 'cancelled' ? tr('This appointment has been cancelled.') : tr('Your appointment')}</p>
