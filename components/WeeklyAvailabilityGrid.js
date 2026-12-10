@@ -7,6 +7,8 @@
 // latest closing, closed days can't be picked, and each day stops at its own hours.
 import { useRef, useState } from 'react';
 import { WEEK_DAYS, formatTime, describeAvailability } from '@/lib/availability';
+import { tr } from '@/lib/form-i18n.mjs';
+import { trParts } from '@/lib/useFormLang';
 
 const SLOT_MIN = 30;
 const SLOT_H = 15;
@@ -159,13 +161,13 @@ export default function WeeklyAvailabilityGrid({ value, onChange, hours, accent 
           <rect x="6" y="2.5" width="8" height="9" rx="2" fill="currentColor" opacity="0.25" />
           <path d="M10 4v12m0 0-3.25-3.25M10 16l3.25-3.25" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <span><strong style={{ fontWeight: 650, color: 'var(--text)' }}>Drag down a day</strong> to pick your times</span>
+        <span>{trParts('{drag} to pick your times', { drag: <strong style={{ fontWeight: 650, color: 'var(--text)' }}>{tr('Drag down a day')}</strong> })}</span>
       </p>
       <div style={g.wrap}>
         {/* Day headers */}
         <div style={g.headRow}>
           <span style={g.timeCol} />
-          {WEEK_DAYS.map(d => <span key={d.dow} style={{ ...g.dayHead, ...(openSlots(d.dow) ? null : { opacity: 0.4 }) }}>{d.short}</span>)}
+          {WEEK_DAYS.map(d => <span key={d.dow} style={{ ...g.dayHead, ...(openSlots(d.dow) ? null : { opacity: 0.4 }) }}>{tr(d.short)}</span>)}
         </div>
         <div style={{ display: 'flex', height: GRID_H }}>
           {/* Hour labels */}
@@ -185,7 +187,7 @@ export default function WeeklyAvailabilityGrid({ value, onChange, hours, accent 
                 role="presentation"
                 data-day={long}
                 data-closed={open ? undefined : 'true'}
-                aria-label={open ? undefined : `${long}: closed`}
+                aria-label={open ? undefined : tr('{day}: closed', { day: tr(long) })}
                 style={{ ...g.col, ...(open ? null : g.closedCol) }}
                 onPointerDown={e => onPointerDown(e, dow)}
                 onPointerMove={onPointerMove}
@@ -198,7 +200,7 @@ export default function WeeklyAvailabilityGrid({ value, onChange, hours, accent 
                 {/* Shade the hours this day is closed. */}
                 {open && open.lo > 0 && <span style={{ ...g.shut, top: 0, height: open.lo * SLOT_H }} />}
                 {open && open.hi < TOTAL_SLOTS && <span style={{ ...g.shut, top: open.hi * SLOT_H, bottom: 0 }} />}
-                {!open && <span style={g.closedLabel}>Closed</span>}
+                {!open && <span style={g.closedLabel}>{tr('Closed')}</span>}
                 {windowsFor(dow).map(w => {
                   const s = timeToSlot(w.start_time), e = timeToSlot(w.end_time);
                   return <span key={`${w.start_time}-${w.end_time}`} style={{ ...g.block, background: accent, top: s * SLOT_H + 1, height: (e - s) * SLOT_H - 2 }} />;
@@ -215,17 +217,17 @@ export default function WeeklyAvailabilityGrid({ value, onChange, hours, accent 
           })}
         </div>
       </div>
-      <p style={g.hint}>Tap a block to remove it.{known && ' Shaded times are outside the studio’s opening hours.'}</p>
+      <p style={g.hint}>{tr('Tap a block to remove it.')}{known && ` ${tr('Shaded times are outside the studio’s opening hours.')}`}</p>
 
       {summary.length > 0 && (
-        <ul aria-label="Your selected times" style={g.list}>
+        <ul aria-label={tr('Your selected times')} style={g.list}>
           {sorted.map(w => {
-            const day = WEEK_DAYS.find(d => d.dow === w.day_of_week)?.long;
+            const day = tr(WEEK_DAYS.find(d => d.dow === w.day_of_week)?.long);
             const label = `${day} ${formatTime(w.start_time)} – ${formatTime(w.end_time)}`;
             return (
               <li key={`${w.day_of_week}-${w.start_time}`} style={g.item}>
                 <span><span style={{ fontWeight: 600, color: 'var(--text)' }}>{day}</span> · {formatTime(w.start_time)} – {formatTime(w.end_time)}</span>
-                <button type="button" aria-label={`Remove ${label}`} onClick={() => remove(w)} style={g.remove}>✕</button>
+                <button type="button" aria-label={tr('Remove {item}', { item: label })} onClick={() => remove(w)} style={g.remove}>✕</button>
               </li>
             );
           })}

@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { formatDay, formatLength, formatMoney, formatTime, todayIn, zoneNote } from '@/lib/booking-instant.mjs';
 import { depositCharge, money } from '@/lib/booking-fee.mjs';
-import { addMonths, lastMonth, loadMonth, monthGrid, monthLabel, monthOf, prefetchMonth, timesPlace, weekOf } from '@/lib/open-times.mjs';
+import { addMonths, lastMonth, loadMonth, monthGrid, monthLabel, monthName, monthOf, prefetchMonth, timesPlace, weekOf, weekdayShort } from '@/lib/open-times.mjs';
+import { lang, tr, trn } from '@/lib/form-i18n.mjs';
 
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+// Monday first. Korean and Chinese show one-character day names (월 화 수 / 一 二 三).
+const WEEKDAYS = { en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], ko: ['월', '화', '수', '목', '금', '토', '일'], zh: ['一', '二', '三', '四', '五', '六', '日'] };
 
 // Instant booking on the studio's booking form: pick one of the studio's appointment
 // types, then a day on the month calendar, then one of the artist's open times that
@@ -83,16 +85,16 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
   const shiftWeek = n => setWeekStart(w => weekOf(plusDays(w, 7 * n))[0]);
 
   const status = error ? (
-    <p role="alert" style={st.error}>{error} <button type="button" style={st.link} onClick={() => setReload(n => n + 1)}>Try again</button></p>
+    <p role="alert" style={st.error}>{error} <button type="button" style={st.link} onClick={() => setReload(n => n + 1)}>{tr('Try again')}</button></p>
   ) : loading ? (
     <p style={{ ...st.hint, display: 'flex', alignItems: 'center', gap: 8 }} aria-live="polite">
-      <span className="bk-spinner" aria-hidden="true" style={st.spinner} /> Finding open times…
+      <span className="bk-spinner" aria-hidden="true" style={st.spinner} /> {tr('Finding open times…')}
     </p>
   ) : null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-      <div role="radiogroup" aria-label="Appointment" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+      <div role="radiogroup" aria-label={tr('Appointment')} style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
         {info.types.map(t => {
           const on = t.id === typeId;
           return (
@@ -103,27 +105,27 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
                 <span style={st.meta}>{formatLength(t.duration_minutes)}</span>
               </span>
               {Number(t.deposit) > 0
-                ? <span style={{ ...st.meta, marginTop: 0, flexShrink: 0, textAlign: 'right' }}>{money(depositCharge(t.deposit, { fee_absorbed: info?.fee_absorbed }).total)} to book<span style={{ display: 'block', fontSize: '0.72rem' }}>{info?.fee_absorbed ? 'deposit, no booking fee' : `${formatMoney(t.deposit)} deposit + ${money(depositCharge(t.deposit).fee)} Vanta booking fee`}</span></span>
-                : <span style={{ ...st.meta, marginTop: 0, flexShrink: 0, textAlign: 'right' }}>Free<span style={{ display: 'block', fontSize: '0.72rem' }}>no deposit</span></span>}
+                ? <span style={{ ...st.meta, marginTop: 0, flexShrink: 0, textAlign: 'right' }}>{tr('{amount} to book', { amount: money(depositCharge(t.deposit, { fee_absorbed: info?.fee_absorbed }).total) })}<span style={{ display: 'block', fontSize: '0.72rem' }}>{info?.fee_absorbed ? tr('deposit, no booking fee') : tr('{deposit} deposit + {fee} Vanta booking fee', { deposit: formatMoney(t.deposit), fee: money(depositCharge(t.deposit).fee) })}</span></span>
+                : <span style={{ ...st.meta, marginTop: 0, flexShrink: 0, textAlign: 'right' }}>{tr('Free')}<span style={{ display: 'block', fontSize: '0.72rem' }}>{tr('no deposit')}</span></span>}
             </button>
           );
         })}
       </div>
 
       {typeId && view === 'month' && (
-        <section aria-label="Pick a day" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-          <span style={st.label}>Pick a day</span>
+        <section aria-label={tr('Pick a day')} style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+          <span style={st.label}>{tr('Pick a day')}</span>
           <div style={st.calHead}>
             <span style={st.calTitle} aria-live="polite">{monthLabel(month)}</span>
             <span style={{ display: 'flex', gap: 6 }}>
-              <button type="button" aria-label="Previous month" disabled={month <= thisMonth} style={{ ...st.pager, ...(month <= thisMonth ? st.off : {}) }}
+              <button type="button" aria-label={tr('Previous month')} disabled={month <= thisMonth} style={{ ...st.pager, ...(month <= thisMonth ? st.off : {}) }}
                 onClick={() => setMonth(m => addMonths(m, -1))}><Chevron left /></button>
-              <button type="button" aria-label="Next month" disabled={month >= finalMonth} style={{ ...st.pager, ...(month >= finalMonth ? st.off : {}) }}
+              <button type="button" aria-label={tr('Next month')} disabled={month >= finalMonth} style={{ ...st.pager, ...(month >= finalMonth ? st.off : {}) }}
                 onClick={() => setMonth(m => addMonths(m, 1))}><Chevron /></button>
             </span>
           </div>
           <div>
-            <div style={st.weekdays} aria-hidden="true">{WEEKDAYS.map((w, i) => <span key={i}>{w}</span>)}</div>
+            <div style={st.weekdays} aria-hidden="true">{WEEKDAYS[lang()].map((w, i) => <span key={i}>{w}</span>)}</div>
             <div role="grid" aria-busy={loading} style={st.monthGrid}>
               {monthGrid(month).flat().map((date, i) => {
                 if (!date) return <span key={`blank-${i}`} />;
@@ -131,7 +133,7 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
                 const chosen = date === startDay;
                 return (
                   <button key={date} type="button" disabled={!count} onClick={() => openDay(date)}
-                    aria-label={`${formatDay(date)}${count ? `, ${count} ${count === 1 ? 'time' : 'times'}` : ', no times'}`}
+                    aria-label={`${formatDay(date)}, ${count ? trn(count, '{n} time', '{n} times') : tr('no times')}`}
                     className={loading ? 'bk-cal-loading' : undefined}
                     style={{ ...st.calDay, ...(count ? st.calDayOpen : st.calDayOff), ...(chosen ? st.on : {}) }}>
                     <span style={{ fontWeight: count ? 650 : 500, textDecoration: date === today ? 'underline' : 'none', textUnderlineOffset: 3 }}>{Number(date.slice(8))}</span>
@@ -143,34 +145,35 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
           </div>
           {status || (!monthOpen ? (
             <p style={st.hint}>
-              No open times in {monthLabel(month).split(' ')[0]}.{' '}
-              {month < finalMonth && <button type="button" style={st.link} onClick={() => setMonth(m => addMonths(m, 1))}>See {monthLabel(addMonths(month, 1)).split(' ')[0]}</button>}
+              {tr('No open times in {month}.', { month: monthName(month) })}{' '}
+              {month < finalMonth && <button type="button" style={st.link} onClick={() => setMonth(m => addMonths(m, 1))}>{tr('See {month}', { month: monthName(addMonths(month, 1)) })}</button>}
             </p>
-          ) : <p style={st.hint}>Days with a dot have open times.</p>)}
+          ) : <p style={st.hint}>{tr('Days with a dot have open times.')}</p>)}
         </section>
       )}
 
       {typeId && view === 'week' && (
-        <section aria-label="Pick a time" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+        <section aria-label={tr('Pick a time')} style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
           <div style={st.calHead}>
             <button type="button" onClick={() => { setMonth(monthOf(day || weekStart)); setView('month'); }} style={st.backLink}>
               <Chevron left /> {monthLabel(monthOf(day || weekStart))}
             </button>
             <span style={{ display: 'flex', gap: 6 }}>
-              <button type="button" aria-label="Previous week" disabled={weekStart <= weekOf(today)[0]} style={{ ...st.pager, ...(weekStart <= weekOf(today)[0] ? st.off : {}) }}
+              <button type="button" aria-label={tr('Previous week')} disabled={weekStart <= weekOf(today)[0]} style={{ ...st.pager, ...(weekStart <= weekOf(today)[0] ? st.off : {}) }}
                 onClick={() => shiftWeek(-1)}><Chevron left /></button>
-              <button type="button" aria-label="Next week" disabled={monthOf(weekStart) > finalMonth} style={{ ...st.pager, ...(monthOf(weekStart) > finalMonth ? st.off : {}) }}
+              <button type="button" aria-label={tr('Next week')} disabled={monthOf(weekStart) > finalMonth} style={{ ...st.pager, ...(monthOf(weekStart) > finalMonth ? st.off : {}) }}
                 onClick={() => shiftWeek(1)}><Chevron /></button>
             </span>
           </div>
-          <div role="radiogroup" aria-label="Day" aria-busy={loading} style={st.weekRow}>
+          <div role="radiogroup" aria-label={tr('Day')} aria-busy={loading} style={st.weekRow}>
             {week.map(date => {
               const open = loaded(date) && date >= today && slotsOn(date).length > 0;
               const on = date === day;
-              const [weekday, num] = formatDay(date).split(' ');
+              const weekday = weekdayShort(date);
+              const num = Number(date.slice(8));
               return (
                 <button key={date} type="button" role="radio" aria-checked={on} disabled={!open}
-                  aria-label={`${formatDay(date)}${open ? '' : ', no times'}`}
+                  aria-label={open ? formatDay(date) : `${formatDay(date)}, ${tr('no times')}`}
                   className={loading ? 'bk-cal-loading' : undefined}
                   style={{ ...st.day, ...(on ? st.on : {}), ...(!open ? st.dayOff : {}) }} onClick={() => setDay(date)}>
                   <span style={{ fontSize: 11, opacity: 0.7 }}>{weekday}</span>
@@ -180,11 +183,11 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
             })}
           </div>
           {status || (!daySlots.length ? (
-            <p style={st.hint}>No open times this week. <button type="button" style={st.link} onClick={() => shiftWeek(1)}>Next week</button></p>
+            <p style={st.hint}>{tr('No open times this week.')} <button type="button" style={st.link} onClick={() => shiftWeek(1)}>{tr('Next week')}</button></p>
           ) : (
             <>
               <span style={st.label}>{formatDay(day)}</span>
-              <div role="radiogroup" aria-label="Start time" style={st.slotGrid}>
+              <div role="radiogroup" aria-label={tr('Start time')} style={st.slotGrid}>
                 {daySlots.map(slot => {
                   const on = slot === start;
                   return (

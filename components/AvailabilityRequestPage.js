@@ -8,11 +8,13 @@ import { useSearchParams } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import WeeklyAvailabilityGrid from '@/components/WeeklyAvailabilityGrid';
 import { getAvailabilityRequest, submitAvailability } from '@/lib/api';
+import { useFormLang } from '@/lib/useFormLang';
+import { tr, trn } from '@/lib/form-i18n.mjs';
 
 const money = n => `$${Number(n).toLocaleString('en-AU', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const length = mins => {
   const h = Math.floor(mins / 60), m = mins % 60;
-  return [h ? `${h} hr${h === 1 ? '' : 's'}` : '', m ? `${m} min` : ''].filter(Boolean).join(' ');
+  return [h ? trn(h, '{n} hr', '{n} hrs') : '', m ? tr('{n} min', { n: m }) : ''].filter(Boolean).join(' ');
 };
 
 function Inner() {
@@ -28,7 +30,7 @@ function Inner() {
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
-    if (!bookingId || !token) { setLoadError('This link isn’t complete. Open it again from your email.'); return; }
+    if (!bookingId || !token) { setLoadError(tr('This link isn’t complete. Open it again from your email.')); return; }
     getAvailabilityRequest(bookingId, token)
       .then(data => {
         setInfo(data);
@@ -40,7 +42,7 @@ function Inner() {
 
   async function send(e) {
     e.preventDefault();
-    if (availability.length === 0) { setError('Mark at least one time that suits you.'); return; }
+    if (availability.length === 0) { setError(tr('Mark at least one time that suits you.')); return; }
     setSending(true); setError('');
     try {
       await submitAvailability(bookingId, token, { availability_windows: availability, earliest_date: earliestDate });
@@ -49,14 +51,14 @@ function Inner() {
     finally { setSending(false); }
   }
 
-  if (loadError) return <div style={s.card}><p style={s.title}>This link doesn’t work</p><p style={s.sub}>{loadError}</p></div>;
-  if (!info) return <p style={s.msg}>Loading…</p>;
+  if (loadError) return <div style={s.card}><p style={s.title}>{tr('This link doesn’t work')}</p><p style={s.sub}>{loadError}</p></div>;
+  if (!info) return <p style={s.msg}>{tr('Loading…')}</p>;
 
   const first = (info.client_name || '').trim().split(' ')[0];
   const header = (
     <div style={s.header}>
       {info.studio_logo && <img src={info.studio_logo} alt={`${info.studio_name} logo`} style={s.logo} />}
-      <span style={s.label}>Your booking request</span>
+      <span style={s.label}>{tr('Your booking request')}</span>
       <h1 style={s.studio}>{info.studio_name}</h1>
     </div>
   );
@@ -66,8 +68,8 @@ function Inner() {
       <div style={s.card}>
         {header}
         <div style={s.successIcon} aria-hidden="true">✓</div>
-        <h2 style={s.title}>Thanks{first ? `, ${first}` : ''}!</h2>
-        <p style={s.sub}>{info.studio_name} has your availability. You’ll get an email with times to choose from.</p>
+        <h2 style={s.title}>{first ? tr('Thanks, {name}!', { name: first }) : tr('Thanks!')}</h2>
+        <p style={s.sub}>{tr('{studio} has your availability. You’ll get an email with times to choose from.', { studio: info.studio_name })}</p>
       </div>
     );
   }
@@ -75,8 +77,8 @@ function Inner() {
     return (
       <div style={s.card}>
         {header}
-        <h2 style={s.title}>You’re all set</h2>
-        <p style={s.sub}>{info.studio_name} has already sent you times, or this request is closed. Check your email for the latest from the studio.</p>
+        <h2 style={s.title}>{tr('You’re all set')}</h2>
+        <p style={s.sub}>{tr('{studio} has already sent you times, or this request is closed. Check your email for the latest from the studio.', { studio: info.studio_name })}</p>
       </div>
     );
   }
@@ -85,27 +87,29 @@ function Inner() {
     <div style={s.card}>
       {header}
       <p style={s.intro}>
-        Hi{first ? ` ${first}` : ''}, which days and times usually suit you? {info.studio_name} will send you times to choose from.
+        {first
+          ? tr('Hi {name}, which days and times usually suit you? {studio} will send you times to choose from.', { name: first, studio: info.studio_name })
+          : tr('Hi, which days and times usually suit you? {studio} will send you times to choose from.', { studio: info.studio_name })}
       </p>
       {(info.estimated_quote || info.duration_minutes) && (
         <dl style={s.quote}>
-          {info.estimated_quote ? <div style={s.quoteRow}><dt>Quote</dt><dd style={s.quoteValue}>{money(info.estimated_quote)}</dd></div> : null}
-          {info.duration_minutes ? <div style={s.quoteRow}><dt>Session length</dt><dd style={s.quoteValue}>{length(info.duration_minutes)}</dd></div> : null}
+          {info.estimated_quote ? <div style={s.quoteRow}><dt>{tr('Quote')}</dt><dd style={s.quoteValue}>{money(info.estimated_quote)}</dd></div> : null}
+          {info.duration_minutes ? <div style={s.quoteRow}><dt>{tr('Session length')}</dt><dd style={s.quoteValue}>{length(info.duration_minutes)}</dd></div> : null}
         </dl>
       )}
-      {info.status === 'received' && <p style={s.note}>You’ve already sent your availability. You can change it below.</p>}
+      {info.status === 'received' && <p style={s.note}>{tr('You’ve already sent your availability. You can change it below.')}</p>}
       <form onSubmit={send} style={s.form}>
         <label style={s.field}>
-          <span style={s.fieldLabel}>Earliest date you can come in <span style={s.optional}>(optional)</span></span>
+          <span style={s.fieldLabel}>{tr('Earliest date you can come in')} <span style={s.optional}>{tr('(optional)')}</span></span>
           <input type="date" className="cf-date" style={s.input} value={earliestDate} min={new Date().toLocaleDateString('en-CA')} onChange={e => setEarliestDate(e.target.value)} />
         </label>
         <div style={s.field}>
-          <span style={s.fieldLabel}>Times that usually suit you</span>
+          <span style={s.fieldLabel}>{tr('Times that usually suit you')}</span>
           <WeeklyAvailabilityGrid value={availability} onChange={v => { setAvailability(v); setError(''); }} hours={info.hours} />
         </div>
         {error && <p role="alert" style={s.error}>{error}</p>}
-        <Button type="submit" size="lg" fullWidth loading={sending} loadingLabel="Sending…">
-          {info.status === 'received' ? 'Update my availability' : 'Send my availability'}
+        <Button type="submit" size="lg" fullWidth loading={sending} loadingLabel={tr('Sending…')}>
+          {info.status === 'received' ? tr('Update my availability') : tr('Send my availability')}
         </Button>
       </form>
     </div>
@@ -113,9 +117,10 @@ function Inner() {
 }
 
 export default function AvailabilityRequestPage() {
+  useFormLang();
   return (
     <div style={s.page} data-theme="light">
-      <Suspense fallback={<p style={s.msg}>Loading…</p>}>
+      <Suspense fallback={<p style={s.msg}>{tr('Loading…')}</p>}>
         <Inner />
       </Suspense>
     </div>

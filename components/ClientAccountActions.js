@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import Button from '@/components/ui/Button';
+import { tr } from '@/lib/form-i18n.mjs';
 
 export default function ClientAccountActions({ email }) {
   const [busy, setBusy] = useState(false);
@@ -28,9 +29,9 @@ export default function ClientAccountActions({ email }) {
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <p style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere', color: 'var(--text-muted)', fontSize: '0.78rem', lineHeight: 1.5 }}>
-          {appleRelay ? 'Signed in with Apple · private email' : `Signed in as ${email}`}
+          {appleRelay ? tr('Signed in with Apple · private email') : tr('Signed in as {email}', { email })}
         </p>
-        <Button variant="ghost" size="sm" loading={busy} loadingLabel="Logging out…" onClick={logOut} style={{ flexShrink: 0 }}>Log out</Button>
+        <Button variant="ghost" size="sm" loading={busy} loadingLabel="Logging out…" onClick={logOut} style={{ flexShrink: 0 }}>{tr('Log out')}</Button>
       </div>
       {error && <p role="alert" style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginTop: 8 }}>{error}</p>}
     </div>
