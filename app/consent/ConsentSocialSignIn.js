@@ -68,7 +68,7 @@ export default function ConsentSocialSignIn({ studioId, returnPath = '/consent',
           privacy: <a href="https://www.vanta.tattoo/privacy" target="_blank" rel="noopener noreferrer">{tr('Privacy Policy')}</a>,
         })}
       </p>
-      {error && <p role="alert" className={styles.socialError}>{error}</p>}
+      {error && <p role="alert" className={styles.socialError}>{tr(error)}</p>}
       {dividerLabel && <div className={styles.authDivider}><span>{dividerLabel}</span></div>}
     </div>
   );

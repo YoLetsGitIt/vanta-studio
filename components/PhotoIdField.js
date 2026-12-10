@@ -51,7 +51,7 @@ export default function PhotoIdField({ label, required, value, onChange, labelSt
           {tr('Take or choose a photo of your ID')}
         </button>
       )}
-      {error && <span role="alert" style={{ fontSize: '0.78rem', color: 'var(--color-danger, var(--color-danger))' }}>{error}</span>}
+      {error && <span role="alert" style={{ fontSize: '0.78rem', color: 'var(--color-danger, var(--color-danger))' }}>{tr(error)}</span>}
     </div>
   );
 }

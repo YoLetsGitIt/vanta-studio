@@ -33,7 +33,7 @@ export default function ClientAccountActions({ email }) {
         </p>
         <Button variant="ghost" size="sm" loading={busy} loadingLabel="Logging out…" onClick={logOut} style={{ flexShrink: 0 }}>{tr('Log out')}</Button>
       </div>
-      {error && <p role="alert" style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginTop: 8 }}>{error}</p>}
+      {error && <p role="alert" style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginTop: 8 }}>{tr(error)}</p>}
     </div>
   );
 }
