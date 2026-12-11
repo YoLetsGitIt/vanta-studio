@@ -32,7 +32,7 @@ const sized = { ...booking, session_type: 'large' };
 
       await page.goto(base + '/dashboard/schedule', { waitUntil: 'networkidle' });
       await page.evaluate(() => window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', { detail: { bookingType: 'studio' } })));
-      const appt = page.getByRole('dialog', { name: 'New Appointment', exact: true });
+      const appt = page.getByRole('dialog', { name: 'New booking', exact: true });
       await appt.waitFor();
       assert.equal(await appt.getByText(/retouch|touch-up/i).count(), 0, 'no touch-up / retouch box');
 

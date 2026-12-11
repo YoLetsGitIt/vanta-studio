@@ -798,7 +798,7 @@ function PayoutPanel({ artist, initialView = 'history', requirement, onClose, on
               <PanelStat label="Paid" value={artist.total_paid > 0 ? fmt(artist.total_paid) : '—'} />
             </dl>
             {artist.earned_studio > 0 && artist.earned_personal > 0 && (
-              <p style={st.panelStatNote}>Studio {fmt(artist.earned_studio)} · Personal {fmt(artist.earned_personal)}</p>
+              <p style={st.panelStatNote}>Studio bookings {fmt(artist.earned_studio)} · Artist’s own {fmt(artist.earned_personal)}</p>
             )}
           </div>}
           {paying && reviewOpen && (

@@ -779,3 +779,38 @@
   }
   .studio-booking-detail .studio-bdp-row:has(.studio-bdp-deposit .studio-button) { min-height: 56px; padding-block: 6px; }
 }
+
+/* Settings: jump links at the top of a long tab, and "Advanced" for rarely changed settings. */
+.settings-jump { display: flex; flex-wrap: wrap; gap: .4rem; }
+.settings-jump a { padding: .35rem .75rem; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted); font-size: .8rem; text-decoration: none; }
+.settings-jump a:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .settings-jump a:hover { color: var(--text); border-color: var(--border-strong); } }
+.settings-advanced { border-top: 1px solid var(--border-faint); padding-top: .75rem; }
+.settings-advanced > summary { cursor: pointer; width: fit-content; min-height: 32px; display: flex; align-items: center; font-size: .82rem; font-weight: 600; color: var(--text-muted); list-style: none; }
+.settings-advanced > summary::-webkit-details-marker { display: none; }
+.settings-advanced > summary::after { content: '▾'; margin-left: .4rem; font-size: .7rem; transition: transform 150ms ease; }
+.settings-advanced[open] > summary::after { transform: rotate(180deg); }
+.settings-summary { display: flex; align-items: center; gap: 1rem; justify-content: space-between; flex-wrap: wrap; }
+.settings-summary p { margin: 0; flex: 1 1 220px; min-width: 0; font-size: .92rem; line-height: 1.55; color: var(--text); text-wrap: pretty; }
+
+/* Booking panel: the next step in a sentence above the buttons, the main action, and
+   everything else under More (a menu here; phones use the sheet above). */
+.studio-bdp-next { margin: 0; padding: 0.7rem 1.25rem 0; border-top: 1px solid var(--border); background: var(--bg-panel); font-size: 0.84rem; line-height: 1.45; color: var(--text-secondary, var(--text-muted)); text-wrap: pretty; }
+.studio-bdp-next + .studio-bdp-actions { border-top: 0 !important; }
+.studio-bdp-more-wrap { position: relative; display: inline-flex; }
+.studio-bdp-tuck { min-height: 36px; padding: 0 0.9rem; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
+.studio-bdp-tuck:active { transform: scale(0.97); }
+.studio-bdp-menu-backdrop { position: fixed; inset: 0; z-index: 70; }
+.studio-bdp-menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 71; min-width: 190px; display: flex; flex-direction: column; padding: 4px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-modal, var(--bg-panel)); box-shadow: 0 12px 32px rgb(0 0 0 / 28%); transform-origin: bottom right; animation: studio-menu-in 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+.studio-bdp-menu > button { min-height: 36px; padding: 0 0.75rem; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
+.studio-bdp-menu > .studio-bdp-sheet-danger { color: var(--color-danger); }
+@media (hover: hover) and (pointer: fine) { .studio-bdp-menu > button:hover, .studio-bdp-tuck:hover { background: var(--bg-row-hover); } }
+@keyframes studio-menu-in { from { opacity: 0; transform: scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .studio-bdp-menu { animation: none; } }
+@media (max-width: 760px) {
+  .studio-bdp-next { padding: 0.6rem 16px 0; }
+  .studio-bdp-tuck { flex: 0 0 auto; min-height: 48px; border-radius: 12px; padding: 0 1rem; letter-spacing: 0; }
+}
+.settings-summary-box { display: flex; flex-direction: column; gap: .6rem; padding: 1.5rem 1.6rem; border-radius: 16px; border: 1px solid var(--border); background: var(--bg-card); }
+.settings-summary-box h2 { margin: 0; font-size: 1.05rem; font-weight: 600; letter-spacing: -.01em; }
+@media (max-width: 760px) { .settings-summary-box { padding: 1.1rem; } }

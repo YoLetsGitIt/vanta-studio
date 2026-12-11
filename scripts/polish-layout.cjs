@@ -49,7 +49,7 @@ async function closeAppointment(page) {
   await page.waitForFunction(() => document.querySelector('.studio-appointment-panel')?.getAttribute('aria-hidden') === 'true' || document.querySelector('dialog[open][role="alertdialog"]'));
   const discard = page.getByRole('button', { name: 'Discard appointment', exact: true });
   if (await discard.isVisible()) await discard.click();
-  await page.getByRole('dialog', { name: 'New Appointment', exact: true }).waitFor({ state: 'hidden' });
+  await page.getByRole('dialog', { name: 'New booking', exact: true }).waitFor({ state: 'hidden' });
 }
 
 const layoutErrors = [];
@@ -102,7 +102,7 @@ const output = '/Users/matthewkwon/Documents/vanta/artifacts/polish-fixes-2026-1
     await page.screenshot({path:`${output}/marketing-settings-390.png`,animations:'disabled'});
     await page.goto(`${base}/dashboard/settings.html?tab=bookings`,{waitUntil:'networkidle'});
     await page.screenshot({path:`${output}/booking-settings-390.png`,fullPage:true,animations:'disabled'});
-    await page.getByRole('button',{name:'New Appointment',exact:true}).first().click();
+    await page.getByRole('button',{name:'New booking',exact:true}).first().click();
     await page.screenshot({path:`${output}/new-appointment-390.png`,animations:'disabled'});
    }
    await context.close();

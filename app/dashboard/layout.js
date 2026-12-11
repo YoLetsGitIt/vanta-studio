@@ -58,8 +58,8 @@ const TOUR_STEPS = [
     target: 'nav', targetIndex: index, href, tKey,
   })),
   { title: 'Settings: Studio', body: 'Set your studio name, address, hours, branding, and the details clients see first.', target: 'settings', settingsTab: 'studio', href: '/dashboard/settings?tab=studio' },
-  { title: 'Settings: Booking requests', body: 'Choose who confirms booking times, build your booking form, and share your booking link or website widget. Walk-ins, consent forms and communication have their own sections.', target: 'settings', settingsTab: 'requests', href: '/dashboard/settings?tab=requests' },
-  { title: 'Settings: Payments', body: 'Connect Stripe, choose how payments are handled, and control payouts across your studio.', target: 'settings', settingsTab: 'payments', href: '/dashboard/settings?tab=payments' },
+  { title: 'Settings: Booking', body: 'Your booking link, who confirms times, appointment types, the booking form and walk-ins, all in one place. Cancelling and moving bookings live under Policies.', target: 'settings', settingsTab: 'booking', href: '/dashboard/settings?tab=booking' },
+  { title: 'Settings: Payments', body: 'Connect Stripe to take deposits, and set the studio’s commission on each booking.', target: 'settings', settingsTab: 'payments', href: '/dashboard/settings?tab=payments' },
   { title: 'Settings: Account', body: 'Manage your subscription, billing details, and the account preferences that keep your studio running.', target: 'settings', settingsTab: 'account', href: '/dashboard/settings?tab=account' },
 ];
 
@@ -449,7 +449,7 @@ function DashboardShell({ children }) {
 
 const TOUR_HIGHLIGHT_CSS = `
 body[data-vanta-tour-settings-tab="studio"] [data-tour-settings-tab="studio"],
-body[data-vanta-tour-settings-tab="requests"] [data-tour-settings-tab="requests"],
+body[data-vanta-tour-settings-tab="booking"] [data-tour-settings-tab="booking"],
 body[data-vanta-tour-settings-tab="payments"] [data-tour-settings-tab="payments"],
 body[data-vanta-tour-settings-tab="account"] [data-tour-settings-tab="account"] {
   position: relative !important;

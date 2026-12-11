@@ -51,7 +51,7 @@ async function closeAppointment(page) {
   await page.waitForFunction(() => document.querySelector('.studio-appointment-panel')?.getAttribute('aria-hidden') === 'true' || document.querySelector('dialog[open][role="alertdialog"]'));
   const discard = page.getByRole('button', { name: 'Discard appointment', exact: true });
   if (await discard.isVisible()) await discard.click();
-  await page.getByRole('dialog', { name: 'New Appointment', exact: true }).waitFor({ state: 'hidden' });
+  await page.getByRole('dialog', { name: 'New booking', exact: true }).waitFor({ state: 'hidden' });
 }
 
 const layoutErrors = [];

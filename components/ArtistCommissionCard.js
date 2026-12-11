@@ -15,8 +15,8 @@ const toRate = text => (String(text).trim() === '' ? null : Number(text));
 
 // [field, label in the editor, short label in the summary]
 const KINDS = [
-  ['studio_cut_percent', 'Studio & walk-in', 'Studio & walk-in'],
-  ['personal_cut_percent', 'Personal, app & imported', 'Personal'],
+  ['studio_cut_percent', 'Studio bookings & walk-ins', 'Studio bookings & walk-ins'],
+  ['personal_cut_percent', 'Artist’s own, Vanta app & imported', 'Artist’s own'],
 ];
 
 export default function ArtistCommissionCard({ artistId, artistName }) {

@@ -742,7 +742,7 @@ export default function BookingDetailPanel({
             {source && (
               // Studio, walk-in or personal: decides how the money is counted.
               <span className="studio-bdp-source" style={{ ...p.typeTag, color: 'var(--text-muted)' }} title="Booking source">
-                {{ studio: 'Studio booking', walkin: 'Walk-in', personal: 'Personal booking', app: 'Booked in the app', import: 'Imported booking' }[normalizeBookingSource(source)]}
+                {{ studio: 'Studio booking', walkin: 'Walk-in', personal: 'Artist’s own booking', app: 'Booked in the Vanta app', import: 'Imported booking' }[normalizeBookingSource(source)]}
               </span>
             )}
             {clientAge != null && clientAge < 18 && <Pill tone="warning">{t('bdp_minor')}</Pill>}
@@ -1551,71 +1551,60 @@ export default function BookingDetailPanel({
           onAssigned={async name => { showFeedback(`Sent to ${name} to send times`, 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
       )}
       {(() => {
-        // Phones: beside the main step (Mark complete / Confirm), the rest live behind ⋯.
-        const hasMain = (canComplete && onComplete) || (canConfirm && onConfirm);
-        // Cancel deposit (phones): an owed deposit on a booked time can be waived from here.
+        // One clear next step: the most useful action, with a sentence saying why, and
+        // everything else behind More (a menu on computers, a sheet on phones).
+        const first = clientName && clientName !== '—' ? clientName.split(' ')[0] : 'The client';
         const depositOwed = depositRequired && !(depositPaidAt || depositConfirmedAt)
           && ['confirmed', 'awaiting_payment', 'requires_confirmation'].includes(status) && Boolean(chosenTime);
-        const tucked = isPhone && (hasMain || depositOwed) ? [
+        const steps = [
+          // Candidates for the next step, most useful first.
+          canConfirm && onConfirm && { label: t('bdp_confirm'), run: onConfirm, variant: 'success', icon: CHECK_ICON, why: `${first} chose a time. Confirm it to book them in.` },
+          canComplete && onComplete && { label: t('bdp_mark_complete'), run: onComplete, variant: 'success', icon: CHECK_ICON, why: chosenTime && new Date(chosenTime) > new Date() ? `It’s today. When ${first === 'The client' ? 'the session' : `${first}’s session`} is done, mark it complete.` : 'The session time has passed. Record the price, how they paid and a photo.' },
+          canAssignArtist && { label: 'Assign artist', run: () => setAssignOpen(true), why: 'Choose who’ll do it. The artist sends the client times.' },
+          canOfferTimes && { label: currentOffer ? 'Edit times' : 'Offer times', run: () => setOfferOpen(true), why: currentOffer ? `Times sent. Waiting for ${first} to pick one.` : `${first} said when they’re free. Offer a few times to choose from.` },
+          canSendQuote && { label: waitingOnAvailability ? 'Change quote' : 'Send quote', run: () => setQuoteOpen(true), why: waitingOnAvailability ? `Quote sent. Waiting for ${first} to say when they’re free.` : `Send ${first} a quote and ask when they’re free.` },
+          canBookTime && { label: 'Book a time', run: () => setBookTimeOpen(true), why: `Pick a time for ${first} yourself.` },
+          canSendLink && onSendLink && !canOfferTimes && { label: status === 'awaiting_payment' ? t('bdp_resend_link') : t('bdp_send_link'), run: onSendLink, why: status === 'awaiting_payment' ? `Waiting for ${first} to pick a time and pay.` : `Send ${first} a link to pick a time.` },
+        ].filter(Boolean);
+        const others = [
           depositOwed && { label: 'Cancel deposit', run: () => cancelDeposit(bookingId, () => setCancelledDepositId(bookingId)) },
           canComplete && onNoShow && { label: t('bdp_no_show'), run: onNoShow },
           canConfirm && onReassign && { label: t('reassign'), run: onReassign },
           canReject && onReject && { label: t('reject'), run: onReject, danger: true },
           (isFutureConfirmed || canComplete) && onCancel && { label: 'Cancel booking', run: onCancel, danger: true },
-        ].filter(Boolean) : [];
+        ].filter(Boolean);
+        const [main, ...alternatives] = steps;
+        const more = [...alternatives, ...others];
+        const why = main?.why ?? (isFutureConfirmed ? 'Booked. Nothing to do until the day.' : null);
+        if (stationStep || (!main && !more.length)) return null;
         return (<>
-      {!stationStep && (canAcceptReject || canComplete || isFutureConfirmed || canSendLink || canConfirm || canBookTime || canAssignArtist || canSendQuote) && (
-        <div className="studio-bdp-actions" data-tucked={tucked.length ? '' : undefined} style={p.actions}>
-          {tucked.length > 0 && (
-            <button type="button" className="studio-bdp-tuck" data-alone={hasMain ? undefined : ''} aria-label="More actions" aria-expanded={actionsOpen} aria-haspopup="menu" onClick={() => setActionsOpen(v => !v)} disabled={actionLoading}>
-              {hasMain ? <span aria-hidden="true">•••</span> : <span aria-hidden="true">More actions</span>}
+      {why && <p className="studio-bdp-next" role="status">{why}</p>}
+      <div className="studio-bdp-actions" data-tucked={more.length ? '' : undefined} style={p.actions}>
+        {more.length > 0 && (
+          <span className="studio-bdp-more-wrap">
+            <button type="button" className="studio-bdp-tuck" data-alone={main ? undefined : ''} aria-label="More actions" aria-expanded={actionsOpen} aria-haspopup="menu" onClick={() => setActionsOpen(v => !v)} disabled={actionLoading}>
+              {main ? <span aria-hidden="true">More</span> : <span aria-hidden="true">Actions</span>}
             </button>
-          )}
-          {canAssignArtist && (
-            <Btn onClick={() => setAssignOpen(true)} disabled={actionLoading} variant="primary">Assign artist</Btn>
-          )}
-          {canSendQuote && (
-            <Btn onClick={() => setQuoteOpen(true)} disabled={actionLoading} variant={waitingOnAvailability ? 'neutral' : 'primary'}>{waitingOnAvailability ? 'Change quote' : 'Send quote'}</Btn>
-          )}
-          {canBookTime && (
-            <Btn onClick={() => setBookTimeOpen(true)} disabled={actionLoading} variant={canSendLink || canOfferTimes || (canSendQuote && !waitingOnAvailability) ? 'neutral' : 'primary'}>Book a time</Btn>
-          )}
-          {canOfferTimes && (
-            <Btn onClick={() => setOfferOpen(true)} disabled={actionLoading} variant="primary">{currentOffer ? 'Edit times' : 'Offer times'}</Btn>
-          )}
-          {canSendLink && onSendLink && !canOfferTimes && (
-            <Btn onClick={onSendLink} disabled={actionLoading} variant="primary">
-              {status === 'awaiting_payment' ? t('bdp_resend_link') : t('bdp_send_link')}
-            </Btn>
-          )}
-          {!tucked.length && canReject && onReject && (
-            <Btn onClick={onReject} disabled={actionLoading} variant="danger">{t('reject')}</Btn>
-          )}
-          {canConfirm && onConfirm && (
-            <Btn onClick={onConfirm} disabled={actionLoading} variant="success" icon={CHECK_ICON}>{t('bdp_confirm')}</Btn>
-          )}
-          {!tucked.length && canConfirm && onReassign && (
-            <Btn onClick={onReassign} disabled={actionLoading} variant="neutral">{t('reassign')}</Btn>
-          )}
-          {!tucked.length && isFutureConfirmed && onCancel && (
-            <Btn onClick={onCancel} disabled={actionLoading} variant="danger">{t('cancel')}</Btn>
-          )}
-          {canComplete && onComplete && (
-            <Btn onClick={onComplete} disabled={actionLoading} variant="success" icon={CHECK_ICON}>{t('bdp_mark_complete')}</Btn>
-          )}
-          {!tucked.length && canComplete && onNoShow && (
-            <Btn onClick={onNoShow} disabled={actionLoading} variant="neutral" quiet>{t('bdp_no_show')}</Btn>
-          )}
-          {!tucked.length && canComplete && onCancel && (
-            <Btn onClick={onCancel} disabled={actionLoading} variant="danger">{t('cancel')}</Btn>
-          )}
-        </div>
-      )}
-      {actionsOpen && tucked.length > 0 && (
+            {actionsOpen && !isPhone && (
+              <>
+                <div className="studio-bdp-menu-backdrop" onClick={() => setActionsOpen(false)} />
+                <div className="studio-bdp-menu" role="menu" aria-label="More actions">
+                  {more.map(a => (
+                    <button key={a.label} type="button" role="menuitem" className={a.danger ? 'studio-bdp-sheet-danger' : undefined}
+                      onClick={() => { setActionsOpen(false); a.run(); }}>{a.label}</button>
+                  ))}
+                </div>
+              </>
+            )}
+          </span>
+        )}
+        {main && <Btn onClick={main.run} disabled={actionLoading} variant={main.variant ?? 'primary'} icon={main.icon}>{main.label}</Btn>}
+      </div>
+      {actionsOpen && isPhone && more.length > 0 && (
         <>
           <div className="studio-bdp-sheet-backdrop" onClick={() => setActionsOpen(false)} />
           <div className="studio-bdp-sheet" role="menu" aria-label="More actions">
-            {tucked.map(a => (
+            {more.map(a => (
               <button key={a.label} type="button" role="menuitem" className={a.danger ? 'studio-bdp-sheet-danger' : undefined}
                 onClick={() => { setActionsOpen(false); a.run(); }}>{a.label}</button>
             ))}

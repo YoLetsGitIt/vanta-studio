@@ -20,6 +20,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3029';
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/settings?tab=payments`, { waitUntil: 'networkidle' });
+      // Commission reads as a sentence; Change opens it, and who records payments is under Advanced.
+      await page.getByRole('button', { name: 'Change' }).first().click();
+      await page.getByText('Advanced', { exact: true }).click();
       const select = page.getByLabel('Payment recording requirement');
       await select.waitFor();
       assert.deepEqual(await select.locator('option').allTextContents(), ['Studio only', 'Artist only', 'Studio and artist', 'Studio or artist'], `${width}: options`);

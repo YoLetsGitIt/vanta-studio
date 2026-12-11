@@ -21,8 +21,8 @@ const toInput = value => (value == null ? '' : String(value));
 const toRate = text => (text.trim() === '' ? null : Number(text));
 
 const COLUMNS = [
-  { key: 'studio', field: 'studio_cut_percent', label: 'Studio & walk-in' },
-  { key: 'personal', field: 'personal_cut_percent', label: 'Personal & app' },
+  { key: 'studio', field: 'studio_cut_percent', label: 'Studio bookings & walk-ins' },
+  { key: 'personal', field: 'personal_cut_percent', label: 'Artists’ own & Vanta app' },
 ];
 
 export default function ArtistCommissionOverrides({ styles: s, defaults }) {

@@ -27,12 +27,12 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3058';
       const card = page.getByRole('region', { name: 'Artist commission' });
       await card.getByText('Jamie Lee').waitFor();
       assert.match(await card.innerText(), /25%\s+Artist keeps 75%/);
-      assert.match(await card.innerText(), /Personal & app[\s\S]*Studio rate/i);
+      assert.match(await card.innerText(), /Artists’ own & Vanta app[\s\S]*Studio rate/i);
 
       // Add Sam with only a personal rate.
       await card.getByRole('button', { name: 'Add artist', exact: true }).first().click();
       await card.getByLabel('Artist', { exact: true }).selectOption('artist-0');
-      await card.getByLabel('Personal & app: studio share for this artist').fill('15');
+      await card.getByLabel('Artists’ own & Vanta app: studio share for this artist').fill('15');
       await card.getByRole('button', { name: 'Save', exact: true }).click();
       await card.getByText('Sam Anderson').waitFor();
       assert.deepEqual(writes.at(-1), { method: 'PUT', id: 'artist-0', body: { studio_cut_percent: null, personal_cut_percent: 15 } });
