@@ -838,7 +838,8 @@ textarea {
 @media (pointer: coarse) { .vanta-password-toggle { min-height: 44px; } }
 
 /* Vanta Studio's version under Settings in the sidebar (and the phone More menu); opens What's new. */
-.studio-version-link { display: block; margin: .15rem .75rem 0; padding: .2rem .6rem; font-size: .7rem; color: var(--text-faint); text-decoration: none; border-radius: 6px; font-variant-numeric: tabular-nums; }
+/* Negative top margin cancels most of the sidebar-bottom gap so it sits right under the account row. */
+.studio-version-link { display: block; margin: -.7rem .75rem 0; padding: .1rem .6rem; font-size: .7rem; color: var(--text-faint); text-decoration: none; border-radius: 6px; font-variant-numeric: tabular-nums; }
 .studio-version-link:active { color: var(--text-dim); }
 @media (hover: hover) and (pointer: fine) { .studio-version-link:hover { color: var(--text-dim); } }
 .studio-mobile-menu + .studio-version-link { margin: 12px 0 0; padding: 8px 12px; font-size: .8rem; }
