@@ -2,10 +2,15 @@
 
 // Needs action: everything waiting on the studio, oldest first, in one place. The sidebar
 // shows the oldest few of each section and links here. Sessions to finish have a Record
-// button that opens straight on Mark as Complete.
+// button that opens straight on Mark as Complete; sessions over 30 days old can be cleared
+// in one go as "didn't happen" (recorded as no-shows, nothing paid, nothing sent to clients).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { openBookingPanel } from '@/components/GlobalBookingPanel';
+import { openBookingPanel, ATTENTION_CHANGED_EVENT } from '@/components/GlobalBookingPanel';
+import Dialog from '@/components/ui/Dialog';
+import { bookingActions } from '@/lib/bookingActions';
+import { showFeedback } from '@/lib/feedback';
+import { oldSessions, OLD_SESSION_DAYS } from '@/lib/needsActionAge.mjs';
 import { useNeedsAction, SECTIONS } from '@/lib/needsAction';
 import { usePaymentRecording } from '@/lib/usePaymentRecording';
 import st from './needsAction.module.css';
@@ -17,6 +22,7 @@ export default function NeedsActionPage() {
   const { ready, total, sections } = useNeedsAction(paymentRecording);
   const [show, setShow] = useState(ALL);
   const [artist, setArtist] = useState(ALL);
+  const [clearing, setClearing] = useState(false);
   // The sidebar's "See all" links here with ?show=finish etc.
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get('show');
@@ -58,12 +64,19 @@ export default function NeedsActionPage() {
       {visible.map(s => (
         <section key={s.key} className={st.section} aria-labelledby={`na-${s.key}`}>
           <h2 id={`na-${s.key}`} className={st.sectionHead}>{s.title} <span>{s.items.length}</span></h2>
+          {s.key === 'finish' && oldSessions(s.items).length > 0 && (
+            <div className={st.oldNote}>
+              <p>{oldSessions(s.items).length === 1 ? 'One session is' : `${oldSessions(s.items).length} sessions are`} over {OLD_SESSION_DAYS} days old. If they didn’t happen, clear them in one go.</p>
+              <button type="button" className="studio-button studio-button--secondary studio-button--sm" onClick={() => setClearing(true)}>Clear old sessions</button>
+            </div>
+          )}
           <ul className={st.list}>
             {s.items.map(item => <Row key={item.key} item={item} />)}
           </ul>
         </section>
       ))}
       {ready && total > 0 && !visible.length && <p className={st.sub}>Nothing here for {artist}.</p>}
+      {clearing && <ClearOldSessions sessions={oldSessions(visible.flatMap(s => s.items))} onClose={() => setClearing(false)} />}
     </div>
   );
 }
@@ -88,5 +101,55 @@ function Row({ item }) {
           ? <button type="button" className="studio-button studio-button--secondary studio-button--sm" onClick={open}>Open</button>
           : <Link href={item.href} className="studio-button studio-button--secondary studio-button--sm">Open</Link>}
     </li>
+  );
+}
+
+// Sessions over 30 days old, all ticked: untick any that did happen, then mark the rest as
+// didn't happen. Each is saved as a no-show with nothing paid; clients aren't told.
+function ClearOldSessions({ sessions, onClose }) {
+  const [picked, setPicked] = useState(() => new Set(sessions.map(i => i.id)));
+  const [saving, setSaving] = useState(false);
+  const n = picked.size;
+  const toggle = id => setPicked(p => { const next = new Set(p); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  async function clear() {
+    setSaving(true);
+    let done = 0;
+    for (const id of picked) {
+      try { await bookingActions.noShow(id); done += 1; } catch { /* left in the list */ }
+    }
+    window.dispatchEvent(new Event('booking-created'));
+    window.dispatchEvent(new Event(ATTENTION_CHANGED_EVENT));
+    setSaving(false);
+    if (done === n) showFeedback(done === 1 ? 'Cleared 1 old session' : `Cleared ${done} old sessions`, 'success');
+    else showFeedback(`Cleared ${done} of ${n}. The rest couldn’t be saved; try them one at a time.`, 'error');
+    onClose();
+  }
+  return (
+    <Dialog
+      title="Clear old sessions"
+      description={`These ended over ${OLD_SESSION_DAYS} days ago and were never finished. Untick any that did happen, and record those with Record instead.`}
+      onClose={saving ? () => {} : onClose}
+      maxWidth={520}
+      footer={(
+        <>
+          <button type="button" className="studio-button studio-button--secondary" onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="button" className="studio-button" onClick={clear} disabled={saving || n === 0}>
+            {saving ? 'Clearing…' : n === 1 ? 'Mark 1 as didn’t happen' : `Mark ${n} as didn’t happen`}
+          </button>
+        </>
+      )}
+    >
+      <ul className={st.pickList}>
+        {sessions.map(i => (
+          <li key={i.id}>
+            <label className={st.pick}>
+              <input type="checkbox" checked={picked.has(i.id)} onChange={() => toggle(i.id)} disabled={saving} />
+              <span className={st.pickText}><span className={st.name}>{i.title}</span><span className={st.detail}>{i.detail}</span></span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p className={st.pickNote}>They’re saved as no-shows with nothing paid, so payouts aren’t held up. Clients aren’t told.</p>
+    </Dialog>
   );
 }

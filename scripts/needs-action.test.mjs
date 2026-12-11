@@ -23,3 +23,13 @@ assert.equal(urgency('finish', ago(48), now), 'warning');
 assert.equal(urgency('finish', ago(24 * 8), now), 'danger');
 assert.equal(urgency('money', null, now), 'calm');
 console.log('needs-action ok');
+
+const { oldSessions } = await import('../lib/needsActionAge.mjs');
+const items = [
+  { id: 'a', section: 'finish', kind: 'Session', since: ago(24 * 40) },
+  { id: 'b', section: 'finish', kind: 'Session', since: ago(24 * 10) },
+  { id: 'c', section: 'finish', kind: 'Walk-in', since: ago(24 * 40) },
+  { id: 'd', section: 'reply', kind: 'Request', since: ago(24 * 40) },
+];
+assert.deepEqual(oldSessions(items, now).map(i => i.id), ['a'], 'only sessions over 30 days old');
+console.log('old sessions ok');
