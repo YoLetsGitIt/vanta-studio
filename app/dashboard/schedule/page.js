@@ -42,6 +42,8 @@ import { useLiveRefresh } from '@/lib/useLiveRefresh';
 import { dayHourRange } from '@/lib/off-hours.mjs';
 import { TAIL_MINS, walkInLength, withWalkInLength } from '@/lib/walkin-length.mjs';
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
+import { scheduleEntryNeedsPayment } from '@/lib/paymentsToRecord.mjs';
+import { useStudioRecordsPayments } from '@/lib/usePaymentRecording';
 
 const HOUR_PX   = 64;
 const DAY_START = 8;
@@ -621,6 +623,7 @@ function DayView({ date, showAll, setShowAll }) {
   // The current-time line on today's schedule, moved each minute.
   const [nowTick, setNowTick] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 60000); return () => clearInterval(id); }, []);
+  const recordsPayments = useStudioRecordsPayments();
   const nowAt = new Date(nowTick);
   const nowMin = nowAt.getHours() * 60 + nowAt.getMinutes();
   const filterSlot = useScheduleFilterSlot();
@@ -792,6 +795,8 @@ function DayView({ date, showAll, setShowAll }) {
                 const blockBg     = unconfirmed ? 'var(--bg-base)' : ss.bg;
                 const nameColor   = unconfirmed ? 'rgba(255,255,255,0.4)'  : 'var(--text-dim)';
                 const endMin = startMin + durMin;
+                // Over, and nobody has recorded what the client paid.
+                const unpaid = recordsPayments && scheduleEntryNeedsPayment(b, nowTick);
                 const timeRange = `${slotTime(startMin)} – ${slotTime(endMin)}`;
                 return (
                   <div
@@ -806,16 +811,18 @@ function DayView({ date, showAll, setShowAll }) {
                       // The tint over the column's own colour, so hour lines don't show through.
                       background: `linear-gradient(${blockBg}, ${blockBg}), var(--bg-card)`,
                       border: `1px ${unconfirmed ? 'dashed' : 'solid'} ${blockBorder}55`,
-                      borderLeft: `3px ${unconfirmed ? 'dashed' : 'solid'} ${blockBorder}`,
+                      borderLeft: `3px ${unconfirmed ? 'dashed' : 'solid'} ${unpaid ? 'var(--color-warning)' : blockBorder}`,
                       cursor: 'pointer',
                       ...(isSelected ? s.blockSelected : {}),
                       ...(b.walkIn?.kind === 'running' ? { '--tail': `${(b.walkIn.tail ?? TAIL_MINS) * (hourPx / 60)}px` } : {}),
                     }}
                     data-open-ended={b.walkIn?.kind}
+                    data-needs-payment={unpaid || undefined}
                   >
                     <span className="studio-day-block-name" style={{ ...s.blockClient, color: nameColor }}>{b.clientName}</span>
                     {b.walkIn?.kind === 'waiting' && height >= 28 && <span className="studio-day-block-tag" style={s.blockMeta}>{b.walkIn.label}</span>}
-                    {height >= 28 && ss.tag && !unconfirmed && b.walkIn?.kind !== 'waiting' && (
+                    {height >= 28 && unpaid && <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: 'var(--color-warning)', lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Record payment</span>}
+                    {height >= 28 && !unpaid && ss.tag && !unconfirmed && b.walkIn?.kind !== 'waiting' && (
                       <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: ss.tagColor, lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ss.tag}</span>
                     )}
                     {height >= 44 && <span className="studio-day-block-time" style={s.blockMeta}>{b.walkIn ? b.walkIn.kind === 'finalise' ? `${slotTime(startMin)} · ${b.walkIn.label}` : `${b.walkIn.since ?? 'Since'} ${slotTime(startMin)} · ${b.walkIn.label}` : `${timeRange} · ${fmtDuration(durMin)}`}</span>}
@@ -1413,6 +1420,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
   const [nowTick, setNowTick] = useState(() => Date.now());
   const actions = useBookingActions(() => { invalidatePrefix('schedule:'); setRefreshKey(k => k + 1); });
   const { entries, artists, error } = useWeekEntries(date, refreshKey);
+  const recordsPayments = useStudioRecordsPayments();
 
   useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 60000); return () => clearInterval(id); }, []);
   useEffect(() => {
@@ -1464,6 +1472,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
           const unconfirmed = e.status === 'requires_confirmation' || e.status === 'awaiting_payment';
           const now = nowTick >= at.getTime() && nowTick < end.getTime() && e.status !== 'cancelled';
           const past = !now && end.getTime() <= nowTick;
+          const unpaid = recordsPayments && scheduleEntryNeedsPayment(e, nowTick); // over, payment not recorded
           const statusKey = { awaiting_payment: 'status_awaiting_payment', requires_confirmation: 'status_needs_confirmation', completed: 'status_completed', cancelled: 'status_cancelled' }[e.status];
           // Under the name: the appointment type (in its colour), or Walk-in. The session,
           // station and other sources are in the booking itself.
@@ -1491,6 +1500,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
                   {now && <span className={`${ps.tag} ${ps.nowTag}`}>Now</span>}
                   {open && open.kind !== 'running' && open.kind !== 'waiting' && <span className={ps.tag} style={{ color: 'var(--text)', background: 'var(--bg-chip)' }}>{open.label}</span>}
                   {statusKey && <span className={ps.tag} style={{ color: statusColors(e.status).text, background: statusColors(e.status).bg }}>{t(statusKey)}</span>}
+                  {unpaid && <span className={ps.tag} style={{ color: 'var(--color-warning)', background: 'var(--color-warning-surface)' }}>Payment not recorded</span>}
                 </span>
               </span>
               <svg className={ps.chev} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>

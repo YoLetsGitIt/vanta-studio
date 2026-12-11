@@ -1,0 +1,11 @@
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem .85rem; border-radius: 10px; border: 1px solid var(--border-faint); border-left: 3px solid var(--color-warning); background: var(--bg-card, transparent); }
+.text { min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.name { margin: 0; display: flex; align-items: center; gap: .45rem; font-size: .95rem; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { flex-shrink: 0; padding: .05rem .4rem; border-radius: 999px; font-size: .68rem; font-weight: 600; color: var(--color-warning); background: var(--color-warning-surface); border: 1px solid var(--color-warning-border); }
+.meta { margin: 0; font-size: .8rem; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more { margin: .75rem 0 0; font-size: .8rem; color: var(--text-faint); }
+/* Closable, but not the obvious button: small and faint, in the footer's corner. */
+.notNow { margin-right: auto; padding: .35rem .25rem; border: 0; background: none; font: inherit; font-size: .78rem; color: var(--text-faint); cursor: pointer; border-radius: 6px; }
+.notNow:active { color: var(--text-dim); }
+@media (hover: hover) and (pointer: fine) { .notNow:hover { color: var(--text-dim); text-decoration: underline; } }

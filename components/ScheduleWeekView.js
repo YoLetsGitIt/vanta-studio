@@ -9,6 +9,8 @@ import { hasArtist } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { calendarDayAfter, capDayLanes, layoutDayLanes, localDateKey, weekHourRange, weekStartFor, weekSchedule } from '@/lib/scheduleWeek.mjs';
 import styles from './ScheduleWeekView.module.css';
+import { scheduleEntryNeedsPayment } from '@/lib/paymentsToRecord.mjs';
+import { useStudioRecordsPayments } from '@/lib/usePaymentRecording';
 import { ScheduleCalendarSkeleton } from './ScheduleSkeleton';
 import { usePhoneLayout } from '@/lib/usePhoneLayout';
 import { useCalendarHead } from './ScheduleScrollFrame';
@@ -99,6 +101,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
     setEntries(data.entries ?? []);
   }, `${startKey}|${lens}|${refreshKey}`, !loading && !error);
   const nowTick = useNow(); // walk-ins grow with the clock until their length is recorded
+  const recordsPayments = useStudioRecordsPayments();
   const allDays = useMemo(() => weekSchedule(entries.map(e => withWalkInLength(e, nowTick)), date), [entries, startKey, nowTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const artistById = new Map(artists.map(artist => [String(artist.artistId ?? artist.artist_id ?? artist.id), artist]));
   const options = new Map(resources.map(resource => [lens === 'artist' ? resource.artistId ?? resource.id : resource.id, resource.name]));
@@ -264,12 +267,14 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                   const minutes = (booking.displayEnd - booking.displayStart) / 60000;
                   const top = offset(day, booking.displayStart), height = minutes / span * 100;
                   const walkIn = entry.walkIn; // its length isn't known yet
-                  const label = [walkIn ? `${walkIn.since ?? 'Since'} ${time(booking.displayStart)}, ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`, entry.clientName, source.typed && source.tag, lens === 'artist' ? artist : station, statusKey && t(statusKey), booking.continuesFrom && t('sched_continued'), booking.continuesInto && t('sched_continues_tomorrow')].filter(Boolean).join(', ');
+                  // Over, and nobody has recorded what the client paid.
+                  const unpaid = recordsPayments && scheduleEntryNeedsPayment(entry, nowTick);
+                  const label = [walkIn ? `${walkIn.since ?? 'Since'} ${time(booking.displayStart)}, ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`, entry.clientName, source.typed && source.tag, lens === 'artist' ? artist : station, statusKey && t(statusKey), unpaid && 'Payment not recorded', booking.continuesFrom && t('sched_continued'), booking.continuesInto && t('sched_continues_tomorrow')].filter(Boolean).join(', ');
                   return (
                     <button
                       key={entry.bookingId} type="button" data-booking-id={entry.bookingId} aria-label={label} title={label}
-                      className={`${styles.booking} ${pending ? styles.pending : ''} ${selectedBookingId === entry.bookingId ? styles.selected : ''} ${minutes < 45 ? styles.short : minutes < 75 ? styles.compact : ''} ${booking.lanes >= 3 ? styles.narrow : ''} ${small && booking.lanes === 2 ? styles.tight : ''} ${dense ? styles.dense : ''}`}
-                      data-open-ended={walkIn?.kind}
+                      className={`${styles.booking} ${pending ? styles.pending : ''} ${selectedBookingId === entry.bookingId ? styles.selected : ''} ${minutes < 45 ? styles.short : minutes < 75 ? styles.compact : ''} ${booking.lanes >= 3 ? styles.narrow : ''} ${small && booking.lanes === 2 ? styles.tight : ''} ${dense ? styles.dense : ''} ${unpaid ? styles.unpaid : ''}`}
+                      data-open-ended={walkIn?.kind} data-needs-payment={unpaid || undefined}
                       style={{ '--tail': `${(walkIn?.tail ?? TAIL_MINS) / minutes * 100}%`, '--booking-color': source.border, top: `${top}%`, height: `${height}%`, left: `calc((100% - var(--add-strip)) * ${booking.lane / booking.lanes} + 2px)`, width: `calc((100% - var(--add-strip)) / ${booking.lanes} - 4px)` }}
                       onClick={() => onOpenDetail(entry)}
                     >
@@ -281,6 +286,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                       {source.typed && <span className={styles.typeName}>{source.tag}</span>}
                       <span className={styles.resource}>{lens === 'artist' ? artist : station}</span>
                       {statusKey && <span className={pending ? styles.pendingTag : styles.status}>{t(statusKey)}</span>}
+                      {unpaid && <span className={styles.unpaidTag}>Record payment</span>}
                     </button>
                   );
                 })}

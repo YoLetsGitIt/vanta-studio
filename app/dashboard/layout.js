@@ -28,6 +28,8 @@ import { guideSeen, markGuideSeen } from '@/lib/guides';
 import { SETUP_STEPS, isStepDone, setupReturn, clearSetupReturn } from '@/lib/studioSetup';
 import setupStyles from '@/components/StudioSetup.module.css';
 import WhatsNew from '@/components/WhatsNew';
+import PaymentsToRecordPrompt from '@/components/PaymentsToRecordPrompt';
+import { setPaymentRecording as sharePaymentRecording } from '@/lib/paymentsToRecord.mjs';
 import { unseenReleases, markReleasesSeen, STUDIO_VERSION } from '@/lib/whatsNew';
 
 const NAV = [
@@ -255,6 +257,7 @@ function DashboardShell({ children }) {
       setStudioName(studioAccount.studio?.name ?? '');
       setStudioId(studioAccount.studio_id ?? studioAccount.studio?.id ?? '');
       setPaymentRecording(studioAccount.studio?.payment_recording_requirement ?? null);
+      sharePaymentRecording(studioAccount.studio?.payment_recording_requirement ?? null);
       setStudioLogo(studioAccount.studio?.logo_url ?? '');
       setSubscriptionStatus(studioAccount.studio?.subscription_status ?? '');
 
@@ -488,6 +491,9 @@ function DashboardShell({ children }) {
           <button type="button" aria-label="Stay here and close" onClick={() => { clearSetupReturn(); setSetupBack(''); }}>✕</button>
         </div>
       )}
+
+      {/* Finished sessions nobody recorded: asked about when they come back and nothing's on. */}
+      <PaymentsToRecordPrompt userId={user?.id} paymentRecording={paymentRecording} enabled={ready && !viewAs && !billingBlocked && !whatsNew && tourStep === null} />
 
       {whatsNew && tourStep === null && <WhatsNew releases={whatsNew} onClose={() => { markReleasesSeen(user); setWhatsNew(null); }} />}
 

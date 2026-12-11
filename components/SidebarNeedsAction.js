@@ -10,7 +10,10 @@ import { openBookingPanel, ATTENTION_CHANGED_EVENT } from '@/components/GlobalBo
 import { normalizeBookingSource } from '@/lib/bookingType';
 import { useBookingManagement } from '@/lib/bookingManagement';
 import { hasArtist } from '@/lib/format';
+import { isOverdue as isOverdueRaw, stoppedWalkIns, studioRecordsPayments } from '@/lib/paymentsToRecord.mjs';
 import styles from './SidebarNeedsAction.module.css';
+
+const isOverdue = (b, now) => isOverdueRaw({ ...b, source: normalizeBookingSource(b.source) }, now);
 
 const INACTIVE = ['completed', 'cancelled', 'rejected', 'declined', 'timed_out', 'no_show'];
 
@@ -21,12 +24,6 @@ function needsDeposit(b) {
   return scheduled && required && !paid && !INACTIVE.includes(b.status);
 }
 
-function isOverdue(b, now) {
-  if (b.status !== 'confirmed' || !b.chosen_time) return false;
-  if (normalizeBookingSource(b.source) === 'import') return false; // history from another system
-  const end = new Date(b.chosen_time).getTime() + (b.proposed_duration_minutes ?? b.duration_minutes ?? 60) * 60000;
-  return Number.isFinite(end) && end < now;
-}
 
 function when(b) {
   const t = b.chosen_time ?? b.proposed_time_primary;
@@ -81,7 +78,7 @@ export default function SidebarNeedsAction({ paymentRecording, onNavigate }) {
   // progress or waiting, so they aren't past sessions yet.
   const walkIns = data.open_walkins ?? [];
   const walkInIds = new Set(walkIns.map(w => w.booking_id));
-  const recordsOutcomes = paymentRecording && paymentRecording !== 'none' && paymentRecording !== 'artist_only';
+  const recordsOutcomes = studioRecordsPayments(paymentRecording);
   const groups = [
     { key: 'pending', title: 'Pending requests', tone: 'warning', items: bookings.filter(b => b.status === 'pending' && !withArtist(b) && !awaitingClient.has(b.id)).map(b => bookingItem(b, [when(b)])) },
     { key: 'confirm', title: 'To confirm', tone: 'info', items: bookings.filter(b => b.status === 'requires_confirmation').map(b => bookingItem(b, [when(b)])) },
@@ -97,7 +94,7 @@ export default function SidebarNeedsAction({ paymentRecording, onNavigate }) {
     })) },
     { key: 'check', title: 'Deposits to check', tone: 'info', items: bookings.filter(b => needsDeposit(b) && claims[b.id]).map(b => bookingItem(b, [`Says paid by ${claims[b.id].method === 'payid' ? 'PayID' : 'bank transfer'}${claims[b.id].recorded_at ? ` · ${shortDate(claims[b.id].recorded_at)}` : ''}`, `Appointment: ${shortDate(b.chosen_time)}`])) },
     { key: 'deposit', title: 'Unpaid deposits', tone: 'danger', items: bookings.filter(b => needsDeposit(b) && !claims[b.id]).map(b => bookingItem(b, [`Appointment: ${shortDate(b.chosen_time)}`])) },
-    { key: 'walkins', title: 'Walk-ins to finish', tone: 'warning', items: walkIns.filter(w => w.stopped || (w.open_until && new Date(w.open_until) <= now)).map(w => bookingItem(
+    { key: 'walkins', title: 'Walk-ins to finish', tone: 'warning', items: stoppedWalkIns(walkIns, now).map(w => bookingItem(
       { id: w.booking_id, requester_name: w.requester_name || 'Client', chosen_time: w.chosen_time }, [`${w.artist_name || 'No artist'} · ${when(w)}`])) },
     { key: 'overdue', title: 'Past sessions to finish', tone: 'warning', items: recordsOutcomes ? bookings.filter(b => isOverdue(b, now) && !walkInIds.has(b.id)).sort((a, b) => new Date(a.chosen_time) - new Date(b.chosen_time)).map(b => bookingItem(b, [`${b.artist_name ?? 'No artist'} · ${shortDate(b.chosen_time)}`])) : [] },
     { key: 'artists', title: 'Artist requests', tone: 'info', items: (data.pending_artists ?? []).map(a => ({ id: a.id, title: a.name ?? 'Artist', lines: [a.email || 'Wants to join'], href: '/dashboard/artists' })) },
