@@ -101,7 +101,7 @@ async function routes(context, calls) {
           const needs = page.locator('section[aria-labelledby="needs-action-title"]').first();
           await needs.getByText('“Could we do the Saturday after?”').waitFor();
           await needs.getByText('Refund to send').first().waitFor();
-          await needs.getByText(/\$80\.00 deposit/).waitFor();
+          await needs.getByText(/\$80 deposit/).waitFor();
           if (shots) await page.screenshot({ path: `${shots}/needs-action.png` });
 
           // ── The studio's cancel says the client is refunded in full ──

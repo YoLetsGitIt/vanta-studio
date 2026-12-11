@@ -44,6 +44,7 @@ import { TAIL_MINS, walkInLength, withWalkInLength } from '@/lib/walkin-length.m
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 import { scheduleEntryNeedsPayment } from '@/lib/paymentsToRecord.mjs';
 import { useStudioRecordsPayments } from '@/lib/usePaymentRecording';
+import NeedsActionStrip from '@/components/NeedsActionStrip';
 
 const HOUR_PX   = 64;
 const DAY_START = 8;
@@ -1443,6 +1444,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
 
   return (
     <div className={ps.page}>
+      <NeedsActionStrip />
       <PhoneScheduleHeader date={date} setDate={setDate} view="list" onView={onView} locale={locale} weekEntries={entries}>
         {/* Which artist's bookings show: a dropdown, the same as in Day and Week. */}
         {artists.length > 1 && (
@@ -1647,6 +1649,7 @@ export default function SchedulePage() {
         </div>
       </div>
       )}
+      {!phone && <NeedsActionStrip />}
 
       </ScheduleControls>
       {view === 'month' && lens === 'artist'  && <MonthView        monthStart={monthStart} onDayClick={goToDayView} />}

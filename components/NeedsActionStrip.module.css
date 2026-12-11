@@ -1,0 +1,19 @@
+.strip {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .9rem;
+  margin: .6rem 2rem 0; padding: .45rem .8rem; border-radius: var(--radius-md);
+  font-size: .8rem; line-height: 1.35;
+}
+.warning { background: var(--color-warning-surface); --dot: var(--color-warning); }
+.danger { background: var(--color-danger-surface); --dot: var(--color-danger); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dot); flex-shrink: 0; margin-right: -.4rem; }
+.strip a { color: var(--text); text-decoration: none; }
+.lead { font-weight: 650; }
+.part { color: var(--text-dim) !important; font-variant-numeric: tabular-nums; }
+.part::before { content: "·"; margin-right: .9rem; color: var(--text-muted); }
+.all { margin-left: auto; font-weight: 600; text-decoration: underline !important; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .lead:hover, .part:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+@media (max-width: 760px) {
+  .strip { margin: .5rem .75rem 0; }
+}

@@ -21,16 +21,22 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/clients`, { waitUntil: 'networkidle' });
       const needs = page.locator('section[aria-labelledby="needs-action-title"]').first();
-      // Needs action: walk-ins to finish sit under Finish up, each tagged "Walk-in to finish".
+      // Needs action: walk-ins to finish sit under Finish up, each marked "Walk-in", with how long it's waited.
       const group = needs.getByRole('group', { name: /Finish up/ });
       await group.waitFor();
-      assert.equal(await group.getByText('Walk-in to finish', { exact: true }).count(), 2);
+      assert.equal(await group.getByText(/^Walk-in ·/).count(), 2);
+      assert.match(await needs.locator('[data-booking-id="stopped"]').innerText(), /7 hrs/);
       assert.equal(await needs.locator('[data-booking-id="running"], [data-booking-id="waiting"]').count(), 0);
       assert.match(await needs.locator('[data-booking-id="stopped"]').innerText(), /Robin Stopped/);
       if (process.env.STUDIO_QA_OUTPUT) await page.screenshot({ path: `${process.env.STUDIO_QA_OUTPUT}/walkins-to-finish.png` });
       await needs.locator('[data-booking-id="stopped"]').click();
       await page.getByText('Finished? Add the time').first().waitFor();
       await page.getByRole('button', { name: /mark.*complete/i }).first().click();
+      assert.equal(await page.getByRole('dialog').last().getByLabel('Session length').inputValue(), '360');
+      // The Needs action page: Record opens straight on Mark as Complete.
+      await page.goto(`${base}/dashboard/needs-action?show=finish`, { waitUntil: 'networkidle' });
+      const row = page.locator('main li').filter({ hasText: 'Robin Stopped' });
+      await row.getByRole('button', { name: 'Record', exact: true }).click();
       assert.equal(await page.getByRole('dialog').last().getByLabel('Session length').inputValue(), '360');
       assert.deepEqual(errors, []);
       await context.close();

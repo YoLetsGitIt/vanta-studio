@@ -19,8 +19,9 @@ import { useLanguage } from '@/lib/i18n';
 export const OPEN_BOOKING_EVENT = 'vanta:open-booking';
 export const ATTENTION_CHANGED_EVENT = 'vanta:attention-changed';
 
-export function openBookingPanel(id, summary = null) {
-  window.dispatchEvent(new CustomEvent(OPEN_BOOKING_EVENT, { detail: { id, summary } }));
+// finish: open straight on Mark as Complete (the "Record" buttons in Needs action).
+export function openBookingPanel(id, summary = null, { finish = false } = {}) {
+  window.dispatchEvent(new CustomEvent(OPEN_BOOKING_EVENT, { detail: { id, summary, finish } }));
 }
 
 export default function GlobalBookingPanel() {
@@ -55,16 +56,17 @@ export default function GlobalBookingPanel() {
     startBookingPrefetch();
     let cancel = () => {};
     function open(event) {
-      const { id, summary } = event.detail ?? {};
+      const { id, summary, finish } = event.detail ?? {};
       if (!id) return;
       cancel();
       setModal(null);
       setBooking(summary ? { ...summary, id } : { id });
       setLoading(true);
+      let loaded = false;
       cancel = loadBooking(id, {
-        onBooking: (full, { cached }) => { setBooking(full); if (cached) setLoading(false); },
+        onBooking: (full, { cached }) => { loaded = true; setBooking(full); if (cached) setLoading(false); },
         onError: showError,
-        onDone: () => setLoading(false),
+        onDone: () => { setLoading(false); if (finish && loaded) setModal('complete'); },
       });
     }
     window.addEventListener(OPEN_BOOKING_EVENT, open);
