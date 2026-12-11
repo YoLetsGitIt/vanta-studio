@@ -5,19 +5,22 @@ import Dialog from '@/components/ui/Dialog';
 import { formatReleaseDate } from '@/lib/whatsNew';
 import st from './WhatsNew.module.css';
 
+const TONES = ['info', 'success', 'warning', 'violet'];
+
+// Each change is a small card with a coloured number, so a long note scans at a glance.
 function Items({ items }) {
   return (
-    <ul className={st.items}>
-      {items.map(item => (
-        <li key={item.title} className={st.item}>
-          <span className={st.dot} aria-hidden="true" />
+    <ol className={st.items}>
+      {items.map((item, i) => (
+        <li key={item.title} className={st.item} data-tone={TONES[i % TONES.length]}>
+          <span className={st.num} aria-hidden="true">{i + 1}</span>
           <div className={st.itemText}>
             <p className={st.itemTitle}>{item.title}</p>
             <p className={st.itemBody}>{item.body}</p>
           </div>
         </li>
       ))}
-    </ul>
+    </ol>
   );
 }
 
@@ -30,6 +33,7 @@ function releaseMeta(release) {
 function ReleaseHead({ release, as: Heading = 'h3' }) {
   return (
     <header className={st.head}>
+      {release.version && <span className={st.badge}>New in {release.version}</span>}
       <Heading className={st.title}>{release.title}</Heading>
       <p className={st.date}>{releaseMeta(release)}</p>
     </header>
