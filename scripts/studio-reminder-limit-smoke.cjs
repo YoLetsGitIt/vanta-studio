@@ -2,6 +2,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(process.env.STUDIO_PLAYWRIGHT_PATH||'playwright');
 const {setup}=require('./polish-fixtures.cjs');
+// Settings sections read as a sentence with Change until opened (components/SettingsSummary).
+async function openCard(c){const b=c.getByRole('button',{name:'Change',exact:true});if(await b.count())await b.click();}
 const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=process.env.STUDIO_QA_OUTPUT||path.resolve(__dirname,'../../artifacts/studio-reminder-limit-2026-10-31/browser');
 (async()=>{
  fs.mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true,...(process.env.STUDIO_CHROMIUM_EXECUTABLE?{executablePath:process.env.STUDIO_CHROMIUM_EXECUTABLE}:{})});const results=[];
@@ -14,7 +16,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=process.env.
   await context.route('**/studio/me/profile',route=>{assert.equal(route.request().method(),'PATCH');const b=route.request().postDataJSON();assert.ok(keys.filter(k=>b[k]).length<=2,'UI sent an invalid selection');writes.push(b);studio={...studio,...b};return route.fulfill({json:{studio}})});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`${base}/dashboard/settings?tab=messages`,{waitUntil:'networkidle'});
-  const card=page.locator('section').filter({has:page.getByRole('heading',{name:'Emails',exact:true})});await card.waitFor();
+  const card=page.locator('section').filter({has:page.getByRole('heading',{name:'Emails',exact:true})});await card.waitFor();await openCard(card);
   const switches=['7-day reminder','3-day reminder','24-hour reminder'].map(name=>card.getByRole('switch',{name,exact:true}));const [seven,three,day]=switches,save=card.getByRole('button',{name:'Save',exact:true});
   async function state(expected){
    for(let i=0;i<switches.length;i++){
@@ -25,7 +27,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=process.env.
   }
   async function persist(expected){
    const response=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname==='/studio/me/profile');await save.click();await response;
-   assert.deepEqual(keys.map(k=>writes.at(-1)[k]),expected);await page.reload({waitUntil:'networkidle'});await card.waitFor();await state(expected);
+   assert.deepEqual(keys.map(k=>writes.at(-1)[k]),expected);await page.reload({waitUntil:'networkidle'});await card.waitFor();await openCard(card);await state(expected);
   }
   await state([true,false,true]);assert.ok(await card.getByRole('status').getByText('2 of 2 selected. Turn one off to choose another.',{exact:true}).isVisible());
   const toast=page.getByRole('status').filter({hasText:'You can select up to 2 email reminders. Turn one off to choose another.'});
@@ -45,7 +47,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=process.env.
   await seven.click();await day.click();await state([false,false,false]);await persist([false,false,false]);
   await three.click();await state([false,true,false]);await persist([false,true,false]);
   // Previously saved all-three settings can be corrected without silently changing a choice.
-  studio={...studio,send_reminder_7d:true,send_reminder_3d:true,send_reminder_24h:true};await page.reload({waitUntil:'networkidle'});await card.waitFor();await state([true,true,true]);assert.ok(await save.isDisabled());
+  studio={...studio,send_reminder_7d:true,send_reminder_3d:true,send_reminder_24h:true};await page.reload({waitUntil:'networkidle'});await card.waitFor();await openCard(card);await state([true,true,true]);assert.ok(await save.isDisabled());
   assert.ok(await card.getByRole('status').getByText('Turn off a reminder before saving. You can select up to 2.',{exact:true}).isVisible());
   await three.click();await state([true,false,true]);await persist([true,false,true]);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);

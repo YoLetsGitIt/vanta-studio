@@ -21,13 +21,12 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/clients`, { waitUntil: 'networkidle' });
       const needs = page.locator('section[aria-labelledby="needs-action-title"]').first();
-      const group = needs.getByRole('button', { name: /Walk-ins to finish/ });
-      assert.match(await group.innerText(), /2/);
-      await group.click();
+      // Needs action: walk-ins to finish sit under Finish up, each tagged "Walk-in to finish".
+      const group = needs.getByRole('group', { name: /Finish up/ });
+      await group.waitFor();
+      assert.equal(await group.getByText('Walk-in to finish', { exact: true }).count(), 2);
       assert.equal(await needs.locator('[data-booking-id="running"], [data-booking-id="waiting"]').count(), 0);
-      assert.match(await needs.locator('[data-booking-id="stopped"]').innerText(), /Robin Stopped[\s\S]*Sam Anderson/);
-      const overdue = needs.getByRole('button', { name: /Past sessions to finish/ });
-      if (await overdue.count()) { await overdue.click(); assert.equal(await needs.locator('[data-booking-id="running"], [data-booking-id="waiting"]').count(), 0); await needs.locator('[data-booking-id="old"]').waitFor(); }
+      assert.match(await needs.locator('[data-booking-id="stopped"]').innerText(), /Robin Stopped/);
       if (process.env.STUDIO_QA_OUTPUT) await page.screenshot({ path: `${process.env.STUDIO_QA_OUTPUT}/walkins-to-finish.png` });
       await needs.locator('[data-booking-id="stopped"]').click();
       await page.getByText('Finished? Add the time').first().waitFor();

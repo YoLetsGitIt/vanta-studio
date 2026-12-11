@@ -16,7 +16,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
     const filter = page.getByRole('combobox', { name: 'Artists shown' });
     await filter.waitFor();
     assert.equal(await page.getByRole('group', { name: 'Artists shown' }).count(), 0, 'no row of artist chips');
-    const cards = page.locator('[data-booking-id]');
+    const cards = page.locator('main [data-booking-id]');
     await cards.first().waitFor();
     assert.equal(await cards.count(), 3, 'all artists: every booking');
     await filter.selectOption({ label: 'Jamie Lee · booked' });
