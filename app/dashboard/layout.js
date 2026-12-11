@@ -23,7 +23,7 @@ import { ScheduleBootSkeleton } from '@/components/ScheduleSkeleton';
 import { syncAccountTheme } from '@/lib/accountTheme';
 import { guideSeen, markGuideSeen } from '@/lib/guides';
 import WhatsNew from '@/components/WhatsNew';
-import { unseenReleases, markReleasesSeen } from '@/lib/whatsNew';
+import { unseenReleases, markReleasesSeen, STUDIO_VERSION } from '@/lib/whatsNew';
 
 const NAV = [
   { href: '/dashboard/schedule',     tKey: 'nav_schedule',  icon: GridCalIcon },
@@ -392,6 +392,7 @@ function DashboardShell({ children }) {
                 <span style={s.userSub}>{t('settings')}</span>
               </span>
             </Link>
+            {STUDIO_VERSION && <Link href="/dashboard/whats-new" className="studio-version-link" title="What’s new">Vanta Studio {STUDIO_VERSION}</Link>}
           </div>
         </aside>
 
@@ -417,6 +418,7 @@ function DashboardShell({ children }) {
               <Link key={href} href={href} onClick={() => setMoreOpen(false)} aria-current={pathname.startsWith(href) ? 'page' : undefined} aria-label={navLabel(href, t(tKey))}><Icon size={20} />{t(tKey)}{pendingFor(href) > 0 && <span aria-hidden="true" style={s.navCount}>{pendingFor(href)}</span>}</Link>
             ))}
           </nav>
+          {STUDIO_VERSION && <Link href="/dashboard/whats-new" className="studio-version-link" onClick={() => setMoreOpen(false)}>Vanta Studio {STUDIO_VERSION} · What’s new</Link>}
         </Dialog>
       )}
 
