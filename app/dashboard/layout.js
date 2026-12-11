@@ -7,7 +7,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { getSupabase } from '@/lib/supabase';
 import { getStudioSession, getViewAs, endViewAs, ADMIN_URL } from '@/lib/viewAs';
-import { getMyStudioAccount, getStudioArtists, startBillingCheckout, openBillingPortal } from '@/lib/api';
+import { getMyStudioAccount, getStudioArtists, getStudioOnboarding, startBillingCheckout, openBillingPortal } from '@/lib/api';
 import { initTheme } from '@/lib/theme';
 import { useLanguage, LanguageProvider } from '@/lib/i18n';
 import NewAppointmentPanel from '@/components/NewAppointmentPanel';
@@ -17,11 +17,16 @@ import { registerServiceWorker } from '@/lib/push';
 import { useHideHeaderOnScroll } from '@/lib/useHideHeaderOnScroll';
 import SidebarCalendar from '@/components/SidebarCalendar';
 import SidebarNeedsAction from '@/components/SidebarNeedsAction';
+import GuideRunner from '@/components/GuideRunner';
+import PracticeCoach from '@/components/PracticeCoach';
+import { installPracticeFetch } from '@/lib/practice';
 import GlobalBookingPanel from '@/components/GlobalBookingPanel';
 import SpaceAccent from '@/components/SpaceAccent';
 import { ScheduleBootSkeleton } from '@/components/ScheduleSkeleton';
 import { syncAccountTheme } from '@/lib/accountTheme';
 import { guideSeen, markGuideSeen } from '@/lib/guides';
+import { SETUP_STEPS, isStepDone, setupReturn, clearSetupReturn } from '@/lib/studioSetup';
+import setupStyles from '@/components/StudioSetup.module.css';
 import WhatsNew from '@/components/WhatsNew';
 import { unseenReleases, markReleasesSeen, STUDIO_VERSION } from '@/lib/whatsNew';
 
@@ -36,7 +41,8 @@ const NAV = [
 ];
 
 const MOBILE_NAV = [NAV[0], NAV[3], NAV[2]];
-const MORE_NAV = [NAV[1], NAV[4], NAV[5], NAV[6], { href: '/dashboard/settings', tKey: 'settings', icon: GearIcon }];
+const HELP_NAV = { href: '/dashboard/help', tKey: 'nav_help', icon: HelpIcon };
+const MORE_NAV = [NAV[1], NAV[4], NAV[5], NAV[6], HELP_NAV, { href: '/dashboard/settings', tKey: 'settings', icon: GearIcon }];
 
 const TOUR_STEPS = [
   {
@@ -149,6 +155,8 @@ function DashboardShell({ children }) {
   const [appointmentPanelOpen, setAppointmentPanelOpen] = useState(false);
   const [appointmentSlot, setAppointmentSlot] = useState(null);
   const [tourStep, setTourStep] = useState(null);
+  const [setupState, setSetupState] = useState(null);
+  const [setupBack, setSetupBack] = useState('');
   const [whatsNew, setWhatsNew] = useState(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [fullNavigation, setFullNavigation] = useState(false);
@@ -201,7 +209,13 @@ function DashboardShell({ children }) {
     return () => window.removeEventListener('vanta:open-new-appointment', openAppointment);
   }, []);
 
-  useEffect(() => { initTheme(); }, []);
+  useEffect(() => { initTheme(); installPracticeFetch(); }, []);
+
+  // "Back to setup" while a guided-setup trip to Settings, Artists or the importer is open.
+  useEffect(() => {
+    setSetupBack(pathname.startsWith('/dashboard/setup') ? '' : setupReturn());
+    if (pathname.startsWith('/dashboard/setup')) getStudioOnboarding().then(setSetupState).catch(() => {});
+  }, [pathname]);
 
   useEffect(() => {
     const settingsTab = TOUR_STEPS[tourStep]?.settingsTab;
@@ -258,6 +272,19 @@ function DashboardShell({ children }) {
         const fresh = unseenReleases(session.user);
         if (fresh.length) setWhatsNew(fresh);
       }
+      const onboarding = await getStudioOnboarding().catch(() => null);
+      setSetupState(onboarding);
+      // A brand-new studio (no hours, no artists) starts in guided setup instead of the
+      // tour; the tour is offered at the end of it. Someone joining a studio that's
+      // already set up gets the tour as before.
+      const freshStudio = onboarding?.facts && !onboarding.facts.hours_saved && onboarding.facts.approved_artists === 0;
+      if (!requestedByRoute && !seen && !guideSeen(session.user, 'setup') && freshStudio) {
+        markGuideSeen(session.user, 'setup');
+        markGuideSeen(session.user, 'tour');
+        if (!window.location.pathname.startsWith('/dashboard/setup')) router.replace('/dashboard/setup/start');
+        setReady(true);
+        return;
+      }
       if (requestedByRoute || !seen) setTourStep(0);
       markGuideSeen(session.user, 'tour');
       setReady(true);
@@ -301,6 +328,8 @@ function DashboardShell({ children }) {
   }
 
   const displayName = studioName || 'Studio';
+  const setupDone = setupState ? SETUP_STEPS.filter(step => isStepDone(setupState, step.id)).length : 0;
+  const setupLeft = setupState && !setupState.dismissed ? SETUP_STEPS.length - setupDone : 0;
 
   function finishTour() {
     if (user) markGuideSeen(user, 'tour');
@@ -323,11 +352,14 @@ function DashboardShell({ children }) {
     )}
     <div ref={shellRef} className="studio-dashboard-shell" data-view-as={viewAs ? '' : undefined} style={s.shell}>
       <header ref={headerRef} className="studio-mobile-header">
-        <Link href="/dashboard/schedule" aria-label="Vanta Studio home" style={s.logo} className="studio-brand">
-          <SpaceAccent />
-          <span style={s.logoMark}>vanta</span><span style={s.logoSub}>studio</span>
-        </Link>
-        <button type="button" className="studio-button studio-button--sm studio-mobile-new" aria-label={t('new_appointment')} onClick={() => { setAppointmentSlot(null); setAppointmentPanelOpen(true); }}>
+        <span className="studio-brand-row">
+          <Link href="/dashboard/schedule" aria-label="Vanta Studio home" style={s.logo} className="studio-brand">
+            <SpaceAccent />
+            <span style={s.logoMark}>vanta</span><span style={s.logoSub}>studio</span>
+          </Link>
+          {STUDIO_VERSION && <Link href="/dashboard/whats-new" className="studio-version-link" aria-label={`Vanta Studio ${STUDIO_VERSION}: what’s new`} title="What’s new">{STUDIO_VERSION}</Link>}
+        </span>
+        <button type="button" data-guide="new-appointment" className="studio-button studio-button--sm studio-mobile-new" aria-label={t('new_appointment')} onClick={() => { setAppointmentSlot(null); setAppointmentPanelOpen(true); }}>
           <PlusIcon />{t('new_short')}
         </button>
       </header>
@@ -335,11 +367,14 @@ function DashboardShell({ children }) {
       <div className="studio-dashboard-body" style={s.body}>
         <aside className="studio-dashboard-sidebar" style={s.sidebar}>
           <div className="studio-dashboard-sidebar-top" style={s.sidebarTop}>
-            <Link href="/dashboard/schedule" style={s.logo} className="studio-brand">
-              <SpaceAccent />
-              <span style={s.logoMark}>vanta</span>
-              <span style={s.logoSub}>studio</span>
-            </Link>
+            <span className="studio-brand-row">
+              <Link href="/dashboard/schedule" style={s.logo} className="studio-brand">
+                <SpaceAccent />
+                <span style={s.logoMark}>vanta</span>
+                <span style={s.logoSub}>studio</span>
+              </Link>
+              {STUDIO_VERSION && <Link href="/dashboard/whats-new" className="studio-version-link" aria-label={`Vanta Studio ${STUDIO_VERSION}: what’s new`} title="What’s new">{STUDIO_VERSION}</Link>}
+            </span>
           </div>
 
           <div className="studio-dashboard-sidebar-middle" style={s.sidebarMiddle}>
@@ -348,6 +383,12 @@ function DashboardShell({ children }) {
           </div>
 
           <div className="studio-dashboard-sidebar-bottom" style={s.sidebarBottom}>
+            {setupLeft > 0 && (
+              <Link href="/dashboard/setup" className="studio-setup-nudge" aria-current={pathname.startsWith('/dashboard/setup') ? 'page' : undefined}>
+                <span className="studio-setup-nudge-text"><strong>Finish setup</strong><span>{setupDone} of {SETUP_STEPS.length} done</span></span>
+                <span className="studio-setup-nudge-bar" aria-hidden="true"><span style={{ width: `${(setupDone / SETUP_STEPS.length) * 100}%` }} /></span>
+              </Link>
+            )}
             <nav className="studio-dashboard-navigation" aria-label="Studio navigation" style={s.nav}>
               {NAV.map(({ href, tKey, icon: Icon }, index) => {
                 const active = pathname.startsWith(href);
@@ -371,6 +412,14 @@ function DashboardShell({ children }) {
                   </Link>
                 );
               })}
+              <Link
+                href={HELP_NAV.href}
+                aria-current={pathname.startsWith(HELP_NAV.href) ? 'page' : undefined}
+                style={{ ...s.navItem, ...(pathname.startsWith(HELP_NAV.href) ? s.navActive : {}), color: pathname.startsWith(HELP_NAV.href) ? 'var(--accent)' : 'var(--text-muted)' }}
+              >
+                <HelpIcon size={16} />
+                <span style={{ fontWeight: pathname.startsWith(HELP_NAV.href) ? 600 : 400 }}>{t('nav_help')}</span>
+              </Link>
             </nav>
             <Link
               href="/dashboard/settings"
@@ -392,7 +441,6 @@ function DashboardShell({ children }) {
                 <span style={s.userSub}>{t('settings')}</span>
               </span>
             </Link>
-            {STUDIO_VERSION && <Link href="/dashboard/whats-new" className="studio-version-link" title="What’s new">Vanta Studio {STUDIO_VERSION}</Link>}
           </div>
         </aside>
 
@@ -413,12 +461,12 @@ function DashboardShell({ children }) {
         <Dialog title={t('nav_more')} onClose={() => setMoreOpen(false)} footer={<button type="button" className="studio-button studio-button--secondary" onClick={() => setMoreOpen(false)}>{t('close')}</button>}>
           <p className="studio-mobile-studio-name">{displayName}</p>
           <div className="studio-mobile-needs-action"><SidebarNeedsAction paymentRecording={paymentRecording} onNavigate={() => setMoreOpen(false)} /></div>
+          {setupLeft > 0 && <Link href="/dashboard/setup" className="studio-setup-nudge" onClick={() => setMoreOpen(false)}><span className="studio-setup-nudge-text"><strong>Finish setup</strong><span>{setupDone} of {SETUP_STEPS.length} done</span></span></Link>}
           <nav className="studio-mobile-menu" aria-label="More studio navigation">
             {(fullNavigation ? [...NAV, MORE_NAV.find(item => item.href === '/dashboard/settings')] : MORE_NAV).map(({ href, tKey, icon: Icon }) => (
               <Link key={href} href={href} onClick={() => setMoreOpen(false)} aria-current={pathname.startsWith(href) ? 'page' : undefined} aria-label={navLabel(href, t(tKey))}><Icon size={20} />{t(tKey)}{pendingFor(href) > 0 && <span aria-hidden="true" style={s.navCount}>{pendingFor(href)}</span>}</Link>
             ))}
           </nav>
-          {STUDIO_VERSION && <Link href="/dashboard/whats-new" className="studio-version-link" onClick={() => setMoreOpen(false)}>Vanta Studio {STUDIO_VERSION} · What’s new</Link>}
         </Dialog>
       )}
 
@@ -431,6 +479,15 @@ function DashboardShell({ children }) {
       />
 
       <GlobalBookingPanel />
+      <GuideRunner />
+      <PracticeCoach />
+
+      {setupBack && (
+        <div className={`studio-button ${setupStyles.returnPill}`}>
+          <Link href={setupBack} style={{ color: 'inherit', textDecoration: 'none' }} onClick={() => { clearSetupReturn(); setSetupBack(''); }}>← Back to setup</Link>
+          <button type="button" aria-label="Stay here and close" onClick={() => { clearSetupReturn(); setSetupBack(''); }}>✕</button>
+        </div>
+      )}
 
       {whatsNew && tourStep === null && <WhatsNew releases={whatsNew} onClose={() => { markReleasesSeen(user); setWhatsNew(null); }} />}
 
@@ -580,6 +637,16 @@ function GridCalIcon({ size = 16 }) {
       <path d="M1.5 6.5h13" stroke="currentColor" strokeWidth="1.2" />
       <path d="M5.5 1.5v2M10.5 1.5v2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
       <path d="M4.5 9.5h2M9.5 9.5h2M4.5 12h2M9.5 12h2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function HelpIcon({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6" />
+      <path d="M12 17h.01" />
     </svg>
   );
 }

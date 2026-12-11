@@ -311,7 +311,7 @@ function BookingOverlays({ actions: a }) {
       )}
       {a.cancelTarget && (
         <RejectBookingModal
-          title={t('cancel_booking_title')}
+          title={t('cancel_booking_title')} tip="first-cancel"
           placeholder="Reason for cancellation…"
           confirmLabel={t('cancel_booking_confirm')}
           saving={a.actionLoading}
@@ -1610,8 +1610,8 @@ export default function SchedulePage() {
         <button type="button" aria-label={`Previous ${period}`} onClick={() => navigate(-1)}>←</button>
         <span className="studio-calendar-toolbar-date" aria-live="polite">{view === 'day' ? dayDate.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }) : periodLabel}</span>
         <button type="button" aria-label={`Next ${period}`} onClick={() => navigate(1)}>→</button>
-        <button type="button" onClick={goToday}>{t('today')}</button>
-        <button type="button" className="studio-calendar-add" aria-label={t('new_appointment')} title={t('new_appointment')} onClick={() => window.dispatchEvent(new CustomEvent('vanta:open-new-appointment'))}>＋</button>
+        <button type="button" data-guide="today" onClick={goToday}>{t('today')}</button>
+        <button type="button" data-guide="new-appointment" className="studio-calendar-add" aria-label={t('new_appointment')} title={t('new_appointment')} onClick={() => window.dispatchEvent(new CustomEvent('vanta:open-new-appointment'))}>＋</button>
       </div>
       {phone ? null : (
       <div className="studio-feature-header" style={s.header}>
@@ -1627,7 +1627,7 @@ export default function SchedulePage() {
 
         <div className="studio-schedule-date-nav" style={s.nav}>
           <div className="studio-schedule-filter-slot" style={{ display: 'contents' }} />
-          <button onClick={goToday} disabled={showingToday} style={{ ...s.todayBtn, ...(showingToday ? s.todayBtnOff : {}) }} title={showingToday ? 'Showing today' : 'Go to today'}>{t('today')}</button>
+          <button data-guide="today" onClick={goToday} disabled={showingToday} style={{ ...s.todayBtn, ...(showingToday ? s.todayBtnOff : {}) }} title={showingToday ? 'Showing today' : 'Go to today'}>{t('today')}</button>
           <button aria-label={`Previous ${period}`} title={`Previous ${period}`} onClick={() => navigate(-1)} style={s.navBtn}><ChevronIcon dir="left" /></button>
           <span className="studio-schedule-date-label" style={s.navLabel} aria-live="polite">
             <span className="studio-schedule-date-long">{headerLabel}</span>

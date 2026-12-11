@@ -20,6 +20,7 @@ import { useLanguage } from '@/lib/i18n';
 import { requestConfirmation, showError } from '@/lib/feedback';
 import { getBookingSourceLabel } from '@/lib/bookingType';
 import css from './page.module.css';
+import FirstTip from '@/components/FirstTip';
 
 // This entire page (Financial, Payouts and Performance) is password-protected, but
 // only for the initial entry each browser session — unlock state persists in
@@ -68,6 +69,11 @@ export default function FinancialPage() {
   const [payoutsReady, setPayoutsReady] = useState(false);
   const [reimbursements, setReimbursements] = useState([]);
   const [reviewingReimbursement, setReviewingReimbursement] = useState(null); // id being reviewed
+  // ?tab=payouts (guides and links) opens that tab.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    if (['financial', 'payouts', 'performance'].includes(wanted)) setTab(wanted);
+  }, []);
   const [payTarget,    setPayTarget]    = useState(null); // ArtistPayoutSummary open in the panel
   const [panelView,    setPanelView]    = useState('history'); // 'history' | 'pay'
   const [performanceTarget, setPerformanceTarget] = useState(null); // { artist_id, artist_name }
@@ -245,7 +251,7 @@ export default function FinancialPage() {
           style={{ ...st.tabBtn, ...(tab === 'financial' ? st.tabActive : {}) }}>
           {t('revenue_financial')}
         </button>
-        <button aria-pressed={tab === 'payouts'} onClick={() => setTab('payouts')} aria-label={toPay > 0 ? `Payouts, ${toPay} to pay` : 'Payouts'}
+        <button data-guide="payouts-tab" aria-pressed={tab === 'payouts'} onClick={() => setTab('payouts')} aria-label={toPay > 0 ? `Payouts, ${toPay} to pay` : 'Payouts'}
           style={{ ...st.tabBtn, ...(tab === 'payouts' ? st.tabActive : {}) }}>
           Payouts{toPay > 0 && <span style={st.tabCount}>{toPay}</span>}
         </button>
@@ -1019,6 +1025,8 @@ function MissingPayments({ artist, requirement, onRecorded, activeId, onOpenBook
   const fmtDate = iso => iso ? new Date(iso).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'No date';
 
   return (
+    <>
+    <FirstTip id="first-payout-lock" />
     <div style={{ border: '1px solid var(--border-faint)', borderRadius: 12, overflow: 'hidden' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '0.5rem', padding: '0.7rem 0.9rem' }}>
         <span style={{ fontSize: '0.875rem', fontWeight: 650, color: 'var(--text)' }}>Bookings to review</span>
@@ -1064,6 +1072,7 @@ function MissingPayments({ artist, requirement, onRecorded, activeId, onOpenBook
           onConfirm={(_price, splits) => save(splits)} />
       )}
     </div>
+    </>
   );
 }
 

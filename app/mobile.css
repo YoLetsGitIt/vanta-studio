@@ -19,7 +19,7 @@
     padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
     border-bottom: 1px solid var(--border); background: var(--bg-sidebar);
   }
-  .studio-mobile-header > a { padding: 0 !important; flex-shrink: 0; }
+  .studio-mobile-header > a, .studio-mobile-header > .studio-brand-row > .studio-brand { padding: 0 !important; flex-shrink: 0; }
   /* The top bar floats over the page and slides away while scrolling down
      (lib/useHideHeaderOnScroll). The page is padded by its height, so content
      starts below it and scrolls underneath once it's hidden. */

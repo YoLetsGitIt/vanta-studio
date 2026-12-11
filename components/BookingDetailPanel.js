@@ -12,6 +12,7 @@ import { useBookingManagement } from '@/lib/bookingManagement';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import PhotoViewerModal from '@/components/PhotoViewerModal';
+import FirstTip from '@/components/FirstTip';
 import { setBookingQuote, setBookingAppointmentType, getStations, getStudioArtists, getClientConsents, getNotes, addNote, deleteNote, getBookingConsentSubmissions, getClientConsentSubmissions, getStudioClients, getStudioClient, generateConsentLink, getStudioBookingPayment, getBookingWorkPhotos, recordStudioBookingPayment, getDepositReceipt, getDepositStatus, getOfferedTimes, listConsentTemplates, requestAvailability, dismissRescheduleRequest, approveRescheduleRequest, offerRescheduleTimes, markRefundSent } from '@/lib/api';
 import { useStationAvailability } from '@/lib/useStationAvailability';
 import { statusColors, statusLabel, capitalise as cap } from '@/lib/status';
@@ -755,6 +756,7 @@ export default function BookingDetailPanel({
       </div>
 
       <div className={`studio-bdp-body ${panelLayout.body}`} style={p.body}>
+        {walkIn && status !== 'completed' && <FirstTip id="first-walkin" />}
         {/* ── When / who summary ── */}
         <div className="studio-bdp-hero" style={p.hero}>
           {heroCaption !== 'Appointment' && <span style={p.heroCaption}>{heroCaption}</span>}

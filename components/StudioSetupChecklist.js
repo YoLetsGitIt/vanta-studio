@@ -4,15 +4,9 @@ import { useEffect, useState } from 'react';
 import { getStudioOnboarding, updateStudioOnboarding } from '@/lib/api';
 import styles from './StudioSetupChecklist.module.css';
 import { STUDIO_VERSION } from '@/lib/whatsNew';
+import { SETUP_STEPS, stepStatus, isStepDone } from '@/lib/studioSetup';
 
-const STEPS = [
-  { id: 'profile', title: 'Studio details', href: '/dashboard/settings?tab=studio', action: 'Review studio' },
-  { id: 'hours', title: 'Hours & stations', href: '/dashboard/settings?tab=studio', action: 'Set hours and stations' },
-  { id: 'artists', title: 'Artists', href: '/dashboard/artists?onboarding=1', action: 'Add artists' },
-  { id: 'bookings', title: 'Bookings & consent', href: '/dashboard/settings?tab=booking', action: 'Set up bookings' },
-  { id: 'payments', title: 'Payments', href: '/dashboard/settings?tab=payments', action: 'Set up payments', optional: true },
-  { id: 'import', title: 'Import clients', href: '/dashboard/import', action: 'Open importer', optional: true },
-];
+const STEPS = SETUP_STEPS;
 
 function CheckIcon({ className }) {
   return <svg className={className} viewBox="0 0 20 20" fill="none" aria-hidden="true"><path pathLength="1" d="m5 10 3.2 3.2L15 6.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
@@ -30,8 +24,8 @@ export function StudioSetupLinks() {
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 8 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </summary>
       <div className={styles.shortcutGrid}>
-        <a className={styles.shortcutLink} href="/dashboard/home?setup=1#studio-setup" aria-labelledby="account-setup-checklist-title" aria-describedby="account-setup-checklist-description">
-          <span className={styles.shortcutCopy}><strong id="account-setup-checklist-title">Setup checklist</strong><span id="account-setup-checklist-description">Review your studio, artists and booking setup.</span></span>
+        <a className={styles.shortcutLink} href="/dashboard/setup" aria-labelledby="account-setup-checklist-title" aria-describedby="account-setup-checklist-description">
+          <span className={styles.shortcutCopy}><strong id="account-setup-checklist-title">Setup checklist</strong><span id="account-setup-checklist-description">Check your studio is ready to take bookings, and pick up guided setup.</span></span>
           <ArrowIcon />
         </a>
         <a className={styles.shortcutLink} href="/dashboard/whats-new" aria-labelledby="account-whats-new-title" aria-describedby="account-whats-new-description">
@@ -47,7 +41,7 @@ export function StudioSetupLinks() {
   );
 }
 
-export default function StudioSetupChecklist() {
+export default function StudioSetupChecklist({ onLoaded }) {
   const [state, setState] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -59,13 +53,13 @@ export default function StudioSetupChecklist() {
     setError('');
     try {
       let next = await getStudioOnboarding();
-      // The Settings shortcut (?setup=1) brings a dismissed checklist back. The parameter
-      // stays in the address: the checklist page only shows while it's there, so removing
-      // it would send a refresh to the Schedule.
-      if (new URL(window.location.href).searchParams.get('setup') === '1' && next.dismissed) {
+      // Opening the Setup page (or the old ?setup=1 shortcut) brings a dismissed checklist back.
+      const onSetupPage = window.location.pathname.replace(/\/$/, '') === '/dashboard/setup';
+      if ((onSetupPage || new URL(window.location.href).searchParams.get('setup') === '1') && next.dismissed) {
         next = await updateStudioOnboarding({ dismissed: false });
       }
       setState(next);
+      onLoaded?.(next);
     }
     catch (err) { setError(err.message || 'Could not load setup progress.'); }
     finally { setLoading(false); }
@@ -80,11 +74,12 @@ export default function StudioSetupChecklist() {
     try {
       const saved = await updateStudioOnboarding(change);
       // Removed from the checklist page: nothing is left there, so go to the Schedule.
-      if (change.dismissed && saved.dismissed && window.location.pathname.replace(/\/$/, '') === '/dashboard/home') {
+      if (change.dismissed && saved.dismissed && ['/dashboard/home', '/dashboard/setup'].includes(window.location.pathname.replace(/\/$/, ''))) {
         window.location.replace('/dashboard/schedule');
         return;
       }
       setState(saved);
+      onLoaded?.(saved);
       if (change.status === 'complete' && saved.steps?.[change.step] === 'complete') setAnimatedStep(change.step);
     }
     catch (err) { setError(err.message || 'Could not save setup progress. Please try again.'); }
@@ -94,13 +89,13 @@ export default function StudioSetupChecklist() {
   // Draw nothing until we know: a dismissed checklist must never flash on screen.
   if (state?.dismissed || (!state && !error)) return null;
 
-  const done = STEPS.filter(step => ['complete', 'skipped'].includes(state?.steps?.[step.id])).length;
+  const done = STEPS.filter(step => isStepDone(state, step.id)).length;
   const expanded = state && !state.collapsed;
   const allDone = done === STEPS.length;
-  const isDone = step => ['complete', 'skipped'].includes(state?.steps?.[step.id]);
+  const isDone = step => isStepDone(state, step.id);
   const nextStep = STEPS.find(step => !isDone(step));
   const dismiss = (
-    <button type="button" className={allDone ? styles.dismissPrimary : styles.dismiss} aria-label="Dismiss setup checklist" title="Remove this checklist. You can bring it back from Settings → Account." disabled={saving || loading} onClick={() => update({ dismissed: true })}>
+    <button type="button" className={allDone ? styles.dismissPrimary : styles.dismiss} aria-label="Dismiss setup checklist" title="Hide setup. You can bring it back from Settings → Account." disabled={saving || loading} onClick={() => update({ dismissed: true })}>
       {allDone ? 'Remove checklist' : 'Dismiss'}
       {!allDone && <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 6 8 8m0-8-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>}
     </button>
@@ -133,31 +128,37 @@ export default function StudioSetupChecklist() {
         <div id="studio-setup-steps" hidden={!expanded}>
           <ul className={styles.compactSteps}>
             {STEPS.map(step => {
-              const status = state.steps?.[step.id] || 'pending';
+              const status = stepStatus(state, step.id);
               return (
                 <li key={step.id} className={styles.compactStep} data-status={status} data-next={nextStep?.id === step.id || undefined}>
-                  <button
-                    type="button"
-                    className={styles.completionButton}
-                    data-animate={animatedStep === step.id || undefined}
-                    onAnimationEnd={event => {
-                      if (event.target.tagName.toLowerCase() === 'path') setAnimatedStep(current => current === step.id ? null : current);
-                    }}
-                    aria-label={`Complete ${step.title}`}
-                    aria-pressed={status === 'complete'}
-                    title={status === 'complete' ? 'Completed. Click to undo.' : `Complete ${step.title}`}
-                    aria-disabled={saving || loading}
-                    onClick={() => {
-                      if (!saving && !loading) update({ step: step.id, status: status === 'complete' ? 'pending' : 'complete' });
-                    }}
-                  >
-                    <span className={styles.completionMark} aria-hidden="true">{status === 'complete' && <CheckIcon />}</span>
-                  </button>
+                  {status === 'auto' ? (
+                    <span className={styles.completionButton} data-auto role="img" aria-label={`${step.title}: set up`} title="Done: Vanta can see this is set up">
+                      <span className={styles.completionMark} aria-hidden="true"><CheckIcon /></span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.completionButton}
+                      data-animate={animatedStep === step.id || undefined}
+                      onAnimationEnd={event => {
+                        if (event.target.tagName.toLowerCase() === 'path') setAnimatedStep(current => current === step.id ? null : current);
+                      }}
+                      aria-label={`Complete ${step.title}`}
+                      aria-pressed={status === 'complete'}
+                      title={status === 'complete' ? 'Completed. Click to undo.' : `Complete ${step.title}`}
+                      aria-disabled={saving || loading}
+                      onClick={() => {
+                        if (!saving && !loading) update({ step: step.id, status: status === 'complete' ? 'pending' : 'complete' });
+                      }}
+                    >
+                      <span className={styles.completionMark} aria-hidden="true">{status === 'complete' && <CheckIcon />}</span>
+                    </button>
+                  )}
                   <a className={styles.stepLink} href={step.href} aria-label={`${step.title}: ${step.action}`}>
                     <h3 className={styles.linkedTitle}>{step.title}</h3>
                     {status === 'skipped' && <span className={styles.optional}>Skipped</span>}
                     {nextStep?.id === step.id && <span className={styles.nextTag}>Next</span>}
-                    <span className={styles.stepAction} aria-hidden="true">{status === 'complete' ? 'Review' : step.action}</span>
+                    <span className={styles.stepAction} aria-hidden="true">{status === 'complete' || status === 'auto' ? 'Review' : step.action}</span>
                     <ArrowIcon />
                   </a>
                 </li>

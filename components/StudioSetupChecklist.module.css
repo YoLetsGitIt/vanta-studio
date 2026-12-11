@@ -92,3 +92,6 @@
 }
 @media (prefers-reduced-motion: reduce) { :global(html:root) .card *, :global(html:root) .shortcuts * { transition: none !important; animation: none !important; } }
 @media (any-pointer: coarse) { :global(html:root) .card a, :global(html:root) .completionButton, :global(html:root) .card :is(.collapse, .dismiss, .dismissPrimary) { min-height: 44px; } }
+/* Ticked by Vanta from the studio's own records: not a control, so no pointer. */
+:global(html:root) .completionButton[data-auto] { cursor: default; }
+:global(html:root) .completionButton[data-auto] .completionMark { background: var(--color-success); border-color: var(--color-success); color: var(--bg-base); }

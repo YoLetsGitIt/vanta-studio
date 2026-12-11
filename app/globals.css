@@ -837,9 +837,19 @@ textarea {
 .vanta-password-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 @media (pointer: coarse) { .vanta-password-toggle { min-height: 44px; } }
 
-/* Vanta Studio's version under Settings in the sidebar (and the phone More menu); opens What's new. */
-/* Negative top margin cancels most of the sidebar-bottom gap so it sits right under the account row. */
-.studio-version-link { display: block; margin: -.7rem .75rem 0; padding: .1rem .6rem; font-size: .7rem; color: var(--text-faint); text-decoration: none; border-radius: 6px; font-variant-numeric: tabular-nums; }
+/* Vanta Studio's version, small, beside the logo (sidebar and phone header); opens What's new. */
+.studio-brand-row { display: inline-flex; align-items: baseline; gap: .4rem; min-width: 0; }
+.studio-version-link { font-size: .68rem; line-height: 1; color: var(--text-faint); text-decoration: none; font-variant-numeric: tabular-nums; padding: 2px 4px; margin: -2px -4px; border-radius: 4px; }
 .studio-version-link:active { color: var(--text-dim); }
 @media (hover: hover) and (pointer: fine) { .studio-version-link:hover { color: var(--text-dim); } }
-.studio-mobile-menu + .studio-version-link { margin: 12px 0 0; padding: 8px 12px; font-size: .8rem; }
+
+/* Sidebar / More menu: "Finish setup" until the checklist is done or hidden. */
+.studio-setup-nudge { display: flex; flex-direction: column; gap: .45rem; margin: 0 0 .5rem; padding: .65rem .75rem; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); text-decoration: none; transition: border-color 150ms; }
+.studio-setup-nudge[aria-current="page"] { border-color: var(--text-dim); }
+.studio-setup-nudge-text { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; font-size: .8rem; }
+.studio-setup-nudge-text strong { font-weight: 600; }
+.studio-setup-nudge-text span { color: var(--text-dim); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.studio-setup-nudge-bar { height: 3px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.studio-setup-nudge-bar span { display: block; height: 100%; background: var(--text); border-radius: inherit; transition: width 300ms cubic-bezier(0.23, 1, 0.32, 1); }
+@media (hover: hover) and (pointer: fine) { .studio-setup-nudge:hover { border-color: var(--border-strong); } }
+.studio-dashboard-sidebar-bottom > .studio-setup-nudge { margin: 0 .75rem; } /* line up with the nav and account row */
