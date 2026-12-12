@@ -307,3 +307,4 @@
 .fixedField { display: flex; flex-direction: column; gap: 0.3rem; }
 .fixedField > span { font-size: 0.78rem; font-weight: 600; color: rgba(var(--ink-rgb), 0.55); }
 @media (max-width: 520px) { .fixedGrid { grid-template-columns: 1fr; } }
+.defaults { display: flex; flex-direction: column; gap: 0.45rem; margin: 0.2rem 0 0.9rem; padding-bottom: 0.9rem; border-bottom: 1px dashed rgba(var(--ink-rgb), 0.12); }

@@ -1568,35 +1568,68 @@ export default function SettingsPage() {
             <h2 style={s.sectionTitle}>Your consent form</h2>
             <p style={{ ...s.sectionDesc, margin: '0.25rem 0 0' }}>This is the form clients fill in and sign. Click anything to change it, or use + to add to it.</p>
           </div>
-          <ConsentFormEditor
-            name={templateName}
-            onName={setTemplateName}
-            fields={templateFields}
-            onFields={setTemplateFields}
-            requiresSig={templateRequiresSig}
-            onRequiresSig={setTemplateRequiresSig}
-            requiresGuardian={templateRequiresGuardian}
-            onRequiresGuardian={setTemplateRequiresGuardian}
-            bg={validHex(widgetBgColor) ? widgetBgColor : CONSENT_DEFAULT_BG}
-            accent={validHex(widgetAccentColor) ? widgetAccentColor : CONSENT_DEFAULT_ACCENT}
-            studioName={name}
-          />
-          {templateRequiresGuardian && (
-            <div aria-label="Parent or guardian form editor" role="region" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', borderTop: '1px solid var(--border)', paddingTop: '1.25rem' }}>
-              <div>
-                <h2 style={s.sectionTitle}>Parent or guardian form</h2>
-                <p style={{ ...s.sectionDesc, margin: '0.25rem 0 0' }}>Shown under your consent form only when the client is under 18. Add the questions you need the parent or guardian to answer; their name, ID photo and signature are always asked.</p>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 16px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--bg-subtle, transparent)' }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div id="accept-minors-label" style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>Accept clients under 18</div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>
+                {templateRequiresGuardian
+                  ? 'A parent or guardian fills in your guardian form (right) and signs. Clients see it only when their date of birth makes them under 18.'
+                  : 'Off: there’s no parent or guardian part, so clients under 18 sign on their own.'}
               </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-labelledby="accept-minors-label"
+              aria-checked={templateRequiresGuardian}
+              onClick={() => setTemplateRequiresGuardian(v => !v)}
+              style={{ width: 52, height: 44, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+            >
+              <span aria-hidden="true" style={{ display: 'block', flex: 'none', boxSizing: 'border-box', width: 44, height: 24, borderRadius: 999, border: '1px solid var(--switch-edge)', background: templateRequiresGuardian ? 'var(--switch-on)' : 'var(--switch-off)', position: 'relative', transition: 'background 0.2s' }}>
+                <span style={{
+                  position: 'absolute', top: 2, left: 2, transform: templateRequiresGuardian ? 'translateX(20px)' : 'translateX(0)', width: 18, height: 18,
+                  borderRadius: '50%', background: 'var(--switch-thumb)', boxShadow: '0 1px 3px rgba(0,0,0,0.65)', transition: 'transform 0.2s',
+                }} />
+              </span>
+            </button>
+          </div>
+          <div className="studio-consent-pair" data-pair={templateRequiresGuardian || undefined}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 0 }}>
+              {templateRequiresGuardian && (
+                <div>
+                  <h3 style={{ ...s.sectionTitle, fontSize: '0.95rem' }}>Consent form</h3>
+                  <p style={{ ...s.sectionDesc, margin: '0.2rem 0 0' }}>Every client.</p>
+                </div>
+              )}
               <ConsentFormEditor
-                variant="guardian"
-                fields={templateGuardianFields}
-                onFields={setTemplateGuardianFields}
+                name={templateName}
+                onName={setTemplateName}
+                fields={templateFields}
+                onFields={setTemplateFields}
+                requiresSig={templateRequiresSig}
+                onRequiresSig={setTemplateRequiresSig}
                 bg={validHex(widgetBgColor) ? widgetBgColor : CONSENT_DEFAULT_BG}
                 accent={validHex(widgetAccentColor) ? widgetAccentColor : CONSENT_DEFAULT_ACCENT}
                 studioName={name}
               />
             </div>
-          )}
+            {templateRequiresGuardian && (
+              <div aria-label="Parent or guardian form editor" role="region" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 0 }}>
+                <div>
+                  <h3 style={{ ...s.sectionTitle, fontSize: '0.95rem' }}>Parent or guardian form</h3>
+                  <p style={{ ...s.sectionDesc, margin: '0.2rem 0 0' }}>Clients under 18 only. The parent’s first and last name, photo ID and signature are always asked; add anything else you need.</p>
+                </div>
+                <ConsentFormEditor
+                  variant="guardian"
+                  fields={templateGuardianFields}
+                  onFields={setTemplateGuardianFields}
+                  bg={validHex(widgetBgColor) ? widgetBgColor : CONSENT_DEFAULT_BG}
+                  accent={validHex(widgetAccentColor) ? widgetAccentColor : CONSENT_DEFAULT_ACCENT}
+                  studioName={name}
+                />
+              </div>
+            )}
+          </div>
           <p style={{ ...s.colourNote, margin: 0 }}>Colours and logo are set once for all your forms in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
 
           {templateError && <p role="alert" style={{ fontSize: '0.8rem', color: 'var(--color-danger)', margin: 0 }}>{templateError}</p>}

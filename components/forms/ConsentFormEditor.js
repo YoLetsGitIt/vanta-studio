@@ -174,7 +174,7 @@ function LabelLine({ f, idx, set, star, inputRef, placeholder, optional }) {
 // variant 'guardian' edits the parent or guardian form instead: the studio's own questions
 // above the fixed guardian details, ID photo and signature, with no form name, agreement
 // tick or signature switch of its own.
-export default function ConsentFormEditor({ variant = 'consent', name, onName, fields, onFields, requiresSig, onRequiresSig, requiresGuardian, onRequiresGuardian, bg: bgIn, accent: accentIn, studioName }) {
+export default function ConsentFormEditor({ variant = 'consent', name, onName, fields, onFields, requiresSig, onRequiresSig, bg: bgIn, accent: accentIn, studioName }) {
   const guardian = variant === 'guardian';
   const types = guardian ? GUARDIAN_BLOCK_TYPES : BLOCK_TYPES;
   const { bg, accent, mode } = previewColours(bgIn, accentIn);
@@ -192,11 +192,14 @@ export default function ConsentFormEditor({ variant = 'consent', name, onName, f
 
   // Clicking outside the form or pressing Escape puts the form back to reading.
   useEffect(() => {
-    const down = e => { if (rootRef.current && !rootRef.current.contains(e.target)) { setSelected(null); setMenuAt(null); } };
+    // A click whose target React just replaced (the + turning into the menu) isn't outside.
+    const down = e => { if (e.target.isConnected && rootRef.current && !rootRef.current.contains(e.target)) { setSelected(null); setMenuAt(null); } };
     const key = e => { if (e.key === 'Escape') { setMenuAt(null); setSelected(null); } };
-    document.addEventListener('pointerdown', down);
+    // On click, not pointerdown: closing the toolbar shrinks the form, and the page under the
+    // pointer (the Save bar, the other form) mustn't move before the button is released.
+    document.addEventListener('click', down);
     document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); };
+    return () => { document.removeEventListener('click', down); document.removeEventListener('keydown', key); };
   }, []);
 
   // A piece just added: start typing in it.
@@ -355,9 +358,17 @@ export default function ConsentFormEditor({ variant = 'consent', name, onName, f
             <span className={st.guardianTitle}>Parent / guardian consent</span>
             <span className={st.guardianIntro}>The client is under 18. A parent or legal guardian fills in this part and signs.</span>
           </div>
-        ) : (
+        ) : (<>
           <input className={st.title} value={name} onChange={e => onName(e.target.value)} placeholder="Name this form" aria-label="Form name" required />
-        )}
+          <div className={st.defaults} aria-label="Always asked" role="group">
+            <div className={st.fixedGrid} aria-hidden="true">
+              {['First name *', 'Last name *', 'Date of birth *', 'Email *', 'Phone *'].map(l => (
+                <div key={l} className={st.fixedField}><span>{l}</span><div className={st.box} /></div>
+              ))}
+            </div>
+            <span className={st.fixedNote} style={{ paddingLeft: 0 }}>Always asked. On the walk-in form these come from the walk-in details.</span>
+          </div>
+        </>)}
 
         {fields.length > 0 && (
           <Inserter index={0} open={menuAt === 0} onOpen={setMenuAt} onClose={() => setMenuAt(null)} onPick={insert} hasAddress={hasAddress} types={types}
@@ -432,13 +443,13 @@ export default function ConsentFormEditor({ variant = 'consent', name, onName, f
           <div className={st.fixed}>
             <span className={st.fixedNote} style={{ paddingLeft: 0 }}>Always asked</span>
             <div className={st.fixedGrid} aria-hidden="true">
-              {['Guardian name *', 'Relationship', 'Guardian email', 'Guardian phone'].map(l => (
+              {['Parent first name *', 'Parent last name *'].map(l => (
                 <div key={l} className={st.fixedField}><span>{l}</span><div className={st.box} /></div>
               ))}
             </div>
-            <div className={st.fixedField} aria-hidden="true"><span>Parent or guardian photo ID *</span><div className={st.upload}>Take or choose a photo of their ID</div></div>
+            <div className={st.fixedField} aria-hidden="true"><span>Parent photo ID *</span><div className={st.upload}>Take or choose a photo of their ID</div></div>
             <div className={st.sign}>
-              <span className={st.signLabel}>Guardian signature<span className={st.star}> *</span></span>
+              <span className={st.signLabel}>Parent signature<span className={st.star}> *</span></span>
               <div className={st.signPad} aria-hidden="true">Sign here</div>
             </div>
           </div>
@@ -450,16 +461,6 @@ export default function ConsentFormEditor({ variant = 'consent', name, onName, f
             <span className={st.tickFixed}>I have read and agreed to the above <span className={st.star}>*</span></span>
           </div>
           <span className={st.fixedNote}>Always on the form</span>
-        </div>
-
-        <div className={st.guardian} data-off={!requiresGuardian || undefined}>
-          <div className={st.signHead}>
-            <span className={st.signLabel}>Parent or guardian form</span>
-            {onRequiresGuardian && <Switch on={!!requiresGuardian} onChange={onRequiresGuardian} label="Ask when the client is under 18" />}
-          </div>
-          <em>{requiresGuardian
-            ? 'Clients under 18 (from their date of birth) also get the parent or guardian form. Build it below.'
-            : 'Off: clients under 18 sign this form on their own.'}</em>
         </div>
 
         <div className={st.sign} data-off={!requiresSig || undefined}>
