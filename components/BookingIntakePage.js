@@ -1,5 +1,6 @@
 'use client';
 
+import { guardianFieldsOf, answersToSend, missingGuardianAnswer, clientFields } from '@/lib/guardianForm.mjs';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Field from '@/components/ui/Field';
@@ -150,8 +151,10 @@ function IntakeInner({ mode, onStyle }) {
   const [consentTemplates, setConsentTemplates] = useState([]);
   const [templateState, setTemplateState] = useState({});
   // Guardian info (shared across minor-flagged templates)
-  const [guardianName, setGuardianName] = useState('');
-  const [guardianRelationship, setGuardianRelationship] = useState('Parent');
+  const [guardianFirst, setGuardianFirst] = useState('');
+  const [guardianLast, setGuardianLast] = useState('');
+  const guardianName = `${guardianFirst.trim()} ${guardianLast.trim()}`.trim();
+  const [guardianRelationship, setGuardianRelationship] = useState('');
   const [guardianEmail, setGuardianEmail] = useState('');
   const [guardianPhone, setGuardianPhone] = useState('');
   const [guardianId, setGuardianId] = useState(null);
@@ -350,7 +353,7 @@ function IntakeInner({ mode, onStyle }) {
       const required = t.is_required ?? true;
       if (!required) continue;
       const ts = templateState[t.id] ?? {};
-      for (const f of (t.fields ?? [])) {
+      for (const f of clientFields(t, isMinor, true)) {
         if (f.required && ['text', 'textarea', 'yesno', 'photo_id'].includes(f.type)) {
           if (!ts.answers?.[f.id]) {
             return miss(tr('Please complete all required fields in “{form}”.', { form: t.name }), `[data-need="form-${t.id}"]`);
@@ -367,7 +370,8 @@ function IntakeInner({ mode, onStyle }) {
         return miss(tr('Please sign “{form}”.', { form: t.name }), `[data-need="sign-${t.id}"]`);
       }
       if (isMinor) {
-        if (!guardianName.trim()) return miss(tr('Please provide the guardian’s name.'), `#guardian-name-${t.id}`);
+        if (!guardianFirst.trim() || !guardianLast.trim()) return miss(tr('Please give the parent’s first and last name.'), `#guardian-name-${t.id}`);
+        if (missingGuardianAnswer(t, ts.answers, isMinor, true)) return miss(tr('Please complete all required fields in “{form}”.', { form: t.name }), `[data-need="guardian-form-${t.id}"]`);
         if (!guardianId) return miss(tr('Please add a photo of the parent or guardian’s ID.'), `[data-need="guardian-id-${t.id}"]`);
         if (guardianEmail.trim() && !validEmail(guardianEmail)) return miss(tr('Guardian email: {error}', { error: tr(EMAIL_ERROR) }), `#guardian-email-${t.id}`);
         if (!ts.guardianSigBlob) return miss(tr('Guardian signature required for “{form}”.', { form: t.name }), `[data-need="guardian-sign-${t.id}"]`);
@@ -457,7 +461,7 @@ function IntakeInner({ mode, onStyle }) {
           guardianSigPath = await uploadSignature(ts.guardianSigBlob, tr('Guardian signature for “{form}”', { form: t.name }));
         }
 
-        const answers = await uploadPhotoIdAnswers(ts.answers ?? {}, file => signStudioPhotoId(process.env.NEXT_PUBLIC_BACKEND_URL, studioId, file));
+        const answers = await uploadPhotoIdAnswers(answersToSend(t, ts.answers, isMinor, true), file => signStudioPhotoId(process.env.NEXT_PUBLIC_BACKEND_URL, studioId, file));
         Object.assign(answers, addressAnswers(addressFieldOf(t), address));
         consentSubmissions.push({
           template_id:            t.id,
@@ -882,7 +886,7 @@ function IntakeInner({ mode, onStyle }) {
                 return (
                   <Section key={t.id} title={walkIn ? null : t.name} need={`form-${t.id}`}>
 
-                    {(t.fields ?? []).map(field => field.type === 'address' ? (
+                    {clientFields(t, isMinor, true).map(field => field.type === 'address' ? (
                       // The address is asked once (see addressAt); a later form that asks is given it.
                       addressAt === `${t.id}:${field.id}` ? (
                         <div key={field.id} data-need="address"><AddressFields value={address} onChange={setAddress} required={addressRequired}
@@ -915,40 +919,34 @@ function IntakeInner({ mode, onStyle }) {
                       <div style={s.guardianBox}>
                         <p style={s.guardianTitle}>{tr('Parent / Guardian Consent Required')}</p>
                         <p style={{ ...s.consentText, marginBottom: '0.75rem' }}>
-                          {tr('The client is under 18. A parent or legal guardian must give their details and a photo of their ID, and sign below.')}
+                          {tr('The client is under 18. A parent or legal guardian must give their name and a photo of their ID, and sign below.')}
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                          {guardianFieldsOf(t, isMinor, true).length > 0 && (
+                            <div data-need={`guardian-form-${t.id}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                              {guardianFieldsOf(t, isMinor, true).map(field => (
+                                <ConsentFormField key={field.id} field={field} value={ts.answers?.[field.id] ?? ''} onChange={v => setTemplateAnswer(t.id, field.id, v)} />
+                              ))}
+                            </div>
+                          )}
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                             <div>
-                              <label htmlFor={`guardian-name-${t.id}`} style={s.label}>{tr('Guardian name')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
-                              <input id={`guardian-name-${t.id}`} style={s.input} type="text" value={guardianName} required
-                                onChange={e => setGuardianName(e.target.value)} placeholder={tr('Full name')} />
+                              <label htmlFor={`guardian-name-${t.id}`} style={s.label}>{tr('Parent first name')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
+                              <input id={`guardian-name-${t.id}`} style={s.input} type="text" value={guardianFirst} required autoComplete="off"
+                                onChange={e => setGuardianFirst(e.target.value)} />
                             </div>
                             <div>
-                              <label htmlFor={`guardian-relationship-${t.id}`} style={s.label}>{tr('Relationship')}</label>
-                              <select id={`guardian-relationship-${t.id}`} style={{ ...s.input, ...s.select }} value={guardianRelationship} onChange={e => setGuardianRelationship(e.target.value)}>
-                                <option value="Parent">{tr('Parent')}</option>
-                                <option value="Legal Guardian">{tr('Legal Guardian')}</option>
-                                <option value="Other">{tr('Other')}</option>
-                              </select>
+                              <label htmlFor={`guardian-last-name-${t.id}`} style={s.label}>{tr('Parent last name')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
+                              <input id={`guardian-last-name-${t.id}`} style={s.input} type="text" value={guardianLast} required autoComplete="off"
+                                onChange={e => setGuardianLast(e.target.value)} />
                             </div>
                           </div>
-                          <div>
-                            <label htmlFor={`guardian-email-${t.id}`} style={s.label}>{tr('Guardian email')}</label>
-                            <input id={`guardian-email-${t.id}`} style={s.input} type="email" value={guardianEmail}
-                              onChange={e => setGuardianEmail(e.target.value)} placeholder="guardian@example.com" />
-                          </div>
-                          <div>
-                            <label htmlFor={`guardian-phone-${t.id}`} style={s.label}>{tr('Guardian phone')}</label>
-                            <input id={`guardian-phone-${t.id}`} style={s.input} type="tel" value={guardianPhone}
-                              onChange={e => setGuardianPhone(e.target.value)} placeholder={tr('Phone number')} />
-                          </div>
                           <div data-need={`guardian-id-${t.id}`}>
-                            <PhotoIdField label={tr('Parent or guardian photo ID')} hint={tr('A clear photo of the parent or guardian’s driver’s licence, passport or other photo ID. Only the studio can see it.')} required value={guardianId} onChange={setGuardianId} labelStyle={s.label} />
+                            <PhotoIdField label={tr('Parent photo ID')} hint={tr('A clear photo of the parent or guardian’s driver’s licence, passport or other photo ID. Only the studio can see it.')} required value={guardianId} onChange={setGuardianId} labelStyle={s.label} />
                           </div>
                           <div data-need={`guardian-sign-${t.id}`}>
-                            <label style={s.label}>{tr('Guardian signature')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
-                            <IntakeSignaturePad label={tr('Guardian signature')} onCapture={blob => setTemplateGuardianSigBlob(t.id, blob)} />
+                            <label style={s.label}>{tr('Parent signature')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
+                            <IntakeSignaturePad label={tr('Parent signature')} onCapture={blob => setTemplateGuardianSigBlob(t.id, blob)} />
                           </div>
                         </div>
                       </div>

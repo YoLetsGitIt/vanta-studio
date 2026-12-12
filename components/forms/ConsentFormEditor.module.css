@@ -237,6 +237,7 @@
 .guardian { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 6px; padding: 0.8rem; border-radius: 10px; background: rgba(var(--ink-rgb), 0.03); border: 1px solid rgba(var(--ink-rgb), 0.07); }
 .guardian > span { font-size: 0.8rem; font-weight: 600; color: rgba(var(--ink-rgb), 0.7); }
 .guardian em { padding-left: 0; }
+.guardian[data-off] { background: transparent; border-style: dashed; }
 .sign { margin-top: 0.9rem; display: flex; flex-direction: column; gap: 0.4rem; }
 .signHead { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .signLabel { font-size: 0.84rem; font-weight: 600; color: rgba(var(--ink-rgb), 0.78); }
@@ -297,3 +298,23 @@
 .ghost svg { flex-shrink: 0; opacity: 0.7; }
 @keyframes ghostIn { from { opacity: 0; scale: 0.96; } }
 @media (prefers-reduced-motion: reduce) { .ghost { animation: none; } }
+
+/* The parent or guardian form (variant="guardian"). */
+.guardianHead { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.6rem; padding: 0.8rem 0.9rem; border-radius: 10px; background: color-mix(in srgb, var(--cfe-accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--cfe-accent) 28%, transparent); }
+.guardianTitle { font-size: 1rem; font-weight: 700; color: rgba(var(--ink-rgb), 0.9); }
+.guardianIntro { font-size: 0.8rem; line-height: 1.5; color: rgba(var(--ink-rgb), 0.6); }
+.fixedGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.fixedField { display: flex; flex-direction: column; gap: 0.3rem; }
+.fixedField > span { font-size: 0.78rem; font-weight: 600; color: rgba(var(--ink-rgb), 0.55); }
+@media (max-width: 520px) { .fixedGrid { grid-template-columns: 1fr; } }
+.defaults { display: flex; flex-direction: column; gap: 0.45rem; margin: 0.2rem 0 0.9rem; padding-bottom: 0.9rem; border-bottom: 1px dashed rgba(var(--ink-rgb), 0.12); }
+
+/* Under-18 parts: questions marked For minors only and the parent's fixed part. One
+   colour (amber) so studios can see at a glance what only minors are asked. */
+.page { --cfe-minors: #c27c0e; }
+.block[data-minors] { background: color-mix(in srgb, var(--cfe-minors) 7%, transparent); box-shadow: inset 3px 0 0 var(--cfe-minors); border-radius: 10px; }
+.block[data-minors-off] { opacity: 0.55; }
+.minorsBadge { align-self: flex-start; display: inline-block; margin-bottom: 0.35rem; padding: 0.12rem 0.5rem; border-radius: 999px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cfe-minors); background: color-mix(in srgb, var(--cfe-minors) 14%, transparent); }
+.minorsPart { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.55rem; padding: 0.9rem; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--cfe-minors) 60%, transparent); background: color-mix(in srgb, var(--cfe-minors) 6%, transparent); }
+.menu[data-minors] { box-shadow: inset 3px 0 0 var(--cfe-minors); }
+.menuHead [role="switch"] { margin-left: auto; margin-right: 0.75rem; text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 0.78rem; color: rgba(var(--ink-rgb), 0.75); }

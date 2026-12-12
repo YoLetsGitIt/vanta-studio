@@ -53,7 +53,9 @@ export default function ConsentSubmissionCard({ sub, templates = [], compact = f
   // The form exactly as it was signed, when the server sent it: every heading, paragraph
   // and question in order, answered or not. Older records fall back to the answers alone.
   const formFields = Array.isArray(sub.form_fields) && sub.form_fields.length ? sub.form_fields : null;
-  const inForm = new Set((formFields ?? []).map(f => (f.type === 'address' ? '__address__' : f.id)));
+  // The parent or guardian's questions (a minor's record), shown with the guardian.
+  const guardianFields = Array.isArray(sub.guardian_form_fields) ? sub.guardian_form_fields : [];
+  const inForm = new Set([...(formFields ?? []), ...guardianFields].map(f => (f.type === 'address' ? '__address__' : f.id)));
   const extra = formFields ? answers.filter(([k]) => !inForm.has(k)) : [];
   const answerText = (v, type) => {
     if (type === 'checkbox') return v === true || v === 'true' || (v && v !== 'false') ? 'Yes' : 'No';
@@ -161,6 +163,11 @@ export default function ConsentSubmissionCard({ sub, templates = [], compact = f
       {sub.guardian_name && (
         <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
           <span style={d.subLabel}>Guardian</span>
+          {guardianFields.map(f => {
+            if (f.type === 'heading') return <h3 key={f.id} style={{ margin: '0.3rem 0 0', fontSize: '0.95rem', fontWeight: 700, color: 'var(--text)' }}>{f.label}</h3>;
+            if (f.type === 'paragraph') return <p key={f.id} style={{ margin: 0, fontSize: '0.85rem', lineHeight: 1.55, color: 'var(--text-dim)', whiteSpace: 'pre-wrap' }}>{f.label}</p>;
+            return renderAnswer(f.id, f.label, sub.answers?.[f.id], f.type);
+          })}
           <Fact label={sub.guardian_relationship ?? 'Guardian'}>{sub.guardian_name}</Fact>
           {sub.guardian_email && <span style={d.hint}>{sub.guardian_email}</span>}
           {sub.guardian_phone && <span style={d.hint}>{sub.guardian_phone}</span>}

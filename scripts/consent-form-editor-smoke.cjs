@@ -20,7 +20,7 @@ const template = () => ({
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE });
   try {
-    for (const [width, height, theme] of [[1280, 900, 'light'], [390, 844, 'dark']]) {
+    for (const [width, height, theme] of [[1440, 900, "light"], [390, 844, "dark"]]) {
       const phone = width < 500;
       const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, colorScheme: theme });
       await setup(context);
@@ -153,6 +153,30 @@ const template = () => ({
         const small = await editor.getByRole('toolbar').locator('button').evaluateAll(bs => bs.map(b => b.getBoundingClientRect()).filter(r => r.height < 43).length);
         assert.equal(small, 0, 'toolbar buttons are at least 44px');
       }
+      // Accept clients under 18: off at first; on, the parent's part shows at the end of the
+      // same form, and a question added with "For minors only" is marked and saved as such.
+      const minors = page.getByRole('switch', { name: 'Accept clients under 18' });
+      assert.equal(await minors.getAttribute('aria-checked'), 'false');
+      assert.equal(await editor.getByRole('group', { name: 'Parent or guardian part' }).count(), 0);
+      await minors.click();
+      await editor.getByRole('group', { name: 'Parent or guardian part' }).waitFor();
+      await editor.getByRole('button', { name: 'Add to the form' }).last().click();
+      const menu2 = editor.getByRole('group', { name: 'Add to the form' });
+      await menu2.getByRole('switch', { name: 'For minors only' }).click();
+      await menu2.getByRole('button', { name: /Short answer/ }).click();
+      const kidQ = editor.getByRole('textbox', { name: 'Question 6' });
+      await kidQ.fill('Which school do you go to?');
+      await editor.getByText('Under 18 only', { exact: true }).first().waitFor();
+      if (shots) { await page.waitForTimeout(300); await editor.screenshot({ path: `${shots}/minors-${width}-${theme}.png` }); }
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.getByText('All changes saved').waitFor();
+      const saved2 = patches.at(-1);
+      assert.equal(saved2.requires_minor_guardian, true);
+      assert.deepEqual(saved2.guardian_fields, []);
+      const kid = saved2.fields.find(f => f.label === 'Which school do you go to?');
+      assert.ok(kid && kid.minors_only === true && kid.type === 'text', `minors-only question saved: ${JSON.stringify(kid)}`);
+      assert.equal(saved2.fields.filter(f => f.minors_only).length, 1, 'only that question is minors-only');
+
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(overflow <= 1, `page wider than the screen at ${width}: ${overflow}`);
       assert.deepEqual(errors, []);

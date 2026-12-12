@@ -636,10 +636,10 @@ export default function SettingsPage() {
   // Studios have one consent form for now (the API allows more). It's the form used on
   // the booking link, or else the first one; with none yet, saving creates it.
   const consentForm = consentTemplates.find(x => x.id === widgetConsentTemplateId) ?? consentTemplates[0] ?? null;
-  const consentDraft = { name: templateName, requiresSig: templateRequiresSig, fields: templateFields };
+  const consentDraft = { name: templateName, requiresSig: templateRequiresSig, requiresGuardian: templateRequiresGuardian, fields: templateFields };
   const consentSaved = consentForm
-    ? { name: consentForm.name, requiresSig: consentForm.requires_signature, fields: consentFieldsOf(consentForm) }
-    : { name: 'Consent form', requiresSig: true, fields: [] };
+    ? { name: consentForm.name, requiresSig: consentForm.requires_signature, requiresGuardian: !!consentForm.requires_minor_guardian, fields: [...consentFieldsOf(consentForm), ...(consentForm.guardian_fields ?? []).map(f => ({ ...f, minors_only: true }))] }
+    : { name: 'Consent form', requiresSig: true, requiresGuardian: true, fields: [] };
   const consentDirty = JSON.stringify(consentDraft) !== JSON.stringify(consentSaved);
   const consentLoadedFor = useRef(undefined);
   useEffect(() => {
@@ -650,7 +650,7 @@ export default function SettingsPage() {
     setEditingTemplate(consentForm);
     setTemplateName(consentSaved.name);
     setTemplateRequiresSig(consentSaved.requiresSig);
-    setTemplateRequiresGuardian(consentForm?.requires_minor_guardian ?? false);
+    setTemplateRequiresGuardian(consentSaved.requiresGuardian);
     setTemplateFields(consentSaved.fields);
     setTemplateError('');
   }, [loading, consentForm?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -658,6 +658,7 @@ export default function SettingsPage() {
   function resetConsentForm() {
     setTemplateName(consentSaved.name);
     setTemplateRequiresSig(consentSaved.requiresSig);
+    setTemplateRequiresGuardian(consentSaved.requiresGuardian);
     setTemplateFields(consentSaved.fields);
     setTemplateError('');
   }
@@ -671,6 +672,8 @@ export default function SettingsPage() {
         name: templateName.trim(),
         requires_signature: templateRequiresSig,
         requires_minor_guardian: templateRequiresGuardian,
+        // Minors-only questions live in fields now; an older separate guardian list is cleared.
+        guardian_fields: [],
         // The address is a field now; this clears the older setting.
         ask_address: '',
         fields: templateFields,
@@ -1563,6 +1566,31 @@ export default function SettingsPage() {
             <h2 style={s.sectionTitle}>Your consent form</h2>
             <p style={{ ...s.sectionDesc, margin: '0.25rem 0 0' }}>This is the form clients fill in and sign. Click anything to change it, or use + to add to it.</p>
           </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 16px', border: '1px solid var(--border)', borderRadius: 12, background: 'var(--bg-subtle, transparent)' }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div id="accept-minors-label" style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>Accept clients under 18</div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>
+                {templateRequiresGuardian
+                  ? 'Under-18 clients (from their date of birth) also get the highlighted parts: the parent’s name, photo ID and signature, and any question you mark For minors only.'
+                  : 'Off: there’s no parent or guardian part, so clients under 18 sign on their own.'}
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-labelledby="accept-minors-label"
+              aria-checked={templateRequiresGuardian}
+              onClick={() => setTemplateRequiresGuardian(v => !v)}
+              style={{ width: 52, height: 44, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+            >
+              <span aria-hidden="true" style={{ display: 'block', flex: 'none', boxSizing: 'border-box', width: 44, height: 24, borderRadius: 999, border: '1px solid var(--switch-edge)', background: templateRequiresGuardian ? 'var(--switch-on)' : 'var(--switch-off)', position: 'relative', transition: 'background 0.2s' }}>
+                <span style={{
+                  position: 'absolute', top: 2, left: 2, transform: templateRequiresGuardian ? 'translateX(20px)' : 'translateX(0)', width: 18, height: 18,
+                  borderRadius: '50%', background: 'var(--switch-thumb)', boxShadow: '0 1px 3px rgba(0,0,0,0.65)', transition: 'transform 0.2s',
+                }} />
+              </span>
+            </button>
+          </div>
           <ConsentFormEditor
             name={templateName}
             onName={setTemplateName}
@@ -1570,12 +1598,12 @@ export default function SettingsPage() {
             onFields={setTemplateFields}
             requiresSig={templateRequiresSig}
             onRequiresSig={setTemplateRequiresSig}
-            requiresGuardian={templateRequiresGuardian}
+            acceptsMinors={templateRequiresGuardian}
             bg={validHex(widgetBgColor) ? widgetBgColor : CONSENT_DEFAULT_BG}
             accent={validHex(widgetAccentColor) ? widgetAccentColor : CONSENT_DEFAULT_ACCENT}
             studioName={name}
           />
-          <p style={{ ...s.colourNote, margin: 0 }}>Clients under 18 also give a guardian’s details. Colours and logo are set once for all your forms in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
+          <p style={{ ...s.colourNote, margin: 0 }}>Colours and logo are set once for all your forms in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
 
           {templateError && <p role="alert" style={{ fontSize: '0.8rem', color: 'var(--color-danger)', margin: 0 }}>{templateError}</p>}
           <div className="studio-consent-savebar" data-dirty={consentDirty || undefined} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>

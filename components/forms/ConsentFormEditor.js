@@ -18,6 +18,9 @@ export const BLOCK_TYPES = [
   { type: 'photo_id', label: 'Photo ID', hint: 'Photo of their ID' },
   { type: 'address', label: 'Address', hint: 'Saved to the client' },
 ];
+// The parent or guardian form: no address or photo ID questions (the guardian's ID photo
+// is always asked for, below the studio's questions).
+export const GUARDIAN_BLOCK_TYPES = BLOCK_TYPES.filter(b => b.type !== 'address' && b.type !== 'photo_id');
 const typeName = type => BLOCK_TYPES.find(b => b.type === type)?.label ?? type;
 const hasRequired = type => !['heading', 'paragraph'].includes(type);
 const newId = () => `f_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -71,16 +74,17 @@ function Switch({ on, onChange, label }) {
 }
 
 // Where a new piece goes: a + on the line between two pieces, or the "Add" button at the end.
-function Inserter({ index, open, onOpen, onClose, onPick, hasAddress, last, empty, shown }) {
+function Inserter({ index, open, onOpen, onClose, onPick, hasAddress, last, empty, shown, types = BLOCK_TYPES, acceptsMinors, minorsOnly, onMinorsOnly }) {
   if (open) {
     return (
-      <div className={st.menu} role="group" aria-label="Add to the form">
+      <div className={st.menu} role="group" aria-label="Add to the form" data-minors={(acceptsMinors && minorsOnly) || undefined}>
         <div className={st.menuHead}>
           <span>Add</span>
+          {acceptsMinors && <Switch on={!!minorsOnly} onChange={onMinorsOnly} label="For minors only" />}
           <button type="button" className={st.menuClose} onClick={onClose}>Cancel</button>
         </div>
         <div className={st.menuGrid}>
-          {BLOCK_TYPES.map(b => {
+          {types.map(b => {
             const off = b.type === 'address' && hasAddress;
             return (
               <button key={b.type} type="button" className={st.menuItem} disabled={off} onClick={() => onPick(b.type, index)}
@@ -168,11 +172,20 @@ function LabelLine({ f, idx, set, star, inputRef, placeholder, optional }) {
   );
 }
 
-export default function ConsentFormEditor({ name, onName, fields, onFields, requiresSig, onRequiresSig, requiresGuardian, bg: bgIn, accent: accentIn, studioName }) {
+// variant 'guardian' edits the parent or guardian form instead: the studio's own questions
+// above the fixed guardian details, ID photo and signature, with no form name, agreement
+// tick or signature switch of its own.
+// acceptsMinors: the form takes under-18 clients. Questions can then be "For minors only"
+// (asked only when the client is under 18), shown highlighted, and the parent's fixed
+// part (first and last name, photo ID, signature) is shown at the end, highlighted too.
+export default function ConsentFormEditor({ variant = 'consent', name, onName, fields, onFields, requiresSig, onRequiresSig, acceptsMinors = false, bg: bgIn, accent: accentIn, studioName }) {
+  const guardian = variant === 'guardian';
+  const types = guardian ? GUARDIAN_BLOCK_TYPES : BLOCK_TYPES;
   const { bg, accent, mode } = previewColours(bgIn, accentIn);
   const accentText = isLightColor(accent) ? '#11151b' : '#ffffff';
   const [selected, setSelected] = useState(null);
   const [menuAt, setMenuAt] = useState(null);
+  const [addForMinors, setAddForMinors] = useState(false);
   const [focusId, setFocusId] = useState(null);
   const [drag, setDrag] = useState(null); // { ids, to, x, y }
   const fieldsRef = useRef(fields);
@@ -184,11 +197,14 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
 
   // Clicking outside the form or pressing Escape puts the form back to reading.
   useEffect(() => {
-    const down = e => { if (rootRef.current && !rootRef.current.contains(e.target)) { setSelected(null); setMenuAt(null); } };
+    // A click whose target React just replaced (the + turning into the menu) isn't outside.
+    const down = e => { if (e.target.isConnected && rootRef.current && !rootRef.current.contains(e.target)) { setSelected(null); setMenuAt(null); } };
     const key = e => { if (e.key === 'Escape') { setMenuAt(null); setSelected(null); } };
-    document.addEventListener('pointerdown', down);
+    // On click, not pointerdown: closing the toolbar shrinks the form, and the page under the
+    // pointer (the Save bar, the other form) mustn't move before the button is released.
+    document.addEventListener('click', down);
     document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); };
+    return () => { document.removeEventListener('click', down); document.removeEventListener('keydown', key); };
   }, []);
 
   // A piece just added: start typing in it.
@@ -221,7 +237,9 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
   };
   const insert = (type, at) => {
     if (type === 'address' && hasAddress) return;
+    if (!types.some(b => b.type === type)) return;
     const block = newBlock(type);
+    if (acceptsMinors && addForMinors) block.minors_only = true;
     onFields([...fields.slice(0, at), block, ...fields.slice(at)]);
     setMenuAt(null);
     setSelected(block.id);
@@ -341,10 +359,25 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
     <div ref={rootRef} className={st.wrap}>
       <div data-theme={mode} className={st.page} style={{ background: bg, '--cfe-accent': accent, '--cfe-accent-text': accentText }} data-dragging={drag ? true : undefined}>
         {studioName && <span className={st.studio}>{studioName}</span>}
-        <input className={st.title} value={name} onChange={e => onName(e.target.value)} placeholder="Name this form" aria-label="Form name" required />
+        {guardian ? (
+          <div className={st.guardianHead}>
+            <span className={st.guardianTitle}>Parent / guardian consent</span>
+            <span className={st.guardianIntro}>The client is under 18. A parent or legal guardian fills in this part and signs.</span>
+          </div>
+        ) : (<>
+          <input className={st.title} value={name} onChange={e => onName(e.target.value)} placeholder="Name this form" aria-label="Form name" required />
+          <div className={st.defaults} aria-label="Always asked" role="group">
+            <div className={st.fixedGrid} aria-hidden="true">
+              {['First name *', 'Last name *', 'Date of birth *', 'Email *', 'Phone *'].map(l => (
+                <div key={l} className={st.fixedField}><span>{l}</span><div className={st.box} /></div>
+              ))}
+            </div>
+            <span className={st.fixedNote} style={{ paddingLeft: 0 }}>Always asked. On the walk-in form these come from the walk-in details.</span>
+          </div>
+        </>)}
 
         {fields.length > 0 && (
-          <Inserter index={0} open={menuAt === 0} onOpen={setMenuAt} onClose={() => setMenuAt(null)} onPick={insert} hasAddress={hasAddress}
+          <Inserter index={0} open={menuAt === 0} onOpen={setMenuAt} onClose={() => setMenuAt(null)} onPick={insert} hasAddress={hasAddress} types={types} acceptsMinors={acceptsMinors} minorsOnly={addForMinors} onMinorsOnly={setAddForMinors}
             shown={selected === fields[0]?.id} />
         )}
 
@@ -359,12 +392,17 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
                 data-selected={on || undefined}
                 data-dragged={drag?.ids.includes(f.id) || undefined}
                 data-type={f.type}
+                data-minors={f.minors_only || undefined}
+                data-minors-off={(f.minors_only && !acceptsMinors) || undefined}
                 onPointerDown={e => { holdStart(e, f.id); if (!on) { setSelected(f.id); setMenuAt(null); } }}
                 onFocusCapture={() => { if (!on) { setSelected(f.id); setMenuAt(null); } }}
               >
                 <button type="button" className={st.gutter} tabIndex={-1} aria-hidden="true"
                   title={f.type === 'heading' ? 'Drag to move this section' : 'Drag to move'}
                   onPointerDown={e => startDrag(e, f.id)}><Grip /></button>
+                {f.minors_only && (
+                  <span className={st.minorsBadge}>{acceptsMinors ? 'Under 18 only' : 'Under 18 only · hidden while you don’t accept clients under 18'}</span>
+                )}
                 <BlockBody f={f} idx={idx} update={c => update(f.id, c)} inputRef={el => { inputRefs.current[f.id] = el; }} />
 
                 {!on && f.type === 'yesno' && f.expected && (
@@ -386,6 +424,7 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
                   <div className={st.tools} role="toolbar" aria-label={`${typeName(f.type)} ${idx + 1} options`}>
                     <span className={st.kind}>{typeName(f.type)}</span>
                     {hasRequired(f.type) && <Switch on={!!f.required} onChange={v => update(f.id, { required: v })} label="Required" />}
+                    {(acceptsMinors || f.minors_only) && <Switch on={!!f.minors_only} onChange={v => update(f.id, { minors_only: v || undefined })} label="Minors only" />}
                     <span className={st.spacer} />
                     <button type="button" className={`${st.grip} ${st.move}`} title={f.type === 'heading' ? 'Drag to move this section (or press and hold anywhere on it)' : 'Drag to move (or press and hold anywhere on it)'}
                       aria-label={f.type === 'heading' ? `Drag to move section ${idx + 1}` : `Drag to move ${typeName(f.type)} ${idx + 1}`}
@@ -398,7 +437,7 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
                 )}
               </div>
               <Inserter index={idx + 1} last={idx === fields.length - 1} open={menuAt === idx + 1} onOpen={setMenuAt} onClose={() => setMenuAt(null)}
-                onPick={insert} hasAddress={hasAddress} shown={on} />
+                onPick={insert} hasAddress={hasAddress} types={types} acceptsMinors={acceptsMinors} minorsOnly={addForMinors} onMinorsOnly={setAddForMinors} shown={on} />
             </div>
           );
         })}
@@ -409,9 +448,24 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
           </div>, document.body)}
 
         {fields.length === 0 && (
-          <Inserter index={0} last empty open={menuAt === 0} onOpen={setMenuAt} onClose={() => setMenuAt(null)} onPick={insert} hasAddress={hasAddress} />
+          <Inserter index={0} last empty open={menuAt === 0} onOpen={setMenuAt} onClose={() => setMenuAt(null)} onPick={insert} hasAddress={hasAddress} types={types} acceptsMinors={acceptsMinors} minorsOnly={addForMinors} onMinorsOnly={setAddForMinors} />
         )}
 
+        {guardian ? (
+          <div className={st.fixed}>
+            <span className={st.fixedNote} style={{ paddingLeft: 0 }}>Always asked</span>
+            <div className={st.fixedGrid} aria-hidden="true">
+              {['Parent first name *', 'Parent last name *'].map(l => (
+                <div key={l} className={st.fixedField}><span>{l}</span><div className={st.box} /></div>
+              ))}
+            </div>
+            <div className={st.fixedField} aria-hidden="true"><span>Parent photo ID *</span><div className={st.upload}>Take or choose a photo of their ID</div></div>
+            <div className={st.sign}>
+              <span className={st.signLabel}>Parent signature<span className={st.star}> *</span></span>
+              <div className={st.signPad} aria-hidden="true">Sign here</div>
+            </div>
+          </div>
+        ) : (<>
         {/* Always on the form. */}
         <div className={st.fixed}>
           <div className={st.tick}>
@@ -421,15 +475,6 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
           <span className={st.fixedNote}>Always on the form</span>
         </div>
 
-        {requiresGuardian && (
-          <div className={st.guardian}>
-            <span>Guardian details</span>
-            <em>Shown only when the client is under 18</em>
-            <div className={st.box} aria-hidden="true" />
-            <div className={st.box} aria-hidden="true" />
-          </div>
-        )}
-
         <div className={st.sign} data-off={!requiresSig || undefined}>
           <div className={st.signHead}>
             <span className={st.signLabel}>Signature{requiresSig && <span className={st.star}> *</span>}</span>
@@ -438,7 +483,24 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
           {requiresSig && <div className={st.signPad} aria-hidden="true">Sign here</div>}
         </div>
 
-        <div className={st.submit} aria-hidden="true">Submit</div>
+        </>)}
+
+        {!guardian && acceptsMinors && (
+          <div className={st.minorsPart} aria-label="Parent or guardian part" role="group">
+            <span className={st.minorsBadge}>Under 18 only · always asked</span>
+            <span className={st.guardianTitle}>Parent / guardian consent</span>
+            <span className={st.guardianIntro}>The client is under 18. A parent or legal guardian must give their name and a photo of their ID, and sign below.</span>
+            <div className={st.fixedGrid} aria-hidden="true">
+              {['Parent first name *', 'Parent last name *'].map(l => (
+                <div key={l} className={st.fixedField}><span>{l}</span><div className={st.box} /></div>
+              ))}
+            </div>
+            <div className={st.fixedField} aria-hidden="true"><span>Parent photo ID *</span><div className={st.upload}>Take or choose a photo of their ID</div></div>
+            <div className={st.fixedField} aria-hidden="true"><span>Parent signature *</span><div className={st.signPad}>Sign here</div></div>
+          </div>
+        )}
+
+        {!guardian && <div className={st.submit} aria-hidden="true">Submit</div>}
       </div>
     </div>
   );
