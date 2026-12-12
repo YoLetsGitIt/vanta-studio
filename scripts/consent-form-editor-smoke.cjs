@@ -97,11 +97,8 @@ const template = () => ({
       await page.mouse.up();
       assert.equal(await editor.getByRole('textbox', { name: 'Tick box 1' }).inputValue(), 'I am over 18', 'tick box dragged to the top');
 
-      // Signature off, guardian consent on, then save.
+      // Signature off, then save.
       await editor.getByRole('switch', { name: 'Ask for a signature' }).click();
-      await editor.getByText('Off: clients under 18 sign this form on their own.').waitFor();
-      await editor.getByRole('switch', { name: 'Ask when the client is under 18' }).click();
-      await editor.getByText(/Shown only when the client’s date of birth makes them under 18/).waitFor();
       await page.getByRole('status').filter({ hasText: 'Unsaved' }).waitFor();
       if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: `${shots}/consent-savebar-${width}-${theme}.png` }); }
       await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -109,7 +106,6 @@ const template = () => ({
       const body = patches.at(-1);
       assert.equal(body.name, 'Tattoo consent form');
       assert.equal(body.requires_signature, false);
-      assert.equal(body.requires_minor_guardian, true);
       assert.deepEqual(body.fields.map(f => [f.type, f.label, !!f.required, f.expected ?? '']), [
         ['checkbox', 'I am over 18', true, ''],
         ['heading', 'Your health', false, ''],
@@ -157,6 +153,24 @@ const template = () => ({
         const small = await editor.getByRole('toolbar').locator('button').evaluateAll(bs => bs.map(b => b.getBoundingClientRect()).filter(r => r.height < 43).length);
         assert.equal(small, 0, 'toolbar buttons are at least 44px');
       }
+      // The parent or guardian form: off at first; on, it gets its own builder (no photo ID
+      // or address questions), and its questions save with the form.
+      await editor.getByText('Off: clients under 18 sign this form on their own.').waitFor();
+      assert.equal(await page.getByRole('region', { name: 'Parent or guardian form editor' }).count(), 0);
+      await editor.getByRole('switch', { name: 'Ask when the client is under 18' }).click();
+      const gEditor = page.getByRole('region', { name: 'Parent or guardian form editor' });
+      await gEditor.getByText('Always asked', { exact: true }).waitFor();
+      await gEditor.getByRole('button', { name: 'Add your first question' }).click();
+      const gMenu = gEditor.getByRole('group', { name: 'Add to the form' });
+      assert.equal(await gMenu.getByRole('button', { name: /Photo ID|Address/ }).count(), 0, 'no photo ID or address on the guardian form');
+      await gMenu.getByRole('button', { name: /Yes \/ No/ }).click();
+      await gEditor.getByRole('textbox', { name: 'Question 1' }).fill('Do you agree to this tattoo?');
+      if (shots) { await page.waitForTimeout(300); await gEditor.screenshot({ path: `${shots}/guardian-editor-${width}-${theme}.png` }); }
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.getByText('All changes saved').waitFor();
+      assert.equal(patches.at(-1).requires_minor_guardian, true);
+      assert.deepEqual(patches.at(-1).guardian_fields.map(f => [f.type, f.label]), [['yesno', 'Do you agree to this tattoo?']]);
+
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(overflow <= 1, `page wider than the screen at ${width}: ${overflow}`);
       assert.deepEqual(errors, []);

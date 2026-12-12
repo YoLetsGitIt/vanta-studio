@@ -1,5 +1,6 @@
 'use client';
 
+import { guardianFieldsOf, answersToSend, missingGuardianAnswer } from '@/lib/guardianForm.mjs';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Field from '@/components/ui/Field';
@@ -368,6 +369,7 @@ function IntakeInner({ mode, onStyle }) {
       }
       if (isMinor) {
         if (!guardianName.trim()) return miss(tr('Please provide the guardian’s name.'), `#guardian-name-${t.id}`);
+        if (missingGuardianAnswer(t, ts.answers, isMinor, true)) return miss(tr('Please complete all required fields in “{form}”.', { form: t.name }), `[data-need="guardian-form-${t.id}"]`);
         if (!guardianId) return miss(tr('Please add a photo of the parent or guardian’s ID.'), `[data-need="guardian-id-${t.id}"]`);
         if (guardianEmail.trim() && !validEmail(guardianEmail)) return miss(tr('Guardian email: {error}', { error: tr(EMAIL_ERROR) }), `#guardian-email-${t.id}`);
         if (!ts.guardianSigBlob) return miss(tr('Guardian signature required for “{form}”.', { form: t.name }), `[data-need="guardian-sign-${t.id}"]`);
@@ -457,7 +459,7 @@ function IntakeInner({ mode, onStyle }) {
           guardianSigPath = await uploadSignature(ts.guardianSigBlob, tr('Guardian signature for “{form}”', { form: t.name }));
         }
 
-        const answers = await uploadPhotoIdAnswers(ts.answers ?? {}, file => signStudioPhotoId(process.env.NEXT_PUBLIC_BACKEND_URL, studioId, file));
+        const answers = await uploadPhotoIdAnswers(answersToSend(t, ts.answers, isMinor, true), file => signStudioPhotoId(process.env.NEXT_PUBLIC_BACKEND_URL, studioId, file));
         Object.assign(answers, addressAnswers(addressFieldOf(t), address));
         consentSubmissions.push({
           template_id:            t.id,
@@ -918,6 +920,13 @@ function IntakeInner({ mode, onStyle }) {
                           {tr('The client is under 18. A parent or legal guardian must give their details and a photo of their ID, and sign below.')}
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                          {guardianFieldsOf(t, isMinor, true).length > 0 && (
+                            <div data-need={`guardian-form-${t.id}`} style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                              {guardianFieldsOf(t, isMinor, true).map(field => (
+                                <ConsentFormField key={field.id} field={field} value={ts.answers?.[field.id] ?? ''} onChange={v => setTemplateAnswer(t.id, field.id, v)} />
+                              ))}
+                            </div>
+                          )}
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                             <div>
                               <label htmlFor={`guardian-name-${t.id}`} style={s.label}>{tr('Guardian name')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
