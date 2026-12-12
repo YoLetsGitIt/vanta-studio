@@ -46,7 +46,7 @@ function fakeTypes(context) {
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
-      await page.locator('[data-tour-settings-tab="booking"]').first().click(); // appointment types live on the Booking tab
+      await page.locator('[data-tour-settings-tab="types"]').first().click();
       const studio = page.getByRole('group', { name: 'All tattooers' });
       await studio.waitFor();
       const chipNames = g => g.locator('[class*="chipName"]').allTextContents();
@@ -179,7 +179,7 @@ function fakeTypes(context) {
     }
     // Settings: a piercers-only studio type isn't offered by Sam; unticking one artist turns it off for them.
     await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
-    await page.locator('[data-tour-settings-tab="booking"]').first().click(); // appointment types live on the Booking tab
+    await page.locator('[data-tour-settings-tab="types"]').first().click();
     const list = page.getByRole('group', { name: 'All tattooers' });
     await list.waitFor();
     // A piercers' type shows under Piercers even with no piercers yet.

@@ -2,8 +2,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(process.env.STUDIO_PLAYWRIGHT_PATH||'playwright');
 const {setup}=require('./polish-fixtures.cjs');
-// Settings sections read as a sentence with Change until opened (components/SettingsSummary).
-async function openCard(c){const b=c.getByRole('button',{name:'Change',exact:true});if(await b.count())await b.click();}
 const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=process.env.STUDIO_QA_OUTPUT||path.resolve(__dirname,'../../artifacts/studio-3day-reminders-2026-10-31/browser');
 (async()=>{
  fs.mkdirSync(out,{recursive:true});const browser=await chromium.launch({headless:true,...(process.env.STUDIO_CHROMIUM_EXECUTABLE?{executablePath:process.env.STUDIO_CHROMIUM_EXECUTABLE}:{})});const results=[];
@@ -14,7 +12,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=process.env.
   await context.route('**/studio/me',route=>route.fulfill({json:{status:'approved',studio_id:'test-studio',studio}}));
   await context.route('**/studio/me/profile',route=>{assert.equal(route.request().method(),'PATCH');const b=route.request().postDataJSON();writes.push(b);studio={...studio,...b};return route.fulfill({json:{studio}})});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(`${base}/dashboard/settings?tab=messages`,{waitUntil:'networkidle'});
-  const card=page.locator('section').filter({has:page.getByRole('heading',{name:'Emails',exact:true})});await card.waitFor();await openCard(card);
+  const card=page.locator('section').filter({has:page.getByRole('heading',{name:'Emails',exact:true})});await card.waitFor();
   const seven=card.getByRole('switch',{name:'7-day reminder',exact:true}),three=card.getByRole('switch',{name:'3-day reminder',exact:true}),day=card.getByRole('switch',{name:'24-hour reminder',exact:true});
   assert.deepEqual(await card.getByRole('switch').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label'))),['7-day reminder','3-day reminder','24-hour reminder']);
   assert.equal(await seven.getAttribute('aria-checked'),'true');assert.equal(await three.getAttribute('aria-checked'),'false');assert.equal(await day.getAttribute('aria-checked'),'false');
@@ -24,7 +22,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=process.env.
   async function save(expected){
    const saved=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname==='/studio/me/profile');await card.getByRole('button',{name:'Save',exact:true}).click();await saved;
    const b=writes.at(-1);assert.equal(b.send_reminder_3d,expected);assert.equal(b.send_reminder_7d,true);assert.equal(b.send_reminder_24h,false);assert.equal(b.scheduling_mode,'all');assert.equal(b.piercing_aftercare_instructions,'');
-   await page.reload({waitUntil:'networkidle'});await card.waitFor();await openCard(card);await three.waitFor();assert.equal(await three.getAttribute('aria-checked'),String(expected));
+   await page.reload({waitUntil:'networkidle'});await three.waitFor();assert.equal(await three.getAttribute('aria-checked'),String(expected));
   }
   await save(true);await card.screenshot({path:path.join(out,`emails-${width}-${theme}.png`),animations:'disabled'});
   await three.focus();await page.keyboard.press('Space');assert.equal(await three.getAttribute('aria-checked'),'false');await save(false);

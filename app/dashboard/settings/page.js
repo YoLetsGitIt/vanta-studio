@@ -7,8 +7,6 @@ import { isLightHex as isLightColorHex, DEFAULT_LIGHT_ACCENT } from '@/lib/formT
 import StudioLogoUpload from '@/components/StudioLogoUpload';
 import ConsentFormEditor from '@/components/forms/ConsentFormEditor';
 import DesktopOnly from '@/components/DesktopOnly';
-import SettingsSummary from '@/components/SettingsSummary';
-import { hoursSummary, stationsSummary, commissionSummary, policiesSummary, remindersSummary } from '@/lib/settingsSummaries.mjs';
 // import SmartSchedulingSettings from '@/components/SmartSchedulingSettings'; // smart scheduling temporarily hidden
 import SMSSettings from '@/components/SMSSettings';
 import MessageUsage from '@/components/MessageUsage';
@@ -223,17 +221,18 @@ const SHORT_LINK_BASE = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://vanta
 
 // Settings sections. On phones they're a list you tap into; on larger screens, tabs.
 const SETTINGS_TABS = [
-  { id: 'studio',   label: 'Studio',       hint: 'Profile, opening hours, logo and stations' },
-  { id: 'booking',  label: 'Booking',      hint: 'Booking link, who confirms, appointment types, booking form and walk-ins' },
-  { id: 'policies', label: 'Policies',     hint: 'Cancelling, moving a booking and deposits' },
-  { id: 'consent',  label: 'Consent form', hint: 'The form clients sign, and its link' },
-  { id: 'messages', label: 'Messages',     hint: 'Emails, reminders, texts and usage' },
-  { id: 'payments', label: 'Payments',     hint: 'Stripe, deposits and commission' },
-  { id: 'account',  label: 'Account',      hint: 'Account details, billing and preferences' },
-]
-// Older links (setup checklist, tour, guides, bookmarks) use the tabs before they were
-// grouped: tab, and the part of it to scroll to.
-const LEGACY_TABS = { bookings: 'booking', requests: 'booking', types: ['booking', 'settings-types'], walkins: ['booking', 'settings-walkins'] };
+  { id: 'studio',   label: 'Studio',           hint: 'Profile, logo, opening hours and stations' },
+  { id: 'types',    label: 'Appointment types', hint: 'What each artist offers and charges' },
+  { id: 'requests', label: 'Booking requests', hint: 'Who confirms times, booking form, link and widget' },
+  { id: 'walkins',  label: 'Walk-ins',         hint: 'Walk-in link, QR code and form fields' },
+  { id: 'consent',  label: 'Consent form',     hint: 'Build the form clients sign' },
+  { id: 'messages', label: 'Communication',    hint: 'Usage, emails, reminders and SMS' },
+  { id: 'payments', label: 'Payments',         hint: 'Commission, Stripe and deposit options' },
+  { id: 'account',  label: 'Account',          hint: 'Account details, billing and preferences' },
+];
+// Older links (setup checklist, tour, bookmarks) used a single Bookings tab.
+// The 7-tab layout (10 Dec 2026, undone) used booking and policies.
+const LEGACY_TABS = { bookings: 'requests', booking: 'requests', policies: 'payments' };
 
 function useIsMobile() {
   const [mobile, setMobile] = useState(false);
@@ -330,10 +329,10 @@ export default function SettingsPage() {
     const hint = SETTINGS_TABS.find(tb => tb.id === id)?.hint ?? '';
     switch (id) {
       case 'studio': return name ? `${name} · profile, hours and stations` : hint;
-      case 'booking': return bookingManagement === 'studio' ? 'The studio confirms times · link, types, form and walk-ins'
-        : bookingManagement === 'artist' ? 'Artists confirm times · link, types, form and walk-ins' : hint;
+      case 'requests': return bookingManagement === 'studio' ? 'The studio confirms times · form, link and widget'
+        : bookingManagement === 'artist' ? 'Artists confirm times · form, link and widget' : hint;
       case 'consent': return consentTemplates.length ? 'Set up' : 'Not set up yet';
-      case 'payments': return stripeStatus?.charges_enabled ? 'Stripe connected · deposits and commission' : hint;
+      case 'payments': return stripeStatus?.charges_enabled ? 'Stripe connected · commission and deposits' : hint;
       case 'account': return email ? `${email} · billing and notifications` : hint;
       default: return hint;
     }
@@ -353,10 +352,8 @@ export default function SettingsPage() {
   }, []);
 
   useEffect(() => {
-    const legacy = LEGACY_TABS[requestedTab];
-    const [wanted, part] = Array.isArray(legacy) ? legacy : [legacy ?? requestedTab];
+    const wanted = LEGACY_TABS[requestedTab] ?? requestedTab;
     if (SETTINGS_TABS.some(tb => tb.id === wanted)) setTabState(wanted);
-    if (part) setTimeout(() => document.getElementById(part)?.scrollIntoView({ block: 'start' }), 400);
   }, [requestedTab]);
 
   function chooseTheme(next) {
@@ -394,7 +391,6 @@ export default function SettingsPage() {
 
   const [hours, setHours] = useState(defaultHours());
   const [hoursSaving, setHoursSaving] = useState(false);
-  const [hoursSet, setHoursSet] = useState(false); // saved before, rather than the defaults
   const [hoursSaved, setHoursSaved] = useState(false);
 
   const [stations, setStations] = useState([]);
@@ -443,7 +439,7 @@ export default function SettingsPage() {
         setWalkInUrl(window.location.origin + '/studio-booking?s=' + account.studio_id);
         // Swap in the short vanta.tattoo link once it loads; the long link still works.
         getBookingLink().then(({ slug }) => { if (!slug) return; setBookingSlug(slug); setSlugDraft(slug); setWalkInUrl(`${SHORT_LINK_BASE}/b/${slug}`); }).catch(() => {});
-        if (hoursData.hours?.length === 7) { setHours(hoursData.hours); setHoursSet(true); }
+        if (hoursData.hours?.length === 7) setHours(hoursData.hours);
         setStations(stationsData.stations ?? []);
         setConsentTemplates(templateData.templates ?? []);
         setWidgetConsentTemplateId(account.studio?.widget_consent_template_id ?? '');
@@ -998,7 +994,6 @@ export default function SettingsPage() {
 
         <section style={s.card}>
           <h2 style={s.sectionTitle}>{t('hours')}</h2>
-          <SettingsSummary key={hoursSet ? 'set' : 'new'} startOpen={!hoursSet} summary={hoursSummary(hours)} savedSignal={hoursSaved}>
           <div style={s.hoursGrid}>
             {hours.map((day, i) => (
               <div key={i} className="studio-hours-row" style={s.hoursRow}>
@@ -1040,7 +1035,6 @@ export default function SettingsPage() {
           <button onClick={handleSaveHours} style={s.saveBtn} disabled={hoursSaving}>
             {hoursSaving ? t('saving') : hoursSaved ? t('saved') : t('save_hours')}
           </button>
-          </SettingsSummary>
         </section>
         </div>
         <div className="settings-span-5 settings-column">
@@ -1086,7 +1080,6 @@ export default function SettingsPage() {
               onCancel={() => setStationLastDayTarget(null)}
             />
           )}
-          <SettingsSummary summary={stationsSummary(stations)}>
           <div style={s.stationList}>
             {stations.map(st => (
               <div key={st.id} style={s.stationRow}>
@@ -1170,20 +1163,17 @@ export default function SettingsPage() {
           <button onClick={handleAddStation} style={s.saveBtn} disabled={stationLoading}>
             {t('add_station')}
           </button>
-          </SettingsSummary>
         </section>
         </div>
         </>}
 
         {tab === 'payments' && <>
-        <div className="settings-span-12 settings-cell"><DepositPaymentOptions styles={s} stripe={{ status: stripeStatus, connecting: stripeConnecting, error: stripeError, connect: handleStripeConnect, disconnect: handleStripeDisconnect }} /></div>
 
         <section className="settings-span-12" style={s.card}>
           <div style={s.settingsSectionHeader}>
             <h2 style={s.sectionTitle}>Commission</h2>
             <p style={s.sectionDesc}>Set the studio share for each booking source. The remainder is paid to the artist. Imported bookings aren’t included in payouts, since they were settled before you moved to Vanta.</p>
           </div>
-          <SettingsSummary summary={commissionSummary(walkinCut, personalCut)} savedSignal={saved}>
           <form onSubmit={handleSaveProfile} style={s.paymentsForm}>
             <div style={s.field}>
               <div className="studio-commission-grid" style={s.commissionGrid}>
@@ -1228,8 +1218,6 @@ export default function SettingsPage() {
                 })}
               </div>
             </div>
-            <details className="settings-advanced">
-              <summary>Advanced</summary>
             <div className="studio-payment-setting" style={s.paymentSetting}>
               <div style={s.paymentSettingCopy}>
                 <label htmlFor="payment-recording-requirement" style={s.paymentSettingTitle}>Payment recording requirement</label>
@@ -1249,27 +1237,6 @@ export default function SettingsPage() {
                 <option value="either">Studio or artist</option>
               </select>
             </div>
-            </details>
-            {profileError && <p style={s.errorText}>{profileError}</p>}
-            <button type="submit" style={s.saveBtn} disabled={saving}>
-              {saving ? t('saving') : saved ? t('saved') : t('save_changes')}
-            </button>
-          </form>
-          </SettingsSummary>
-        </section>
-
-        <div className="settings-span-12 settings-cell"><ArtistCommissionOverrides styles={s} defaults={{ studio: walkinCut, personal: personalCut }} /></div>
-
-        </>}
-
-        {tab === 'policies' && <>
-        <section className="settings-span-12" style={s.card}>
-          <div style={s.settingsSectionHeader}>
-            <h2 style={s.sectionTitle}>Cancelling and moving bookings</h2>
-            <p style={s.sectionDesc}>What clients can do once they’ve booked, and what happens to their deposit. Clients see this before they pay.</p>
-          </div>
-          <SettingsSummary summary={policiesSummary({ depositRefundable, cancelWindow, rescheduleNotice })} savedSignal={saved}>
-          <form onSubmit={handleSaveProfile} style={s.paymentsForm}>
             <div className="studio-payment-setting" style={s.paymentSetting}>
               <div style={s.paymentSettingCopy}>
                 <label htmlFor="deposit-refund" style={s.paymentSettingTitle}>Deposit refund</label>
@@ -1294,7 +1261,7 @@ export default function SettingsPage() {
                 {[24, 48, 72, 168].map(h => <option key={h} value={String(h)}>Up to {CANCEL_NOTICE_LABEL[h]} before</option>)}
               </select>
             </div>
-            <div className="studio-payment-setting" style={s.paymentSetting}>
+            <div className="studio-payment-setting" style={{ ...s.paymentSetting, paddingTop: 0, borderTop: 'none' }}>
               <div style={s.paymentSettingCopy}>
                 <label htmlFor="reschedule-notice" style={s.paymentSettingTitle}>Reschedule notice</label>
                 <p style={s.paymentSettingDescription}>
@@ -1313,11 +1280,9 @@ export default function SettingsPage() {
                 {[24, 48, 72, 168].map(h => <option key={h} value={h}>Up to {CANCEL_NOTICE_LABEL[h]} before</option>)}
               </select>
             </div>
-            <details className="settings-advanced">
-              <summary>Advanced</summary>
             <div className="studio-payment-setting" style={s.paymentSetting}>
               <div style={s.paymentSettingCopy}>
-                <div style={s.paymentSettingTitle}>Pay the artist from kept deposits</div>
+                <div style={s.paymentSettingTitle}>Pay artist on forfeited deposits</div>
                 <p style={s.paymentSettingDescription}>
                   If a client cancels and you keep their deposit, give the assigned artist a share of it. This applies to future cancellations only.
                 </p>
@@ -1367,25 +1332,22 @@ export default function SettingsPage() {
                 </div>
               );
             })()}
-            </details>
             {profileError && <p style={s.errorText}>{profileError}</p>}
             <button type="submit" style={s.saveBtn} disabled={saving}>
               {saving ? t('saving') : saved ? t('saved') : t('save_changes')}
             </button>
           </form>
-          </SettingsSummary>
         </section>
+
+        <div className="settings-span-12 settings-cell"><DepositPaymentOptions styles={s} stripe={{ status: stripeStatus, connecting: stripeConnecting, error: stripeError, connect: handleStripeConnect, disconnect: handleStripeDisconnect }} /></div>
+        <div className="settings-span-12 settings-cell"><ArtistCommissionOverrides styles={s} defaults={{ studio: walkinCut, personal: personalCut }} /></div>
+
         </>}
 
 
+        {tab === 'types' && <AppointmentTypesSettings styles={s} />}
 
-
-        {tab === 'booking' && <>
-        <nav className="settings-span-12 settings-jump" aria-label="On this tab">
-          {[['booking-link-title', 'Booking link'], ['booking-who-confirms', 'Who confirms'], ['settings-types', 'Appointment types'], ['booking-form-title', 'Booking form'], ['settings-walkins', 'Walk-ins']].map(([id, label]) => (
-            <a key={id} href={`#${id}`} onClick={e => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{label}</a>
-          ))}
-        </nav>
+        {tab === 'requests' && <>
 
 
 
@@ -1434,15 +1396,7 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <div id="booking-who-confirms" className="settings-span-12 settings-cell">
-          <SettingsSummary boxed title="Who confirms booking times" label="Change" summary={bookingManagement === 'studio'
-            ? 'The studio confirms booking times: it sends the client times, a quote and the session length, and it’s booked once they pick a time and pay the deposit.'
-            : 'Artists confirm booking times: the studio assigns an artist, who sends the client times, a quote and the session length. It’s booked once the client picks a time and pays the deposit.'}>
-          <BookingManagementSettings styles={s} availabilityRequired={!!(formFields?.availability_windows?.enabled && formFields?.availability_windows?.required)} />
-          </SettingsSummary>
-        </div>
-
-        <div id="settings-types" className="settings-span-12 settings-cell"><AppointmentTypesSettings styles={s} /></div>
+        <div className="settings-span-12 settings-cell"><BookingManagementSettings styles={s} availabilityRequired={!!(formFields?.availability_windows?.enabled && formFields?.availability_windows?.required)} /></div>
 
         <section className="settings-span-12" style={s.card} aria-labelledby="booking-form-title">
           <h2 id="booking-form-title" style={s.sectionTitle}>Booking form</h2>
@@ -1576,12 +1530,12 @@ export default function SettingsPage() {
         </section>
         */}
 
-        <div id="settings-walkins" className="settings-span-12 settings-cell">
-        <WalkInFormSettings styles={s} bg={validHex(widgetBgColor) ? widgetBgColor : undefined} accent={validHex(widgetAccentColor) ? widgetAccentColor : undefined} studioName={name} logoUrl={logoUrl} consentTemplates={consentTemplates} url={bookingSlug ? `${SHORT_LINK_BASE}/w/${bookingSlug}` : studioId ? `${typeof window === 'undefined' ? '' : window.location.origin}/walkin?s=${studioId}` : ''} />
-
-        </div>
         </>}
 
+        {tab === 'walkins' && <>
+        <WalkInFormSettings styles={s} bg={validHex(widgetBgColor) ? widgetBgColor : undefined} accent={validHex(widgetAccentColor) ? widgetAccentColor : undefined} studioName={name} logoUrl={logoUrl} consentTemplates={consentTemplates} url={bookingSlug ? `${SHORT_LINK_BASE}/w/${bookingSlug}` : studioId ? `${typeof window === 'undefined' ? '' : window.location.origin}/walkin?s=${studioId}` : ''} />
+
+        </>}
 
         {tab === 'consent' && <>
         {walkInUrl && (
@@ -1647,7 +1601,6 @@ export default function SettingsPage() {
         <section className="settings-span-6" style={s.card}>
           <h2 style={s.sectionTitle}>Emails</h2>
           <p style={s.sectionDesc}>Booking confirmation is always sent. Choose up to 2 reminder emails for your clients.</p>
-          <SettingsSummary summary={remindersSummary({ sendReminder7d, sendReminder3d, sendReminder24h })} savedSignal={saved}>
           <p id="email-reminder-limit" role="status" style={{ fontSize: '0.8rem', color: selectedReminderCount > 2 ? 'var(--color-danger)' : 'var(--text-muted)', margin: 0 }}>
             {selectedReminderCount > 2
               ? 'Turn off a reminder before saving. You can select up to 2.'
@@ -1727,7 +1680,6 @@ export default function SettingsPage() {
           <button onClick={saveProfile} style={s.saveBtn} disabled={saving || selectedReminderCount > 2}>
             {saving ? t('saving') : saved ? t('saved') : t('save')}
           </button>
-          </SettingsSummary>
         </section>
 
         <div className="settings-span-6 settings-cell"><SMSSettings styles={s} /></div>

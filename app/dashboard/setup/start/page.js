@@ -284,7 +284,7 @@ function ArtistsStep({ facts, onAway, onBack, onNext, onRefresh }) {
 function BookingsStep({ facts, onAway, onBack, onNext }) {
   const items = [
     { title: 'Appointment types', body: 'What you offer, how long it takes and what it costs, like “Small tattoo, 2h” or “Lobe piercing”. Artists can add their own.', href: '/dashboard/settings?tab=types', status: facts?.appointment_types ? `${facts.appointment_types} set up` : '' },
-    { title: 'Who confirms & booking form', body: 'Who confirms times (the studio or the artist) and the questions on your booking form. Deposits are under Payments.', href: '/dashboard/settings?tab=booking', status: '' },
+    { title: 'Who confirms & booking form', body: 'Who confirms times (the studio or the artist) and the questions on your booking form. Deposits are under Payments.', href: '/dashboard/settings?tab=requests', status: '' },
     { title: 'Consent form', body: 'The form clients sign before their appointment. Start from a template and change what you need.', href: '/dashboard/settings?tab=consent', status: facts?.consent_forms ? `${facts.consent_forms} ${facts.consent_forms === 1 ? 'form' : 'forms'}` : '' },
   ];
   return (
