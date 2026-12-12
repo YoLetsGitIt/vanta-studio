@@ -368,7 +368,6 @@ export default function SettingsPage() {
   const [templateRequiresSig, setTemplateRequiresSig] = useState(true);
   // Ask for the client's address on the consent form: '', 'optional' or 'required'.
   const [templateRequiresGuardian, setTemplateRequiresGuardian] = useState(false);
-  const [templateGuardianFields, setTemplateGuardianFields] = useState([]);
   const [templateFields, setTemplateFields] = useState([]);
   const [templateSaving, setTemplateSaving] = useState(false);
   const [templateError, setTemplateError] = useState('');
@@ -637,10 +636,10 @@ export default function SettingsPage() {
   // Studios have one consent form for now (the API allows more). It's the form used on
   // the booking link, or else the first one; with none yet, saving creates it.
   const consentForm = consentTemplates.find(x => x.id === widgetConsentTemplateId) ?? consentTemplates[0] ?? null;
-  const consentDraft = { name: templateName, requiresSig: templateRequiresSig, requiresGuardian: templateRequiresGuardian, fields: templateFields, guardianFields: templateGuardianFields };
+  const consentDraft = { name: templateName, requiresSig: templateRequiresSig, requiresGuardian: templateRequiresGuardian, fields: templateFields };
   const consentSaved = consentForm
-    ? { name: consentForm.name, requiresSig: consentForm.requires_signature, requiresGuardian: !!consentForm.requires_minor_guardian, fields: consentFieldsOf(consentForm), guardianFields: consentForm.guardian_fields ?? [] }
-    : { name: 'Consent form', requiresSig: true, requiresGuardian: true, fields: [], guardianFields: [] };
+    ? { name: consentForm.name, requiresSig: consentForm.requires_signature, requiresGuardian: !!consentForm.requires_minor_guardian, fields: [...consentFieldsOf(consentForm), ...(consentForm.guardian_fields ?? []).map(f => ({ ...f, minors_only: true }))] }
+    : { name: 'Consent form', requiresSig: true, requiresGuardian: true, fields: [] };
   const consentDirty = JSON.stringify(consentDraft) !== JSON.stringify(consentSaved);
   const consentLoadedFor = useRef(undefined);
   useEffect(() => {
@@ -653,7 +652,6 @@ export default function SettingsPage() {
     setTemplateRequiresSig(consentSaved.requiresSig);
     setTemplateRequiresGuardian(consentSaved.requiresGuardian);
     setTemplateFields(consentSaved.fields);
-    setTemplateGuardianFields(consentSaved.guardianFields);
     setTemplateError('');
   }, [loading, consentForm?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -662,7 +660,6 @@ export default function SettingsPage() {
     setTemplateRequiresSig(consentSaved.requiresSig);
     setTemplateRequiresGuardian(consentSaved.requiresGuardian);
     setTemplateFields(consentSaved.fields);
-    setTemplateGuardianFields(consentSaved.guardianFields);
     setTemplateError('');
   }
 
@@ -675,7 +672,8 @@ export default function SettingsPage() {
         name: templateName.trim(),
         requires_signature: templateRequiresSig,
         requires_minor_guardian: templateRequiresGuardian,
-        guardian_fields: templateGuardianFields,
+        // Minors-only questions live in fields now; an older separate guardian list is cleared.
+        guardian_fields: [],
         // The address is a field now; this clears the older setting.
         ask_address: '',
         fields: templateFields,
@@ -1573,7 +1571,7 @@ export default function SettingsPage() {
               <div id="accept-minors-label" style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>Accept clients under 18</div>
               <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>
                 {templateRequiresGuardian
-                  ? 'A parent or guardian fills in your guardian form (right) and signs. Clients see it only when their date of birth makes them under 18.'
+                  ? 'Under-18 clients (from their date of birth) also get the highlighted parts: the parent’s name, photo ID and signature, and any question you mark For minors only.'
                   : 'Off: there’s no parent or guardian part, so clients under 18 sign on their own.'}
               </div>
             </div>
@@ -1593,43 +1591,18 @@ export default function SettingsPage() {
               </span>
             </button>
           </div>
-          <div className="studio-consent-pair" data-pair={templateRequiresGuardian || undefined}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 0 }}>
-              {templateRequiresGuardian && (
-                <div>
-                  <h3 style={{ ...s.sectionTitle, fontSize: '0.95rem' }}>Consent form</h3>
-                  <p style={{ ...s.sectionDesc, margin: '0.2rem 0 0' }}>Every client.</p>
-                </div>
-              )}
-              <ConsentFormEditor
-                name={templateName}
-                onName={setTemplateName}
-                fields={templateFields}
-                onFields={setTemplateFields}
-                requiresSig={templateRequiresSig}
-                onRequiresSig={setTemplateRequiresSig}
-                bg={validHex(widgetBgColor) ? widgetBgColor : CONSENT_DEFAULT_BG}
-                accent={validHex(widgetAccentColor) ? widgetAccentColor : CONSENT_DEFAULT_ACCENT}
-                studioName={name}
-              />
-            </div>
-            {templateRequiresGuardian && (
-              <div aria-label="Parent or guardian form editor" role="region" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', minWidth: 0 }}>
-                <div>
-                  <h3 style={{ ...s.sectionTitle, fontSize: '0.95rem' }}>Parent or guardian form</h3>
-                  <p style={{ ...s.sectionDesc, margin: '0.2rem 0 0' }}>Clients under 18 only. The parent’s first and last name, photo ID and signature are always asked; add anything else you need.</p>
-                </div>
-                <ConsentFormEditor
-                  variant="guardian"
-                  fields={templateGuardianFields}
-                  onFields={setTemplateGuardianFields}
-                  bg={validHex(widgetBgColor) ? widgetBgColor : CONSENT_DEFAULT_BG}
-                  accent={validHex(widgetAccentColor) ? widgetAccentColor : CONSENT_DEFAULT_ACCENT}
-                  studioName={name}
-                />
-              </div>
-            )}
-          </div>
+          <ConsentFormEditor
+            name={templateName}
+            onName={setTemplateName}
+            fields={templateFields}
+            onFields={setTemplateFields}
+            requiresSig={templateRequiresSig}
+            onRequiresSig={setTemplateRequiresSig}
+            acceptsMinors={templateRequiresGuardian}
+            bg={validHex(widgetBgColor) ? widgetBgColor : CONSENT_DEFAULT_BG}
+            accent={validHex(widgetAccentColor) ? widgetAccentColor : CONSENT_DEFAULT_ACCENT}
+            studioName={name}
+          />
           <p style={{ ...s.colourNote, margin: 0 }}>Colours and logo are set once for all your forms in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
 
           {templateError && <p role="alert" style={{ fontSize: '0.8rem', color: 'var(--color-danger)', margin: 0 }}>{templateError}</p>}

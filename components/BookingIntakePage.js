@@ -1,6 +1,6 @@
 'use client';
 
-import { guardianFieldsOf, answersToSend, missingGuardianAnswer } from '@/lib/guardianForm.mjs';
+import { guardianFieldsOf, answersToSend, missingGuardianAnswer, clientFields } from '@/lib/guardianForm.mjs';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Field from '@/components/ui/Field';
@@ -353,7 +353,7 @@ function IntakeInner({ mode, onStyle }) {
       const required = t.is_required ?? true;
       if (!required) continue;
       const ts = templateState[t.id] ?? {};
-      for (const f of (t.fields ?? [])) {
+      for (const f of clientFields(t, isMinor, true)) {
         if (f.required && ['text', 'textarea', 'yesno', 'photo_id'].includes(f.type)) {
           if (!ts.answers?.[f.id]) {
             return miss(tr('Please complete all required fields in “{form}”.', { form: t.name }), `[data-need="form-${t.id}"]`);
@@ -886,7 +886,7 @@ function IntakeInner({ mode, onStyle }) {
                 return (
                   <Section key={t.id} title={walkIn ? null : t.name} need={`form-${t.id}`}>
 
-                    {(t.fields ?? []).map(field => field.type === 'address' ? (
+                    {clientFields(t, isMinor, true).map(field => field.type === 'address' ? (
                       // The address is asked once (see addressAt); a later form that asks is given it.
                       addressAt === `${t.id}:${field.id}` ? (
                         <div key={field.id} data-need="address"><AddressFields value={address} onChange={setAddress} required={addressRequired}

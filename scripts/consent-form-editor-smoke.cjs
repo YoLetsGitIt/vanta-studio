@@ -153,30 +153,29 @@ const template = () => ({
         const small = await editor.getByRole('toolbar').locator('button').evaluateAll(bs => bs.map(b => b.getBoundingClientRect()).filter(r => r.height < 43).length);
         assert.equal(small, 0, 'toolbar buttons are at least 44px');
       }
-      // Accept clients under 18: off at first; on, the guardian form gets its own builder
-      // beside the consent form (no photo ID or address questions), saved with the form.
+      // Accept clients under 18: off at first; on, the parent's part shows at the end of the
+      // same form, and a question added with "For minors only" is marked and saved as such.
       const minors = page.getByRole('switch', { name: 'Accept clients under 18' });
       assert.equal(await minors.getAttribute('aria-checked'), 'false');
-      assert.equal(await page.getByRole('region', { name: 'Parent or guardian form editor' }).count(), 0);
+      assert.equal(await editor.getByRole('group', { name: 'Parent or guardian part' }).count(), 0);
       await minors.click();
-      const gEditor = page.getByRole('region', { name: 'Parent or guardian form editor' });
-      await gEditor.getByText('Always asked', { exact: true }).waitFor();
-      await gEditor.getByRole('button', { name: 'Add your first question' }).click();
-      const gMenu = gEditor.getByRole('group', { name: 'Add to the form' });
-      assert.equal(await gMenu.getByRole('button', { name: /Photo ID|Address/ }).count(), 0, 'no photo ID or address on the guardian form');
-      await gMenu.getByRole('button', { name: /Yes \/ No/ }).click();
-      await gEditor.getByRole('textbox', { name: 'Question 1' }).fill('Do you agree to this tattoo?');
-      if (!phone) {
-        // Side by side: the guardian form starts level with the consent form, to its right.
-        const left = await editor.getByRole('textbox', { name: 'Form name' }).boundingBox();
-        const right = await gEditor.boundingBox();
-        assert.ok(right.x > left.x + left.width - 1, 'guardian form is to the right');
-      }
-      if (shots) { await page.waitForTimeout(300); await editor.screenshot({ path: `${shots}/guardian-pair-${width}-${theme}.png` }); }
+      await editor.getByRole('group', { name: 'Parent or guardian part' }).waitFor();
+      await editor.getByRole('button', { name: 'Add to the form' }).last().click();
+      const menu2 = editor.getByRole('group', { name: 'Add to the form' });
+      await menu2.getByRole('switch', { name: 'For minors only' }).click();
+      await menu2.getByRole('button', { name: /Short answer/ }).click();
+      const kidQ = editor.getByRole('textbox', { name: 'Question 6' });
+      await kidQ.fill('Which school do you go to?');
+      await editor.getByText('Under 18 only', { exact: true }).first().waitFor();
+      if (shots) { await page.waitForTimeout(300); await editor.screenshot({ path: `${shots}/minors-${width}-${theme}.png` }); }
       await page.getByRole('button', { name: 'Save', exact: true }).click();
       await page.getByText('All changes saved').waitFor();
-      assert.equal(patches.at(-1).requires_minor_guardian, true);
-      assert.deepEqual(patches.at(-1).guardian_fields.map(f => [f.type, f.label]), [['yesno', 'Do you agree to this tattoo?']]);
+      const saved2 = patches.at(-1);
+      assert.equal(saved2.requires_minor_guardian, true);
+      assert.deepEqual(saved2.guardian_fields, []);
+      const kid = saved2.fields.find(f => f.label === 'Which school do you go to?');
+      assert.ok(kid && kid.minors_only === true && kid.type === 'text', `minors-only question saved: ${JSON.stringify(kid)}`);
+      assert.equal(saved2.fields.filter(f => f.minors_only).length, 1, 'only that question is minors-only');
 
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(overflow <= 1, `page wider than the screen at ${width}: ${overflow}`);

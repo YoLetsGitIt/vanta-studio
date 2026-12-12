@@ -1,6 +1,6 @@
 'use client';
 
-import { guardianFieldsOf, answersToSend, missingGuardianAnswer } from '@/lib/guardianForm.mjs';
+import { guardianFieldsOf, answersToSend, missingGuardianAnswer, clientFields } from '@/lib/guardianForm.mjs';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import BrandLoader from '@/components/BrandLoader';
 import { useSearchParams } from 'next/navigation';
@@ -180,7 +180,7 @@ function ConsentForm({ onStyle }) {
 
     for (const t of templates) {
       const ts = templateState[t.id] ?? {};
-      for (const field of (t.fields ?? [])) {
+      for (const field of clientFields(t, isMinor)) {
         if (field.required && field.type !== 'address' && !ts.answers?.[field.id]) {
           setSubmitErr(tr('Please fill in: {field}', { field: field.label }));
           return;
@@ -342,7 +342,7 @@ function ConsentForm({ onStyle }) {
               </div>
 
               <div style={s.fieldStack}>
-                {(t.fields ?? []).map(field => field.type === 'address' ? (
+                {clientFields(t, isMinor).map(field => field.type === 'address' ? (
                   // Asked once, in the first form that asks; later forms are given it.
                   templates.find(x => addressFieldOf(x)) === t && field === addressFieldOf(t) ? (() => {
                     const required = templates.some(x => addressFieldOf(x)?.required);
