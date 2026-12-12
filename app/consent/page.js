@@ -80,6 +80,8 @@ function ConsentForm({ onStyle }) {
   const [guardianEmail, setGuardianEmail]         = useState('');
   const [guardianPhone, setGuardianPhone]         = useState('');
   const [guardianSigBlobs, setGuardianSigBlobs]   = useState({});
+  // The parent or guardian's photo ID: one photo, given to every form that needs a guardian.
+  const [guardianId, setGuardianId]               = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone]           = useState(false);
   const [submitErr, setSubmitErr] = useState('');
@@ -191,6 +193,7 @@ function ConsentForm({ onStyle }) {
       }
       if (isMinor && t.requires_minor_guardian) {
         if (!guardianName.trim()) { setSubmitErr(tr('Please provide the guardian’s name.')); return; }
+        if (!guardianId) { setSubmitErr(tr('Please add a photo of the parent or guardian’s ID.')); return; }
         if (guardianEmail.trim() && !validEmail(guardianEmail)) { setSubmitErr(tr('Guardian email: {error}', { error: tr(EMAIL_ERROR) })); return; }
         if (!guardianSigBlobs[t.id]) { setSubmitErr(tr('Guardian signature required for “{form}”.', { form: t.name })); return; }
       }
@@ -206,6 +209,10 @@ function ConsentForm({ onStyle }) {
         return slot.storage_object_path;
       }
 
+      let guardianIdPath = '';
+      if (guardianId && isMinor && templates.some(t => t.requires_minor_guardian)) {
+        guardianIdPath = (await uploadPhotoIdAnswers({ guardian: guardianId }, file => signStudioPhotoId(BACKEND, info.studio_id, file))).guardian;
+      }
       const submissions = [];
       for (const t of templates) {
         const ts = templateState[t.id] ?? {};
@@ -226,6 +233,7 @@ function ConsentForm({ onStyle }) {
           guardian_email:         needsGuardian ? guardianEmail : '',
           guardian_phone:         needsGuardian ? guardianPhone : '',
           guardian_signature_path: guardianSigPath,
+          guardian_photo_id_path: needsGuardian ? guardianIdPath : '',
         });
       }
 
@@ -375,7 +383,7 @@ function ConsentForm({ onStyle }) {
                 <div style={s.guardianBox}>
                   <p style={s.guardianTitle}>{tr('Parent / Guardian Consent Required')}</p>
                   <p style={{ fontSize: '0.8rem', color: 'rgba(var(--ink-rgb), 0.55)', margin: '0 0 0.75rem', lineHeight: 1.55 }}>
-                    {tr('The client is under 18. A parent or legal guardian must provide their details and sign below.')}
+                    {tr('The client is under 18. A parent or legal guardian must give their details and a photo of their ID, and sign below.')}
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
@@ -400,6 +408,7 @@ function ConsentForm({ onStyle }) {
                       <p style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Guardian phone')}</p>
                       <input style={s.input} type="tel" value={guardianPhone} onChange={e => setGuardianPhone(e.target.value)} placeholder={tr('Phone number')} />
                     </div>
+                    <PhotoIdField label={tr('Parent or guardian photo ID')} hint={tr('A clear photo of the parent or guardian’s driver’s licence, passport or other photo ID. Only the studio can see it.')} required value={guardianId} onChange={setGuardianId} labelStyle={{ ...s.label, marginBottom: 0 }} accent="var(--cf-accent)" />
                     <div>
                       <p style={{ ...s.label, marginBottom: '0.4rem' }}>{tr('Guardian signature')} <span style={{ color: 'var(--color-danger)' }}>*</span></p>
                       <SignaturePad onCapture={blob => setGuardianSigBlob(t.id, blob)} />

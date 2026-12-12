@@ -154,6 +154,7 @@ function IntakeInner({ mode, onStyle }) {
   const [guardianRelationship, setGuardianRelationship] = useState('Parent');
   const [guardianEmail, setGuardianEmail] = useState('');
   const [guardianPhone, setGuardianPhone] = useState('');
+  const [guardianId, setGuardianId] = useState(null);
 
   const [submitting, setSubmitting] = useState(false);
   const formRef = useRef(null);
@@ -367,6 +368,7 @@ function IntakeInner({ mode, onStyle }) {
       }
       if (isMinor) {
         if (!guardianName.trim()) return miss(tr('Please provide the guardian’s name.'), `#guardian-name-${t.id}`);
+        if (!guardianId) return miss(tr('Please add a photo of the parent or guardian’s ID.'), `[data-need="guardian-id-${t.id}"]`);
         if (guardianEmail.trim() && !validEmail(guardianEmail)) return miss(tr('Guardian email: {error}', { error: tr(EMAIL_ERROR) }), `#guardian-email-${t.id}`);
         if (!ts.guardianSigBlob) return miss(tr('Guardian signature required for “{form}”.', { form: t.name }), `[data-need="guardian-sign-${t.id}"]`);
       }
@@ -438,6 +440,10 @@ function IntakeInner({ mode, onStyle }) {
       }
 
       // Upload per-template signatures and build submissions
+      let guardianIdPath = '';
+      if (isMinor && guardianId && consentTemplates.length) {
+        guardianIdPath = (await uploadPhotoIdAnswers({ guardian: guardianId }, file => signStudioPhotoId(process.env.NEXT_PUBLIC_BACKEND_URL, studioId, file))).guardian;
+      }
       const consentSubmissions = [];
       for (const t of consentTemplates) {
         const ts = templateState[t.id] ?? {};
@@ -464,6 +470,7 @@ function IntakeInner({ mode, onStyle }) {
           guardian_email:         isMinor ? guardianEmail : '',
           guardian_phone:         isMinor ? guardianPhone : '',
           guardian_signature_path: guardianSigPath,
+          guardian_photo_id_path: isMinor ? guardianIdPath : '',
         });
       }
 
@@ -908,7 +915,7 @@ function IntakeInner({ mode, onStyle }) {
                       <div style={s.guardianBox}>
                         <p style={s.guardianTitle}>{tr('Parent / Guardian Consent Required')}</p>
                         <p style={{ ...s.consentText, marginBottom: '0.75rem' }}>
-                          {tr('The client is under 18. A parent or legal guardian must provide their details and sign below.')}
+                          {tr('The client is under 18. A parent or legal guardian must give their details and a photo of their ID, and sign below.')}
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
@@ -935,6 +942,9 @@ function IntakeInner({ mode, onStyle }) {
                             <label htmlFor={`guardian-phone-${t.id}`} style={s.label}>{tr('Guardian phone')}</label>
                             <input id={`guardian-phone-${t.id}`} style={s.input} type="tel" value={guardianPhone}
                               onChange={e => setGuardianPhone(e.target.value)} placeholder={tr('Phone number')} />
+                          </div>
+                          <div data-need={`guardian-id-${t.id}`}>
+                            <PhotoIdField label={tr('Parent or guardian photo ID')} hint={tr('A clear photo of the parent or guardian’s driver’s licence, passport or other photo ID. Only the studio can see it.')} required value={guardianId} onChange={setGuardianId} labelStyle={s.label} />
                           </div>
                           <div data-need={`guardian-sign-${t.id}`}>
                             <label style={s.label}>{tr('Guardian signature')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
