@@ -852,7 +852,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                     <span id="new-appointment-type" style={bd.label}>Service</span>
                     <div className={styles.choices} role="radiogroup" aria-labelledby="new-appointment-type">
                       {[['tattoo', 'Tattoo'], ['piercing', 'Piercing']].map(([value, label]) => (
-                        <button key={value} type="button" role="radio" aria-checked={appointmentType === value} onClick={() => setAppointmentType(value)}><span aria-hidden="true" className={styles.radio} />{label}</button>
+                        <button key={value} type="button" role="radio" aria-checked={appointmentType === value} onClick={() => { setAppointmentType(value); if (value === 'piercing' && !durationMins) setDurationMins(30); }}><span aria-hidden="true" className={styles.radio} />{label}</button>
                       ))}
                     </div>
                   </div>

@@ -10,13 +10,14 @@ import Field, { Input, Select } from '@/components/ui/Field';
 import { requestAvailability } from '@/lib/api';
 import { hasArtist } from '@/lib/format';
 import { TypeChips, lengthLabel, useTypePricing, withLength } from '@/components/TypePricing';
+import { defaultSessionMinutes } from '@/lib/bookingType';
 
 const DURATIONS = [30, 60, 90, 120, 180, 240, 300, 360, 480];
 
 export default function SendQuoteModal({ booking, onClose, onSent }) {
-  const startLength = booking?.proposed_duration_minutes ?? booking?.duration_minutes ?? 120;
+  const startLength = booking?.proposed_duration_minutes ?? booking?.duration_minutes ?? defaultSessionMinutes(booking?.session_type);
   const [quote, setQuote] = useState(booking?.estimated_quote ? String(booking.estimated_quote) : '');
-  const [duration, setDuration] = useState(startLength || 120);
+  const [duration, setDuration] = useState(startLength || defaultSessionMinutes(booking?.session_type));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const first = booking?.requester_name?.split(' ')[0] || 'The client';

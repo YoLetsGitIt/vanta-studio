@@ -13,6 +13,7 @@ import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
 import Field, { Input, Select, Textarea } from '@/components/ui/Field';
 import { lengthLabel, withLength } from '@/components/TypePricing';
+import { defaultSessionMinutes } from '@/lib/bookingType';
 
 const pad = n => String(n).padStart(2, '0');
 const DURATIONS = [30, 60, 90, 120, 180, 240, 300, 360, 480, 600];
@@ -23,7 +24,7 @@ export default function EditBookingModal({ booking, artists: givenArtists = NO_A
   const start = new Date(booking.chosen_time);
   const startDate = `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`;
   const startTime = `${pad(start.getHours())}:${pad(start.getMinutes())}`;
-  const startLength = booking.proposed_duration_minutes || 120;
+  const startLength = booking.proposed_duration_minutes || defaultSessionMinutes(booking.session_type);
   const startArtist = hasArtist(booking.artist_id) ? String(booking.artist_id) : '';
   const startStation = booking.station_id ? String(booking.station_id) : '';
 

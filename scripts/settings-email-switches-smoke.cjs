@@ -2,8 +2,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(process.env.STUDIO_PLAYWRIGHT_PATH||'playwright');
 const {setup}=require('./polish-fixtures.cjs');
-// Settings sections read as a sentence with Change until opened (components/SettingsSummary).
-async function openCard(c){const b=c.getByRole('button',{name:'Change',exact:true});if(await b.count())await b.click();}
 const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=process.env.STUDIO_QA_OUTPUT||path.resolve(__dirname,'../../artifacts/mobile-email-switches-2026-10-29');
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
@@ -22,7 +20,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=process.env.
    });
    const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto(`${base}/dashboard/settings?tab=messages`,{waitUntil:'networkidle'});
-   const card=page.locator('section').filter({has:page.getByRole('heading',{name:'Emails',exact:true})});await card.waitFor();await openCard(card);
+   const card=page.locator('section').filter({has:page.getByRole('heading',{name:'Emails',exact:true})});await card.waitFor();
    const seven=card.getByRole('switch',{name:'7-day reminder',exact:true}),day=card.getByRole('switch',{name:'24-hour reminder',exact:true});
    async function shape(control){
     const size=await control.evaluate(el=>{const track=el.firstElementChild,thumb=track.firstElementChild,b=el.getBoundingClientRect(),t=track.getBoundingClientRect(),k=thumb.getBoundingClientRect();return {tapWidth:b.width,tapHeight:b.height,trackWidth:t.width,trackHeight:t.height,radius:getComputedStyle(track).borderRadius,inside:k.left>=t.left&&k.right<=t.right&&k.top>=t.top&&k.bottom<=t.bottom}});
@@ -37,7 +35,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=process.env.
    const saved=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname==='/studio/me/profile');
    await card.getByRole('button',{name:'Save',exact:true}).click();await saved;
    assert.equal(writes.length,1);assert.equal(writes[0].send_reminder_7d,true);assert.equal(writes[0].send_reminder_24h,false);
-   await page.reload({waitUntil:'networkidle'});await card.waitFor();await openCard(card);
+   await page.reload({waitUntil:'networkidle'});
    assert.equal(await seven.getAttribute('aria-checked'),'true');assert.equal(await day.getAttribute('aria-checked'),'false');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
    results.push({width,height,touch,theme,track:'44x24',tapTarget:'at least 44x44',toggleSaveReload:true});

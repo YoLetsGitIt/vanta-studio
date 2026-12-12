@@ -115,8 +115,7 @@ async function routes(context, calls) {
           if (shots) await page.screenshot({ path: `${shots}/cancel-dialog.png` });
 
           // ── Settings: cancellation policy ──
-          await page.goto(`${base}/dashboard/settings?tab=policies`, { waitUntil: 'domcontentloaded' });
-          await page.getByRole('button', { name: 'Change' }).first().click({ timeout: 15000 });
+          await page.goto(`${base}/dashboard/settings?tab=payments`, { waitUntil: 'domcontentloaded' });
           // One setting: when a client can cancel and still get their deposit back.
           const refund = page.getByLabel('Deposit refund');
           await refund.waitFor({ timeout: 15000 });

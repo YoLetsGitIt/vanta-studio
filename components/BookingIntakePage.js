@@ -23,7 +23,7 @@ import { getStudioPublic, createWalkIn, createGuestStudioBooking, createWalkInBo
 
 import { COUNTRIES, detectCountry } from '@/lib/phoneCountries';
 import { formTheme, formThemeMode } from '@/lib/formTheme';
-import { signatureBlob } from '@/lib/signature';
+import SignaturePad from '@/components/SignaturePad';
 import { msg, tr, trc } from '@/lib/form-i18n.mjs';
 import { useFormLang } from '@/lib/useFormLang';
 
@@ -948,7 +948,7 @@ function IntakeInner({ mode, onStyle }) {
                           </div>
                           <div data-need={`guardian-sign-${t.id}`}>
                             <label style={s.label}>{tr('Guardian signature')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
-                            <SignaturePad label={tr('Guardian signature')} onCapture={blob => setTemplateGuardianSigBlob(t.id, blob)} />
+                            <IntakeSignaturePad label={tr('Guardian signature')} onCapture={blob => setTemplateGuardianSigBlob(t.id, blob)} />
                           </div>
                         </div>
                       </div>
@@ -958,7 +958,7 @@ function IntakeInner({ mode, onStyle }) {
                       <div data-need={`sign-${t.id}`}>
                         <label style={s.label}>{isMinor ? tr('Client signature') : tr('Signature')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
                         <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 0 0.4rem', lineHeight: 1.5 }}>{tr('By signing, I agree that my electronic signature is legally binding and I consent to sign this form electronically.')}</p>
-                        <SignaturePad onCapture={blob => setTemplateSigBlob(t.id, blob)} />
+                        <IntakeSignaturePad onCapture={blob => setTemplateSigBlob(t.id, blob)} />
                       </div>
                     )}
                   </Section>
@@ -1072,74 +1072,18 @@ function ConsentFormField({ field, value, onChange }) {
   }
 }
 
-function SignaturePad({ onCapture, label = tr('Client signature') }) {
-  const canvasRef = useRef(null);
-  const [drawing, setDrawing] = useState(false);
-  const [hasDrawn, setHasDrawn] = useState(false);
-
-  function getPos(e) {
-    const canvas = canvasRef.current;
-    const rect = canvas.getBoundingClientRect();
-    const sx = canvas.width / rect.width;
-    const sy = canvas.height / rect.height;
-    const src = e.touches ? e.touches[0] : e;
-    return { x: (src.clientX - rect.left) * sx, y: (src.clientY - rect.top) * sy };
-  }
-
-  function startDraw(e) {
-    e.preventDefault();
-    const { x, y } = getPos(e);
-    const ctx = canvasRef.current.getContext('2d');
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    setDrawing(true);
-  }
-
-  function draw(e) {
-    if (!drawing) return;
-    e.preventDefault();
-    const { x, y } = getPos(e);
-    const ctx = canvasRef.current.getContext('2d');
-    ctx.lineTo(x, y);
-    // The signature is drawn in the studio's highlight colour (canvas can't read CSS variables).
-    ctx.strokeStyle = getComputedStyle(canvasRef.current).getPropertyValue('--cf-accent').trim() || '#d5d0c7';
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-    setHasDrawn(true);
-  }
-
-  function endDraw() {
-    if (!drawing) return;
-    setDrawing(false);
-    if (hasDrawn) signatureBlob(canvasRef.current, blob => onCapture(blob));
-  }
-
-  function clear() {
-    const canvas = canvasRef.current;
-    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-    setHasDrawn(false);
-    onCapture(null);
-  }
-
+// The signature is drawn in the studio's highlight colour on screen; it is saved as dark ink.
+function IntakeSignaturePad({ onCapture, label = tr('Client signature') }) {
   return (
-    <div style={s.sigWrap}>
-      <canvas
-        ref={canvasRef}
-        role="img"
-        aria-label={tr('{label}: draw using a pointer or touch', { label })}
-        width={440}
-        height={140}
-        style={s.sigCanvas}
-        onMouseDown={startDraw} onMouseMove={draw} onMouseUp={endDraw} onMouseLeave={endDraw}
-        onTouchStart={startDraw} onTouchMove={draw} onTouchEnd={endDraw}
-      />
-      <div style={s.sigFooter}>
-        <span style={s.sigHint}>{tr('Draw your signature above')}</span>
-        <button type="button" aria-label={`Clear ${label.toLowerCase()}`} onClick={clear} style={s.sigClear}>{tr('Clear')}</button>
-      </div>
-    </div>
+    <SignaturePad
+      onCapture={onCapture}
+      ariaLabel={tr('{label}: draw using a pointer or touch', { label })}
+      hint={tr('Draw your signature above')}
+      clearText={tr('Clear')}
+      clearAriaLabel={`Clear ${label.toLowerCase()}`}
+      ink={c => getComputedStyle(c).getPropertyValue('--cf-accent').trim() || '#d5d0c7'}
+      styles={{ wrap: s.sigWrap, canvas: s.sigCanvas, footer: s.sigFooter, hint: s.sigHint, clear: s.sigClear }}
+    />
   );
 }
 

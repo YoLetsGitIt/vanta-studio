@@ -46,7 +46,7 @@ function fakeTypes(context) {
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
-      await page.locator('[data-tour-settings-tab="booking"]').first().click(); // appointment types live on the Booking tab
+      await page.locator('[data-tour-settings-tab="types"]').first().click();
       const studio = page.getByRole('group', { name: 'All tattooers' });
       await studio.waitFor();
       const chipNames = g => g.locator('[class*="chipName"]').allTextContents();
@@ -176,10 +176,12 @@ function fakeTypes(context) {
       await page.waitForTimeout(100);
       const names = await offered();
       assert.ok(!names.includes(gone) && names.includes(kept), `${kind}: ${names}`);
+      // A piercing with no length picked yet starts at 30 minutes.
+      if (kind === 'Piercing') assert.equal(await panel.locator('#new-appointment-duration').inputValue(), '30', 'piercing defaults to 30 min');
     }
     // Settings: a piercers-only studio type isn't offered by Sam; unticking one artist turns it off for them.
     await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
-    await page.locator('[data-tour-settings-tab="booking"]').first().click(); // appointment types live on the Booking tab
+    await page.locator('[data-tour-settings-tab="types"]').first().click();
     const list = page.getByRole('group', { name: 'All tattooers' });
     await list.waitFor();
     // A piercers' type shows under Piercers even with no piercers yet.
