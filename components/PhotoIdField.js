@@ -5,7 +5,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { tr } from '@/lib/form-i18n.mjs';
 
-export default function PhotoIdField({ label, required, value, onChange, labelStyle, accent = 'var(--accent)' }) {
+export default function PhotoIdField({ label, hint, required, value, onChange, labelStyle, accent = 'var(--accent)' }) {
   const inputRef = useRef(null);
   const id = useId();
   const [preview, setPreview] = useState('');
@@ -34,7 +34,7 @@ export default function PhotoIdField({ label, required, value, onChange, labelSt
         {label || tr('Photo ID')}{required && <span style={{ color: 'var(--color-danger, var(--color-danger))', marginLeft: 2 }}>*</span>}
       </span>
       <span style={{ fontSize: '0.78rem', color: 'var(--text-muted, rgba(var(--ink-rgb), 0.55))', lineHeight: 1.5 }}>
-        {tr('A clear photo of your driver’s licence, passport or other photo ID. Only the studio can see it.')}
+        {hint || tr('A clear photo of your driver’s licence, passport or other photo ID. Only the studio can see it.')}
       </span>
       <input ref={inputRef} type="file" accept="image/*" onChange={choose} aria-labelledby={`${id}-label`} style={{ display: 'none' }} />
       {preview ? (

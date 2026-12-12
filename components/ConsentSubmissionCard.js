@@ -164,6 +164,11 @@ export default function ConsentSubmissionCard({ sub, templates = [], compact = f
           <Fact label={sub.guardian_relationship ?? 'Guardian'}>{sub.guardian_name}</Fact>
           {sub.guardian_email && <span style={d.hint}>{sub.guardian_email}</span>}
           {sub.guardian_phone && <span style={d.hint}>{sub.guardian_phone}</span>}
+          {sub.guardian_photo_id_url && (
+            <a href={sub.guardian_photo_id_url} target="_blank" rel="noopener noreferrer" title="Open full size">
+              <img src={sub.guardian_photo_id_url} alt="Guardian photo ID" style={{ maxWidth: '100%', maxHeight: 220, borderRadius: 8, border: '1px solid var(--border)', display: 'block' }} />
+            </a>
+          )}
           {sub.guardian_signature_url && <img src={sub.guardian_signature_url} alt="Guardian signature" style={signatureStyle} />}
         </div>
       )}
