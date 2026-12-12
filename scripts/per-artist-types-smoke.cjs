@@ -176,6 +176,8 @@ function fakeTypes(context) {
       await page.waitForTimeout(100);
       const names = await offered();
       assert.ok(!names.includes(gone) && names.includes(kept), `${kind}: ${names}`);
+      // A piercing with no length picked yet starts at 30 minutes.
+      if (kind === 'Piercing') assert.equal(await panel.locator('#new-appointment-duration').inputValue(), '30', 'piercing defaults to 30 min');
     }
     // Settings: a piercers-only studio type isn't offered by Sam; unticking one artist turns it off for them.
     await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
