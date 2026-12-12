@@ -237,6 +237,7 @@
 .guardian { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 6px; padding: 0.8rem; border-radius: 10px; background: rgba(var(--ink-rgb), 0.03); border: 1px solid rgba(var(--ink-rgb), 0.07); }
 .guardian > span { font-size: 0.8rem; font-weight: 600; color: rgba(var(--ink-rgb), 0.7); }
 .guardian em { padding-left: 0; }
+.guardian[data-off] { background: transparent; border-style: dashed; }
 .sign { margin-top: 0.9rem; display: flex; flex-direction: column; gap: 0.4rem; }
 .signHead { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .signLabel { font-size: 0.84rem; font-weight: 600; color: rgba(var(--ink-rgb), 0.78); }

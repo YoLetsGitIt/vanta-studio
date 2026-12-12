@@ -636,10 +636,10 @@ export default function SettingsPage() {
   // Studios have one consent form for now (the API allows more). It's the form used on
   // the booking link, or else the first one; with none yet, saving creates it.
   const consentForm = consentTemplates.find(x => x.id === widgetConsentTemplateId) ?? consentTemplates[0] ?? null;
-  const consentDraft = { name: templateName, requiresSig: templateRequiresSig, fields: templateFields };
+  const consentDraft = { name: templateName, requiresSig: templateRequiresSig, requiresGuardian: templateRequiresGuardian, fields: templateFields };
   const consentSaved = consentForm
-    ? { name: consentForm.name, requiresSig: consentForm.requires_signature, fields: consentFieldsOf(consentForm) }
-    : { name: 'Consent form', requiresSig: true, fields: [] };
+    ? { name: consentForm.name, requiresSig: consentForm.requires_signature, requiresGuardian: !!consentForm.requires_minor_guardian, fields: consentFieldsOf(consentForm) }
+    : { name: 'Consent form', requiresSig: true, requiresGuardian: true, fields: [] };
   const consentDirty = JSON.stringify(consentDraft) !== JSON.stringify(consentSaved);
   const consentLoadedFor = useRef(undefined);
   useEffect(() => {
@@ -650,7 +650,7 @@ export default function SettingsPage() {
     setEditingTemplate(consentForm);
     setTemplateName(consentSaved.name);
     setTemplateRequiresSig(consentSaved.requiresSig);
-    setTemplateRequiresGuardian(consentForm?.requires_minor_guardian ?? false);
+    setTemplateRequiresGuardian(consentSaved.requiresGuardian);
     setTemplateFields(consentSaved.fields);
     setTemplateError('');
   }, [loading, consentForm?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -658,6 +658,7 @@ export default function SettingsPage() {
   function resetConsentForm() {
     setTemplateName(consentSaved.name);
     setTemplateRequiresSig(consentSaved.requiresSig);
+    setTemplateRequiresGuardian(consentSaved.requiresGuardian);
     setTemplateFields(consentSaved.fields);
     setTemplateError('');
   }
@@ -1571,11 +1572,12 @@ export default function SettingsPage() {
             requiresSig={templateRequiresSig}
             onRequiresSig={setTemplateRequiresSig}
             requiresGuardian={templateRequiresGuardian}
+            onRequiresGuardian={setTemplateRequiresGuardian}
             bg={validHex(widgetBgColor) ? widgetBgColor : CONSENT_DEFAULT_BG}
             accent={validHex(widgetAccentColor) ? widgetAccentColor : CONSENT_DEFAULT_ACCENT}
             studioName={name}
           />
-          <p style={{ ...s.colourNote, margin: 0 }}>Clients under 18 also give a guardian’s details. Colours and logo are set once for all your forms in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
+          <p style={{ ...s.colourNote, margin: 0 }}>Colours and logo are set once for all your forms in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
 
           {templateError && <p role="alert" style={{ fontSize: '0.8rem', color: 'var(--color-danger)', margin: 0 }}>{templateError}</p>}
           <div className="studio-consent-savebar" data-dirty={consentDirty || undefined} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>

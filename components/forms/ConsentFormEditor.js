@@ -168,7 +168,7 @@ function LabelLine({ f, idx, set, star, inputRef, placeholder, optional }) {
   );
 }
 
-export default function ConsentFormEditor({ name, onName, fields, onFields, requiresSig, onRequiresSig, requiresGuardian, bg: bgIn, accent: accentIn, studioName }) {
+export default function ConsentFormEditor({ name, onName, fields, onFields, requiresSig, onRequiresSig, requiresGuardian, onRequiresGuardian, bg: bgIn, accent: accentIn, studioName }) {
   const { bg, accent, mode } = previewColours(bgIn, accentIn);
   const accentText = isLightColor(accent) ? '#11151b' : '#ffffff';
   const [selected, setSelected] = useState(null);
@@ -421,14 +421,19 @@ export default function ConsentFormEditor({ name, onName, fields, onFields, requ
           <span className={st.fixedNote}>Always on the form</span>
         </div>
 
-        {requiresGuardian && (
-          <div className={st.guardian}>
-            <span>Guardian details</span>
-            <em>Shown only when the client is under 18</em>
-            <div className={st.box} aria-hidden="true" />
-            <div className={st.box} aria-hidden="true" />
+        <div className={st.guardian} data-off={!requiresGuardian || undefined}>
+          <div className={st.signHead}>
+            <span className={st.signLabel}>Parent or guardian consent</span>
+            {onRequiresGuardian && <Switch on={!!requiresGuardian} onChange={onRequiresGuardian} label="Ask when the client is under 18" />}
           </div>
-        )}
+          <em>{requiresGuardian
+            ? 'Shown only when the client’s date of birth makes them under 18: the parent or guardian gives their name, relationship, email, phone and a photo of their ID, and signs.'
+            : 'Off: clients under 18 sign this form on their own.'}</em>
+          {requiresGuardian && <>
+            <div className={st.box} aria-hidden="true" />
+            <div className={st.box} aria-hidden="true" />
+          </>}
+        </div>
 
         <div className={st.sign} data-off={!requiresSig || undefined}>
           <div className={st.signHead}>

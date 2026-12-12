@@ -97,8 +97,11 @@ const template = () => ({
       await page.mouse.up();
       assert.equal(await editor.getByRole('textbox', { name: 'Tick box 1' }).inputValue(), 'I am over 18', 'tick box dragged to the top');
 
-      // Signature off, then save.
+      // Signature off, guardian consent on, then save.
       await editor.getByRole('switch', { name: 'Ask for a signature' }).click();
+      await editor.getByText('Off: clients under 18 sign this form on their own.').waitFor();
+      await editor.getByRole('switch', { name: 'Ask when the client is under 18' }).click();
+      await editor.getByText(/Shown only when the client’s date of birth makes them under 18/).waitFor();
       await page.getByRole('status').filter({ hasText: 'Unsaved' }).waitFor();
       if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: `${shots}/consent-savebar-${width}-${theme}.png` }); }
       await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -106,6 +109,7 @@ const template = () => ({
       const body = patches.at(-1);
       assert.equal(body.name, 'Tattoo consent form');
       assert.equal(body.requires_signature, false);
+      assert.equal(body.requires_minor_guardian, true);
       assert.deepEqual(body.fields.map(f => [f.type, f.label, !!f.required, f.expected ?? '']), [
         ['checkbox', 'I am over 18', true, ''],
         ['heading', 'Your health', false, ''],
