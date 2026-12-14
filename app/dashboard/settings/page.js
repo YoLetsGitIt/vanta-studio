@@ -296,6 +296,35 @@ export default function SettingsPage() {
   }, [widgetBgColor, widgetAccentColor]);
   const changeFormColour = setter => value => { formStyleTouched.current = true; setter(value); };
   const validHex = v => /^#[0-9a-f]{6}$/i.test(v);
+  // The shared form colours (booking form + widget, walk-in form, consent form): edited
+  // in Studio → Logo and colours and from the Booking form card; both save as you go.
+  const formColoursEditor = () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '1rem' }}>
+        <h3 style={{ ...s.label, margin: 0 }}>Form colours</h3>
+        <span role="status" style={{ fontSize: '0.8rem', color: formStyleState === 'error' ? 'var(--color-danger)' : 'var(--text-muted)' }}>
+          {formStyleState === 'saving' ? 'Saving…' : formStyleState === 'saved' ? 'Saved' : formStyleState === 'error' ? 'Couldn’t save' : 'Saves as you go'}
+        </span>
+      </div>
+      <div className="studio-form-row" style={s.colorRow}>
+        {[['Background', widgetBgColor, setWidgetBgColor], ['Highlight', widgetAccentColor, setWidgetAccentColor]].map(([label, value, setter]) => (
+          <div key={label} style={s.colorField}>
+            <label style={s.label}>{label}</label>
+            <div style={s.colorInputWrap}>
+              <input aria-label={`Form ${label.toLowerCase()} colour`} type="color" value={validHex(value) ? value : '#000000'} onChange={e => changeFormColour(setter)(e.target.value)} style={s.colorSwatch} />
+              <input aria-label={`Form ${label.toLowerCase()} hex colour`} style={{ ...s.input, fontFamily: 'ui-monospace,monospace', fontSize: '0.82rem' }} value={value} maxLength={7} onChange={e => changeFormColour(setter)(e.target.value)} />
+            </div>
+          </div>
+        ))}
+      </div>
+      {/* A small sample of how the forms look in these colours. */}
+      <div aria-hidden="true" style={{ ...s.colourSample, background: validHex(widgetBgColor) ? widgetBgColor : '#ffffff' }}>
+        <span style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT }}>{name || 'Your studio'}</span>
+        <span style={{ fontSize: '0.95rem', fontWeight: 700, color: isLightColorHex(validHex(widgetBgColor) ? widgetBgColor : '#ffffff') ? '#11151b' : '#ffffff' }}>Book an appointment</span>
+        <span style={{ ...s.colourSampleButton, background: validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT, color: isLightColorHex(validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT) ? '#11151b' : '#fff' }}>Request booking</span>
+      </div>
+    </div>
+  );
   const [sendReminder7d, setSendReminder7d] = useState(true);
   const [sendReminder3d, setSendReminder3d] = useState(false);
   const [sendReminder24h, setSendReminder24h] = useState(true);
@@ -1045,31 +1074,7 @@ export default function SettingsPage() {
           <h2 id="branding-title" style={s.sectionTitle}>Logo and colours</h2>
           <p style={s.sectionDesc}>Used on your booking form and website widget, walk-in form and consent form.</p>
           <StudioLogoUpload logoUrl={logoUrl} studioName={name} onChange={setLogoUrl} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '1rem' }}>
-              <h3 style={{ ...s.label, margin: 0 }}>Form colours</h3>
-              <span role="status" style={{ fontSize: '0.8rem', color: formStyleState === 'error' ? 'var(--color-danger)' : 'var(--text-muted)' }}>
-                {formStyleState === 'saving' ? 'Saving…' : formStyleState === 'saved' ? 'Saved' : formStyleState === 'error' ? 'Couldn’t save' : 'Saves as you go'}
-              </span>
-            </div>
-            <div className="studio-form-row" style={s.colorRow}>
-              {[['Background', widgetBgColor, setWidgetBgColor], ['Highlight', widgetAccentColor, setWidgetAccentColor]].map(([label, value, setter]) => (
-                <div key={label} style={s.colorField}>
-                  <label style={s.label}>{label}</label>
-                  <div style={s.colorInputWrap}>
-                    <input aria-label={`Form ${label.toLowerCase()} colour`} type="color" value={validHex(value) ? value : '#000000'} onChange={e => changeFormColour(setter)(e.target.value)} style={s.colorSwatch} />
-                    <input aria-label={`Form ${label.toLowerCase()} hex colour`} style={{ ...s.input, fontFamily: 'ui-monospace,monospace', fontSize: '0.82rem' }} value={value} maxLength={7} onChange={e => changeFormColour(setter)(e.target.value)} />
-                  </div>
-                </div>
-              ))}
-            </div>
-            {/* A small sample of how the forms look in these colours. */}
-            <div aria-hidden="true" style={{ ...s.colourSample, background: validHex(widgetBgColor) ? widgetBgColor : '#ffffff' }}>
-              <span style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT }}>{name || 'Your studio'}</span>
-              <span style={{ fontSize: '0.95rem', fontWeight: 700, color: isLightColorHex(validHex(widgetBgColor) ? widgetBgColor : '#ffffff') ? '#11151b' : '#ffffff' }}>Book an appointment</span>
-              <span style={{ ...s.colourSampleButton, background: validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT, color: isLightColorHex(validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT) ? '#11151b' : '#fff' }}>Request booking</span>
-            </div>
-          </div>
+          {formColoursEditor()}
         </section>
 
         <section style={s.card}>
@@ -1501,7 +1506,10 @@ export default function SettingsPage() {
                 )}
               </div>
 
-              <p style={s.colourNote}>Colours and logo are set once for all your forms in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
+              <div aria-label="Booking form colours" role="group" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {formColoursEditor()}
+                <p style={{ ...s.colourNote, margin: 0 }}>Shared with your walk-in and consent forms. Your logo is in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
+              </div>
 
               <button onClick={saveProfile} style={s.saveBtn} disabled={saving}>
                 {saving ? t('saving') : saved ? t('saved') : t('save')}
