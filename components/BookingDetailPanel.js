@@ -1,6 +1,7 @@
 'use client';
 
 import CancelDepositButton, { cancelDeposit } from '@/components/CancelDepositButton';
+import { usePaymentRecording } from '@/lib/usePaymentRecording';
 import MarkDepositReceivedButton, { depositMethodLabel } from '@/components/MarkDepositReceivedButton';
 import BookTimeModal from '@/components/BookTimeModal';
 import OfferTimesModal from '@/components/OfferTimesModal';
@@ -147,6 +148,8 @@ export default function BookingDetailPanel({
   const [recordSaving, setRecordSaving] = useState(false);
   // What the studio just recorded, shown before the next refresh.
   const [paidOverride, setPaidOverride] = useState(null); // { booking, total, methods }
+  // Settings → Payments: who records payments. With 'either', one recording is enough.
+  const recordingRule = usePaymentRecording();
 
   // ── Studio notes state (notes table, entity_type='booking') ────────────────
   const [studioNotes, setStudioNotes] = useState(null); // null = loading
@@ -1229,6 +1232,38 @@ export default function BookingDetailPanel({
               const studioSplits = paymentSplits.filter(s => s.recorded_by === 'studio');
               const artistTotal  = artistSplits.reduce((n, s) => n + (s.amount ?? 0), 0);
               const studioTotal  = studioSplits.reduce((n, s) => n + (s.amount ?? 0), 0);
+              const free = Number(finalPrice) === 0 && finalPrice != null;
+              const recorded = (splits, total) => (
+                <span style={{ fontSize: '0.875rem', color: 'var(--color-success)', fontWeight: 700, textAlign: 'right' }}>
+                  ✓ ${total.toFixed(2)}
+                  {splits.length > 1
+                    ? ` (${splits.map(s => PAYMENT_LABELS[s.method] ?? s.method).join(', ')})`
+                    : ` · ${PAYMENT_LABELS[splits[0].method] ?? splits[0].method}`}
+                </span>
+              );
+              if (recordingRule === 'either') {
+                // Studio or artist: one recording is enough, so show the one there is.
+                const by = studioSplits.length ? 'studio' : artistSplits.length ? 'artist' : null;
+                const splits = by === 'studio' ? studioSplits : artistSplits;
+                return (
+                  <div style={p.outcomeSub}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                      <span style={p.factLabel}>{by ? `Recorded by ${by === 'studio' ? 'the studio' : 'the artist'}` : 'Payment recorded'}</span>
+                      {by ? recorded(splits, by === 'studio' ? studioTotal : artistTotal)
+                        : free ? <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontWeight: 600 }}>Free</span>
+                        : <span style={{ fontSize: '0.875rem', color: 'var(--color-danger)', fontWeight: 600 }}>{t('bdp_not_recorded')}</span>}
+                    </div>
+                    {!by && !free && <span style={p.hint}>The studio or the artist can record it. One is enough.</span>}
+                    {by !== 'artist' && (
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
+                        <Button size="sm" variant={by || free ? 'secondary' : 'primary'} onClick={() => setRecordOpen(true)}>
+                          {by === 'studio' ? 'Edit payment' : 'Record payment'}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
               return (
                 <div style={p.outcomeSub}>
                   <span style={p.subLabel}>{t('bdp_payment_recordings')}</span>
