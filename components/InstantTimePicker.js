@@ -105,7 +105,7 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
                 <span style={st.meta}>{formatLength(t.duration_minutes)}</span>
               </span>
               {Number(t.deposit) > 0
-                ? <span style={{ ...st.meta, marginTop: 0, flexShrink: 0, textAlign: 'right' }}>{tr('{amount} to book', { amount: money(depositCharge(t.deposit, { fee_absorbed: info?.fee_absorbed }).total) })}<span style={{ display: 'block', fontSize: '0.72rem' }}>{info?.fee_absorbed ? tr('deposit, no booking fee') : tr('{deposit} deposit + {fee} Vanta booking fee', { deposit: formatMoney(t.deposit), fee: money(depositCharge(t.deposit).fee) })}</span></span>
+                ? <span style={{ ...st.meta, marginTop: 0, flexShrink: 0, textAlign: 'right' }}>{tr('{amount} to book', { amount: money(depositCharge(t.deposit, { fee_absorbed: info?.fee_absorbed }).total) })}<span style={{ display: 'block', fontSize: '0.72rem' }}>{info?.fee_absorbed ? tr('deposit, no platform fee') : tr('{deposit} deposit + {fee} platform fee', { deposit: formatMoney(t.deposit), fee: money(depositCharge(t.deposit).fee) })}</span></span>
                 : <span style={{ ...st.meta, marginTop: 0, flexShrink: 0, textAlign: 'right' }}>{tr('Free')}<span style={{ display: 'block', fontSize: '0.72rem' }}>{tr('no deposit')}</span></span>}
             </button>
           );

@@ -996,7 +996,7 @@ function IntakeInner({ mode, onStyle }) {
               style={blocker ? { opacity: 0.55 } : undefined}>{walkIn ? tr('Book me in') : instantMode ? (instantChoice && instantStart ? tr('Pay {amount}', { amount: money(depositCharge(instantChoice.deposit).total) }) : tr('Book and pay deposit')) : tr('Request booking')}</Button>
             {instantMode && instantChoice && instantStart && <p style={{ ...s.sectionHint, marginTop: 10, textAlign: 'center' }}>{tr('{when}. When you tap Pay, your time is held for 30 minutes while you pay.', { when: formatWhen(instantStart, instantInfo.timezone) })} {instantInfo.fee_absorbed
               ? <>{tr('{deposit} deposit in total.', { deposit: formatMoney(instantChoice.deposit) })} {tr(BOOKING_FEE_COVERED_NOTE)} {payWays(false)}</>
-              : <>{tr('{deposit} deposit + {fee} Vanta booking fee = {total} in total.', { deposit: formatMoney(instantChoice.deposit), fee: money(depositCharge(instantChoice.deposit).fee), total: money(depositCharge(instantChoice.deposit).total) })} {tr(BOOKING_FEE_NOTE)} {payWays(false)}</>}</p>}
+              : <>{tr('{deposit} deposit + {fee} platform fee = {total} in total.', { deposit: formatMoney(instantChoice.deposit), fee: money(depositCharge(instantChoice.deposit).fee), total: money(depositCharge(instantChoice.deposit).total) })} {tr(BOOKING_FEE_NOTE)} {payWays(false)}</>}</p>}
           </div>
 
         </form>
