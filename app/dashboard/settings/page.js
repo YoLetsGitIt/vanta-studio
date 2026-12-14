@@ -298,7 +298,8 @@ export default function SettingsPage() {
   const validHex = v => /^#[0-9a-f]{6}$/i.test(v);
   // The shared form colours (booking form + widget, walk-in form, consent form): edited
   // in Studio → Logo and colours and from the Booking form card; both save as you go.
-  const formColoursEditor = () => (
+  // sample: the small example card; the Booking form card has its live preview instead.
+  const formColoursEditor = ({ sample = true } = {}) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '1rem' }}>
         <h3 style={{ ...s.label, margin: 0 }}>Form colours</h3>
@@ -318,11 +319,13 @@ export default function SettingsPage() {
         ))}
       </div>
       {/* A small sample of how the forms look in these colours. */}
+      {sample && (
       <div aria-hidden="true" style={{ ...s.colourSample, background: validHex(widgetBgColor) ? widgetBgColor : '#ffffff' }}>
         <span style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT }}>{name || 'Your studio'}</span>
         <span style={{ fontSize: '0.95rem', fontWeight: 700, color: isLightColorHex(validHex(widgetBgColor) ? widgetBgColor : '#ffffff') ? '#11151b' : '#ffffff' }}>Book an appointment</span>
         <span style={{ ...s.colourSampleButton, background: validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT, color: isLightColorHex(validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT) ? '#11151b' : '#fff' }}>Request booking</span>
       </div>
+      )}
     </div>
   );
   const [sendReminder7d, setSendReminder7d] = useState(true);
@@ -1508,7 +1511,7 @@ export default function SettingsPage() {
               </div>
 
               <div aria-label="Booking form colours" role="group" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                {formColoursEditor()}
+                {formColoursEditor({ sample: false })}
                 <p style={{ ...s.colourNote, margin: 0 }}>Shared with your walk-in and consent forms. Your logo is in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
               </div>
 
