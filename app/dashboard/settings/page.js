@@ -333,6 +333,7 @@ export default function SettingsPage() {
   const [profileError, setProfileError] = useState('');
   const [copied, setCopied] = useState(false);
   const [embedCopied, setEmbedCopied] = useState(false);
+  const [siteLinkCopied, setSiteLinkCopied] = useState(false);
   const [walkInUrl, setWalkInUrl] = useState('');
   const [bookingSlug, setBookingSlug] = useState('');
   const [slugDraft, setSlugDraft] = useState('');
@@ -1515,9 +1516,23 @@ export default function SettingsPage() {
                 {saving ? t('saving') : saved ? t('saved') : t('save')}
               </button>
 
-              <div style={{ ...s.embedCard, borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
+              <div aria-label="Add it to your website" role="group" style={{ ...s.embedCard, borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
                 <h3 style={{ ...s.label, margin: 0 }}>Add it to your website</h3>
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0 }}>Paste this code where you want the booking form to appear on your site.</p>
+                {/* Easiest: a Book now button with the booking link. Every website builder can do
+                    this (Wix, Squarespace, Shopify, WordPress…), no code needed. */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', padding: '0.85rem 1rem', border: '1px solid var(--border)', borderRadius: 12 }}>
+                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text)' }}>Easiest: a Book now button</span>
+                  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>No code needed. In your website editor, add a button that says <strong>Book now</strong> and paste this link as where it goes. Clients book on your Vanta booking page.</p>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <span style={{ ...s.linkUrl, fontSize: '0.88rem', flex: '1 1 14rem', minWidth: 0, overflowWrap: 'anywhere' }}>{walkInUrl}</span>
+                    <Button size="sm" onClick={() => navigator.clipboard.writeText(walkInUrl).then(() => { setSiteLinkCopied(true); setTimeout(() => setSiteLinkCopied(false), 2000); }).catch(() => {})}>
+                      {siteLinkCopied ? 'Copied' : 'Copy link'}
+                    </Button>
+                  </div>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>The same link works in your Instagram bio, your Google Business Profile (Bookings link) and Facebook’s Book now button.</p>
+                </div>
+                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text)', marginTop: '0.4rem' }}>Or show the form on your page</span>
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0 }}>Paste this code where you want the booking form to appear on your site, or send it to whoever looks after your website.</p>
                 <pre style={s.codeBlock}>{embedSnippet}</pre>
                 <button onClick={copyEmbed} style={s.copyBtn}>{embedCopied ? t('copied') : t('copy_snippet')}</button>
               </div>
