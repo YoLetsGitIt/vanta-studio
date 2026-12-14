@@ -25,6 +25,7 @@ const shots = process.env.STUDIO_QA_OUTPUT;
     await hex.fill('#ff3366');
     await group.getByText('Saved', { exact: true }).waitFor();
     assert.equal(puts.at(-1).accent_color, '#ff3366');
+    assert.equal(await group.getByText('Request booking').count(), 0, 'no example card here: the preview shows it');
     if (shots) await page.getByRole('region', { name: /Booking form/ }).or(page.locator('section[aria-labelledby="booking-form-title"]')).first().screenshot({ path: `${shots}/booking-form-colours.png` });
     // Add it to your website: the no-code Book now link comes first, then the code.
     const site = page.getByRole('group', { name: 'Add it to your website' });
