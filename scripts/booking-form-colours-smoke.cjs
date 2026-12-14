@@ -34,8 +34,11 @@ const shots = process.env.STUDIO_QA_OUTPUT;
     assert.match(link, /^https?:\/\/\S+$/, `booking link shown: ${link}`);
     await site.getByRole('button', { name: 'Copy link' }).waitFor();
     if (shots) await site.screenshot({ path: `${shots}/website-book-now.png` });
-    // The same colour shows in Studio → Logo and colours.
+    // Studio → Logo and colours has the same editor, with no example card either.
     await page.goto(`${base}/dashboard/settings?tab=studio`, { waitUntil: 'networkidle' });
+    const branding = page.locator('section[aria-labelledby="branding-title"]');
+    await branding.getByText('Form colours', { exact: true }).waitFor();
+    assert.equal(await branding.getByText('Request booking').count(), 0, 'no example card in Logo and colours');
     assert.deepEqual(errors, []);
     console.log('PASS booking form colours');
   } finally { await browser.close(); }

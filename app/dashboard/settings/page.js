@@ -3,7 +3,7 @@
 import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
 import { WidgetPreview, CONSENT_DEFAULT_BG, CONSENT_DEFAULT_ACCENT } from '@/components/forms/FormPreviews';
-import { isLightHex as isLightColorHex, DEFAULT_LIGHT_ACCENT } from '@/lib/formTheme';
+import { DEFAULT_LIGHT_ACCENT } from '@/lib/formTheme';
 import StudioLogoUpload from '@/components/StudioLogoUpload';
 import ConsentFormEditor from '@/components/forms/ConsentFormEditor';
 import DesktopOnly from '@/components/DesktopOnly';
@@ -298,8 +298,7 @@ export default function SettingsPage() {
   const validHex = v => /^#[0-9a-f]{6}$/i.test(v);
   // The shared form colours (booking form + widget, walk-in form, consent form): edited
   // in Studio → Logo and colours and from the Booking form card; both save as you go.
-  // sample: the small example card; the Booking form card has its live preview instead.
-  const formColoursEditor = ({ sample = true } = {}) => (
+  const formColoursEditor = () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '1rem' }}>
         <h3 style={{ ...s.label, margin: 0 }}>Form colours</h3>
@@ -318,14 +317,6 @@ export default function SettingsPage() {
           </div>
         ))}
       </div>
-      {/* A small sample of how the forms look in these colours. */}
-      {sample && (
-      <div aria-hidden="true" style={{ ...s.colourSample, background: validHex(widgetBgColor) ? widgetBgColor : '#ffffff' }}>
-        <span style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT }}>{name || 'Your studio'}</span>
-        <span style={{ fontSize: '0.95rem', fontWeight: 700, color: isLightColorHex(validHex(widgetBgColor) ? widgetBgColor : '#ffffff') ? '#11151b' : '#ffffff' }}>Book an appointment</span>
-        <span style={{ ...s.colourSampleButton, background: validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT, color: isLightColorHex(validHex(widgetAccentColor) ? widgetAccentColor : DEFAULT_LIGHT_ACCENT) ? '#11151b' : '#fff' }}>Request booking</span>
-      </div>
-      )}
     </div>
   );
   const [sendReminder7d, setSendReminder7d] = useState(true);
@@ -813,7 +804,7 @@ export default function SettingsPage() {
   }
 
   async function handleStripeDisconnect() {
-    if (!await requestConfirmation({ title: 'Disconnect Stripe?', message: 'You won’t be able to ask clients for deposits until you connect Stripe again.', confirmLabel: 'Disconnect', danger: true })) return;
+    if (!await requestConfirmation({ title: 'Disconnect Stripe?', message: 'Clients won’t be able to pay deposits through Vanta. They’ll see your own PayID or bank details instead, if you have them saved and switched on.', confirmLabel: 'Disconnect', danger: true })) return;
     setStripeError('');
     try {
       await disconnectStripe();
@@ -1511,7 +1502,7 @@ export default function SettingsPage() {
               </div>
 
               <div aria-label="Booking form colours" role="group" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                {formColoursEditor({ sample: false })}
+                {formColoursEditor()}
                 <p style={{ ...s.colourNote, margin: 0 }}>Shared with your walk-in and consent forms. Your logo is in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
               </div>
 
@@ -2014,8 +2005,6 @@ const s = {
   // Widget appearance
   colourNote: { margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 },
   colourNoteLink: { color: 'var(--accent)', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 2 },
-  colourSample: { display: 'flex', flexDirection: 'column', gap: '0.35rem', padding: '1rem 1.1rem', borderRadius: 12, border: '1px solid var(--border-faint)', transition: 'background-color 0.2s ease' },
-  colourSampleButton: { alignSelf: 'flex-start', marginTop: '0.35rem', padding: '0.45rem 0.9rem', borderRadius: 8, fontSize: '0.8rem', fontWeight: 700, transition: 'background-color 0.2s ease, color 0.2s ease' },
   colorRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' },
   colorField: { display: 'flex', flexDirection: 'column', gap: '0.4rem' },
   colorInputWrap: { display: 'flex', alignItems: 'center', gap: '0.5rem' },

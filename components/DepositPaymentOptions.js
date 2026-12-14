@@ -1,9 +1,10 @@
 'use client';
 
-// Settings → Payments: clients pay deposits through Stripe only, by card or from their
-// bank account with PayTo, into the studio's Stripe account. The studio chooses who pays
-// the Vanta booking fee and can try any deposit to see what each side pays.
-// (A PayID or bank account saved before is never shown to clients.)
+// Settings → Payments: how clients pay deposits. Either through Vanta (card, or PayTo from
+// their bank, into the studio's Stripe account; confirmed automatically; the studio
+// chooses who pays the Vanta booking fee) or straight to the studio (its own PayID or
+// bank transfer; the studio marks the deposit received). Clients see one or the other,
+// never both, so the booking fee is never tied to how a client pays.
 import { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
 import { getDepositMethods, updateDepositMethods } from '@/lib/api';
@@ -11,21 +12,24 @@ import { bookingFee, money } from '@/lib/booking-fee.mjs';
 import { showFeedback } from '@/lib/feedback';
 
 const EXAMPLE_DEPOSIT = '100';
+const DETAILS = ['payid', 'payid_name', 'bank_account_name', 'bank_bsb', 'bank_account_number'];
+const SWITCHES = ['payid_enabled', 'bank_enabled', 'card_enabled', 'booking_fee_payer'];
+const EMPTY = { payid: '', payid_name: '', bank_account_name: '', bank_bsb: '', bank_account_number: '', payid_enabled: false, bank_enabled: false, card_enabled: true, booking_fee_payer: 'client' };
 
 export default function DepositPaymentOptions({ styles: s, stripe }) {
-  const [payer, setPayer] = useState(null);
-  const [savedPayer, setSavedPayer] = useState(null);
+  const [form, setForm] = useState(null);
+  const [saved, setSaved] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [example, setExample] = useState(EXAMPLE_DEPOSIT);
 
   useEffect(() => {
     getDepositMethods()
-      .then(data => { const next = feePayer(data); setPayer(next); setSavedPayer(next); })
-      .catch(e => { setPayer('client'); setSavedPayer('client'); setError(e.message); });
+      .then(data => { const next = fromServer(data); setForm(next); setSaved(next); })
+      .catch(e => { setForm({ ...EMPTY }); setSaved({ ...EMPTY }); setError(e.message); });
   }, []);
 
-  if (!payer) {
+  if (!form) {
     return (
       <section style={s.card}>
         <h2 style={s.sectionTitle}>Deposit payments</h2>
@@ -35,7 +39,18 @@ export default function DepositPaymentOptions({ styles: s, stripe }) {
   }
 
   const stripeActive = !!(stripe.status?.connected && stripe.status?.charges_enabled);
-  const dirty = payer !== savedPayer;
+  const dirty = [...DETAILS, ...SWITCHES].some(k => (form[k] ?? '') !== (saved[k] ?? ''));
+  const payer = form.booking_fee_payer;
+  const setPayer = value => setForm(f => ({ ...f, booking_fee_payer: value }));
+  const viaVanta = form.card_enabled;
+  const set = key => e => setForm(f => ({ ...f, [key]: e.target.value }));
+  const flip = key => () => setForm(f => ({ ...f, [key]: !f[key] }));
+  // What clients are offered once saved.
+  const direct = [saved.payid_enabled && saved.payid && 'PayID', saved.bank_enabled && saved.bank_account_number && 'bank transfer'].filter(Boolean);
+  const summary = saved.card_enabled
+    ? (stripeActive ? 'Clients pay deposits through Vanta, by card or PayTo.' : 'Connect Stripe so clients can pay deposits through Vanta.')
+    : direct.length ? `Clients pay you directly by ${direct.join(' or ')}.` : 'No way to pay is switched on yet, so you can’t ask for deposits.';
+  const summaryOk = saved.card_enabled ? stripeActive : direct.length > 0;
 
   // The example deposit: what the client pays and what reaches the studio's Stripe.
   const deposit = Math.max(0, Math.min(100000, Number(example) || 0));
@@ -47,12 +62,21 @@ export default function DepositPaymentOptions({ styles: s, stripe }) {
 
   async function save(e) {
     e?.preventDefault();
+    if (!form.card_enabled) {
+      if (form.payid_enabled && !form.payid.trim()) { setError('Enter your PayID, or switch PayID off.'); return; }
+      if (form.bank_enabled && !(form.bank_account_name.trim() && form.bank_bsb.trim() && form.bank_account_number.trim())) {
+        setError('Enter the account name, BSB and account number, or switch bank transfer off.'); return;
+      }
+      if (!form.payid_enabled && !form.bank_enabled) { setError('Switch on PayID or bank transfer so clients can pay you.'); return; }
+    }
     setSaving(true);
     setError('');
     try {
-      const next = feePayer(await updateDepositMethods({ booking_fee_payer: payer, fee_payer_only: true }));
-      setPayer(next);
-      setSavedPayer(next);
+      // Details of a method that's off are kept, but a method can't be on without them.
+      const body = { ...form, payid_enabled: form.payid_enabled && !!form.payid.trim(), bank_enabled: form.bank_enabled && !!form.bank_account_number.trim() };
+      const next = fromServer(await updateDepositMethods(body));
+      setForm(next);
+      setSaved(next);
       showFeedback('Payment settings saved', 'success');
     } catch (err) {
       setError(err.message);
@@ -67,12 +91,29 @@ export default function DepositPaymentOptions({ styles: s, stripe }) {
         <div style={o.headText}>
           <h2 id="deposit-options-title" style={s.sectionTitle}>Deposit payments</h2>
           <p style={{ ...s.sectionDesc, margin: 0 }}>
-            Clients pay deposits online through Stripe. The money goes into your Stripe account and the booking is confirmed for you.
+            Choose how clients pay deposits: online through Vanta, or straight to you by PayID or bank transfer. Clients see one or the other.
           </p>
         </div>
-        <StripeBadge status={stripe.status} active={stripeActive} />
+        {viaVanta && <StripeBadge status={stripe.status} active={stripeActive} />}
+      </div>
+      <p role="status" style={{ ...o.summary, ...(summaryOk ? {} : o.summaryWarn) }}>{summary}</p>
+
+      <form onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div role="radiogroup" aria-label="How clients pay deposits" style={o.segment}>
+        {[[true, 'Through Vanta', 'Card or PayTo · booked automatically'], [false, 'Straight to you', 'PayID or bank transfer · you mark it received']].map(([value, label, sub]) => {
+          const active = form.card_enabled === value;
+          return (
+            <button key={label} type="button" role="radio" aria-checked={active} disabled={saving}
+              onClick={() => setForm(f => ({ ...f, card_enabled: value }))}
+              style={{ ...o.segmentOption, ...(active ? o.segmentActive : {}) }}>
+              <span style={o.segmentLabel}>{label}</span>
+              <span style={o.segmentSub}>{sub}</span>
+            </button>
+          );
+        })}
       </div>
 
+      {viaVanta ? <>
       {/* Stripe connection */}
       {stripe.status !== null && !stripeActive && (
         <div style={o.connect} role="status">
@@ -111,11 +152,11 @@ export default function DepositPaymentOptions({ styles: s, stripe }) {
             </span>
           </li>
         </ul>
-        <p style={o.note}>Clients pay the same total either way. Deposits can’t be paid by cash, PayID or bank transfer to you.</p>
+        <p style={o.note}>Clients pay the same total either way. Your own PayID and bank details aren’t shown to clients while they pay through Vanta.</p>
       </div>
 
       {/* The Vanta booking fee, with a deposit to try */}
-      <form onSubmit={save} style={o.block}>
+      <div style={o.block}>
         <h3 style={o.blockTitle} id="fee-payer-label">Who pays the Vanta booking fee</h3>
         <p style={{ ...o.hint, margin: 0 }}>3% of the deposit plus 50c, for booking through Vanta. It’s the same however the client pays.</p>
         <div role="radiogroup" aria-labelledby="fee-payer-label" style={o.segment}>
@@ -162,12 +203,64 @@ export default function DepositPaymentOptions({ styles: s, stripe }) {
             {' '}Try any amount: it’s only an example.
           </p>
         </div>
+      </div>
+      </> : <>
+        {/* Straight to the studio: its own PayID and bank details */}
+        <div style={o.method}>
+          <div style={o.methodHead}>
+            <div style={o.wayText}>
+              <span style={o.wayName}>PayID</span>
+              <span style={o.hint}>Clients see your PayID and tell you when they’ve paid. You mark the deposit received once the money arrives.</span>
+            </div>
+            <Switch label="PayID" checked={form.payid_enabled} onChange={flip('payid_enabled')} disabled={saving} s={s} />
+          </div>
+          {form.payid_enabled ? (
+            <div style={o.fields}>
+              <label style={o.field}>
+                <span style={s.label}>PayID</span>
+                <input style={s.input} value={form.payid} onChange={set('payid')} placeholder="Email, mobile or ABN" autoComplete="off" maxLength={140} disabled={saving} />
+              </label>
+              <label style={o.field}>
+                <span style={s.label}>Name shown to clients <span style={o.optional}>(optional)</span></span>
+                <input style={s.input} value={form.payid_name} onChange={set('payid_name')} placeholder="e.g. Ink Studio Pty Ltd" autoComplete="off" maxLength={140} disabled={saving} />
+              </label>
+            </div>
+          ) : form.payid && <p style={o.offNote}>Off. {form.payid} is kept for when you switch it back on.</p>}
+        </div>
+
+        <div style={o.method}>
+          <div style={o.methodHead}>
+            <div style={o.wayText}>
+              <span style={o.wayName}>Bank transfer</span>
+              <span style={o.hint}>Clients see your account details and tell you when they’ve paid. You mark the deposit received once the money arrives.</span>
+            </div>
+            <Switch label="Bank transfer" checked={form.bank_enabled} onChange={flip('bank_enabled')} disabled={saving} s={s} />
+          </div>
+          {form.bank_enabled ? (
+            <div style={o.fields}>
+              <label style={{ ...o.field, flexBasis: '100%' }}>
+                <span style={s.label}>Account name</span>
+                <input style={s.input} value={form.bank_account_name} onChange={set('bank_account_name')} placeholder="e.g. Ink Studio Pty Ltd" autoComplete="off" maxLength={140} disabled={saving} />
+              </label>
+              <label style={o.field}>
+                <span style={s.label}>BSB</span>
+                <input style={s.input} value={form.bank_bsb} onChange={set('bank_bsb')} placeholder="000-000" inputMode="numeric" autoComplete="off" maxLength={7} disabled={saving} />
+              </label>
+              <label style={o.field}>
+                <span style={s.label}>Account number</span>
+                <input style={s.input} value={form.bank_account_number} onChange={set('bank_account_number')} placeholder="12345678" inputMode="numeric" autoComplete="off" maxLength={14} disabled={saving} />
+              </label>
+            </div>
+          ) : form.bank_account_number && <p style={o.offNote}>Off. Your bank details are kept for when you switch it back on.</p>}
+        </div>
+        <p style={o.note}>No Vanta booking fee: clients pay you the deposit directly.</p>
+      </>}
 
         {error && <p role="alert" style={s.errorText}>{error}</p>}
         {dirty && (
           <div style={o.footer}>
             <Button type="submit" loading={saving} loadingLabel="Saving…">Save</Button>
-            {!saving && <span style={o.hint}>Unsaved change</span>}
+            {!saving && <span style={o.hint}>Unsaved changes</span>}
           </div>
         )}
       </form>
@@ -209,8 +302,26 @@ function BankIcon() {
   );
 }
 
-function feePayer(data) {
-  return data?.booking_fee_payer === 'business' ? 'business' : 'client';
+// A method with no details shows as off, whatever its saved switch says.
+function fromServer(data) {
+  const d = { ...EMPTY, ...data };
+  return {
+    ...DETAILS.reduce((acc, k) => ({ ...acc, [k]: d[k] ?? '' }), {}),
+    payid_enabled: d.payid_enabled !== false && !!d.payid,
+    bank_enabled: d.bank_enabled !== false && !!(d.bank_account_name && d.bank_bsb && d.bank_account_number),
+    card_enabled: d.card_enabled !== false,
+    booking_fee_payer: d.booking_fee_payer === 'business' ? 'business' : 'client',
+  };
+}
+
+function Switch({ label, checked, onChange, disabled, s }) {
+  return (
+    <button type="button" role="switch" aria-label={label} aria-checked={checked} onClick={onChange} disabled={disabled} style={s.switchBtn}>
+      <span aria-hidden="true" style={{ ...s.switchTrack, background: checked ? 'var(--switch-on)' : 'var(--switch-off)' }}>
+        <span style={{ ...s.switchThumb, transform: checked ? 'translateX(16px)' : 'none' }} />
+      </span>
+    </button>
+  );
 }
 
 const o = {
@@ -247,5 +358,13 @@ const o = {
   currency: { fontSize: '0.88rem', color: 'var(--text-muted)' },
   input: { width: 84, border: 'none', background: 'transparent', color: 'var(--text)', fontSize: '0.92rem', fontWeight: 600, fontFamily: 'inherit', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
   footer: { display: 'flex', alignItems: 'center', gap: '0.75rem' },
+  summary: { margin: 0, fontSize: '0.9rem', color: 'var(--text)' },
+  summaryWarn: { color: 'var(--color-warning)' },
+  method: { display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0.9rem 1rem', borderRadius: 12, border: '1px solid var(--border-faint)', background: 'var(--bg-base)' },
+  methodHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' },
+  fields: { display: 'flex', flexWrap: 'wrap', gap: '0.75rem' },
+  field: { flex: '1 1 220px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem' },
+  optional: { fontWeight: 400, color: 'var(--text-secondary)' },
+  offNote: { margin: 0, fontSize: '0.82rem', color: 'var(--text-ghost)' },
   disconnect: { display: 'flex', justifyContent: 'flex-end', paddingTop: '0.75rem', borderTop: '1px solid var(--border-faint)' },
 };
