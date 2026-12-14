@@ -1,0 +1,44 @@
+/* Settings rows: label column + panel, split by rules. Tokens from app/globals.css. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 40px;
+  padding: 32px 0;
+  border-top: 1px solid var(--border);
+}
+.row[data-first] { border-top: none; padding-top: 8px; }
+.label { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-top: 6px; }
+.title { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--text); line-height: 1.3; }
+.desc { margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--text-secondary); }
+.summary {
+  margin: 8px 0 0; padding: 12px 14px; border-radius: 10px;
+  background: var(--bg-card); font-size: 0.86rem; line-height: 1.5; color: var(--text);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.summary[data-tone='warn'] { border-left: 3px solid var(--color-warning); }
+.summaryLead { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
+.panel {
+  min-width: 0; display: flex; flex-direction: column; gap: 0;
+  background: var(--bg-card); border-radius: 14px; padding: 4px 20px 16px;
+}
+.footer { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding-top: 16px; }
+.line {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 16px 0; border-top: 1px solid var(--border-faint);
+}
+.line[data-first], .panel > .line:first-child { border-top: none; }
+.lineText { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.lineTitle { font-size: 0.92rem; font-weight: 600; color: var(--text); }
+.lineDesc { margin: 0; font-size: 0.84rem; line-height: 1.5; color: var(--text-secondary); max-width: 560px; }
+.lineControl { flex: none; display: flex; align-items: center; gap: 8px; }
+
+@media (max-width: 900px) {
+  .row { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 0; }
+  .label { padding-top: 0; }
+}
+@media (max-width: 560px) {
+  .line { flex-direction: column; align-items: stretch; gap: 10px; }
+  .lineControl { width: 100%; }
+  .lineControl select { width: 100%; }
+  .panel { padding: 4px 14px 14px; }
+}

@@ -9,6 +9,8 @@ import Button from '@/components/ui/Button';
 import { getDepositMethods, updateDepositMethods } from '@/lib/api';
 import { bookingFee, money } from '@/lib/booking-fee.mjs';
 import { showFeedback } from '@/lib/feedback';
+import SettingsRow from '@/components/settings/SettingsRow';
+import st from './DepositPaymentOptions.module.css';
 
 const EXAMPLE_DEPOSIT = '100';
 const DETAILS = ['payid', 'payid_name', 'bank_account_name', 'bank_bsb', 'bank_account_number'];
@@ -30,10 +32,9 @@ export default function DepositPaymentOptions({ styles: s, stripe }) {
 
   if (!form) {
     return (
-      <section style={s.card}>
-        <h2 style={s.sectionTitle}>Deposit payments</h2>
-        <div style={s.loadingDot} />
-      </section>
+      <SettingsRow first id="deposits" title="Deposits" description="How clients pay you a deposit when they book.">
+        <div style={{ ...s.loadingDot, margin: '16px 0' }} />
+      </SettingsRow>
     );
   }
 
@@ -79,164 +80,140 @@ export default function DepositPaymentOptions({ styles: s, stripe }) {
     }
   }
 
-  return (
-    <section style={s.card} aria-labelledby="deposit-options-title">
-      <div style={o.head}>
-        <div style={o.headText}>
-          <h2 id="deposit-options-title" style={s.sectionTitle}>Deposit payments</h2>
-          <p style={{ ...s.sectionDesc, margin: 0 }}>
-            Turn on every way clients can pay you a deposit. They see all the ones you turn on.
-          </p>
-        </div>
-      </div>
-      <p role="status" style={{ ...o.summary, ...(summaryOk ? {} : o.summaryWarn) }}>{summary}</p>
+  // In words, for the label column: what clients are offered once saved, and the fee.
+  const feeLine = saved.card_enabled && stripeActive
+    ? (saved.booking_fee_payer === 'business' ? ' The studio pays the platform fee on card and PayTo.' : ' Clients pay the platform fee on card and PayTo.')
+    : '';
+  const cardOn = form.card_enabled && stripeActive;
+  const manualOn = (form.payid_enabled && !!form.payid.trim()) || (form.bank_enabled && !!form.bank_account_number.trim());
 
-      <form onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+  return (
+    <SettingsRow
+      first
+      id="deposits"
+      title="Deposits"
+      description="How clients pay you a deposit when they book. Turn on as many ways as you like; clients see every one that’s on."
+      summary={summary + feeLine}
+      summaryTone={summaryOk ? undefined : 'warn'}
+      aside={
+        <div className={st.preview} aria-label="What your client sees" role="group">
+          <span className={st.previewTitle}>What your client sees</span>
+          <label className={st.previewRow} htmlFor="fee-example-deposit">
+            <span>Deposit</span>
+            <span className={st.previewAmount}>
+              <span aria-hidden="true">$</span>
+              <input id="fee-example-deposit" inputMode="decimal" value={example}
+                onChange={e => { const v = e.target.value.replace(/[^\d.]/g, ''); if (/^\d{0,6}(\.\d{0,2})?$/.test(v)) setExample(v); }}
+                onBlur={() => { if (!example) setExample(EXAMPLE_DEPOSIT); }} />
+            </span>
+          </label>
+          {cardOn && <>
+            <div className={st.previewRow}><span>Platform fee</span><span>{studioPays ? 'Covered by you' : money(fee)}</span></div>
+            <div className={`${st.previewRow} ${st.previewTotal}`}><span>Pays by card or PayTo</span><span>{money(clientPays)}</span></div>
+          </>}
+          {manualOn && <div className={`${st.previewRow} ${cardOn ? '' : st.previewTotal}`}><span>{cardOn ? 'Or by ' : 'Pays by '}{[form.payid_enabled && form.payid.trim() && 'PayID', form.bank_enabled && form.bank_account_number.trim() && 'bank transfer'].filter(Boolean).join(' or ')}</span><span>{money(deposit)}</span></div>}
+          {!cardOn && !manualOn && <p className={st.previewNote}>Nothing yet: turn on a way to pay.</p>}
+          {cardOn && <p className={st.previewNote}>You receive {money(youReceive)} in Stripe{manualOn ? `, or ${money(deposit)} paid straight to you` : ''}.</p>}
+        </div>
+      }
+      footer={<>
+        {stripe.status?.connected && <button type="button" className={st.textDanger} onClick={stripe.disconnect}>Disconnect Stripe</button>}
+        <span style={{ flex: 1 }} />
+        {dirty && !saving && <span className={st.unsaved}>Unsaved changes</span>}
+        {dirty && <Button size="sm" onClick={save} loading={saving} loadingLabel="Saving…">Save</Button>}
+      </>}
+    >
+      <form onSubmit={save} aria-label="Ways to pay a deposit">
         {/* Card or PayTo through Stripe */}
-        <div style={o.method}>
-          <div style={o.methodHead}>
-            <span aria-hidden="true" style={o.wayIcon}><CardIcon /></span>
-            <div style={{ ...o.wayText, flex: 1 }}>
-              <span style={o.wayName}>Card or PayTo <span style={o.tag}>through Stripe</span></span>
-              <span style={o.hint}>Visa, Mastercard, Amex, Apple Pay, Google Pay, or PayTo from their bank. Booked as soon as it’s paid. A platform fee applies.</span>
+        <div className={st.method}>
+          <div className={st.methodHead}>
+            <span aria-hidden="true" className={st.icon}><CardIcon /></span>
+            <div className={st.methodText}>
+              <span className={st.methodName}>Card or PayTo</span>
+              <span className={st.methodDesc}>Through Stripe. Booked as soon as it’s paid. A platform fee applies (3% + 50c).</span>
             </div>
             {stripeActive
               ? <Switch label="Card or PayTo" checked={form.card_enabled} onChange={flip('card_enabled')} disabled={saving} s={s} />
-              : <StripeBadge status={stripe.status} active={stripeActive} />}
+              : stripe.status === null ? <span className={st.methodDesc}>Checking…</span>
+              : <Button size="sm" onClick={stripe.connect} loading={stripe.connecting} loadingLabel="Opening Stripe…">{stripe.status?.connected ? 'Finish setup' : 'Connect Stripe'}</Button>}
           </div>
           {stripe.status !== null && !stripeActive && (
-            <div style={o.connect} role="status">
-              <div style={o.connectText}>
-                <span style={o.connectTitle}>{stripe.status?.connected ? 'Finish setting up Stripe' : 'Connect Stripe to take card and PayTo'}</span>
-                <span style={o.hint}>{stripe.status?.connected ? 'Stripe needs a few more details before clients can pay you.' : 'You’ll set it up on Stripe, then come back here.'}</span>
-              </div>
-              <Button size="sm" onClick={stripe.connect} loading={stripe.connecting} loadingLabel="Opening Stripe…">
-                {stripe.status?.connected ? 'Finish setup' : 'Connect Stripe'}
-              </Button>
-            </div>
+            <p className={st.methodNote} role="status">{stripe.status?.connected ? 'Stripe needs a few more details before clients can pay you by card.' : 'Connect Stripe to take card and PayTo. You’ll set it up on Stripe, then come back here.'}</p>
           )}
           {stripe.error && <p role="alert" style={s.errorText}>{stripe.error}</p>}
-          {stripeActive && form.card_enabled && <>
-      {/* The platform fee, with a deposit to try */}
-      <div style={o.block}>
-        <h3 style={o.blockTitle} id="fee-payer-label">Who pays the platform fee</h3>
-        <p style={{ ...o.hint, margin: 0 }}>3% of the deposit plus 50c, on deposits paid by card or PayTo. PayID and bank transfer have no platform fee.</p>
-        <div role="radiogroup" aria-labelledby="fee-payer-label" style={o.segment}>
-          {[['client', 'The client', 'Added on top of the deposit'], ['business', 'The studio', 'Taken out of the deposit']].map(([value, label, sub]) => {
-            const active = payer === value;
-            return (
-              <button key={value} type="button" role="radio" aria-checked={active} disabled={saving}
-                onClick={() => setPayer(value)}
-                style={{ ...o.segmentOption, ...(active ? o.segmentActive : {}) }}>
-                <span style={o.segmentLabel}>{label}</span>
-                <span style={o.segmentSub}>{sub}</span>
-              </button>
-            );
-          })}
+          {cardOn && (
+            <div className={st.subBlock}>
+              <span className={st.subTitle} id="fee-payer-label">Who pays the platform fee</span>
+              <div role="radiogroup" aria-labelledby="fee-payer-label" className={st.segment}>
+                {[['client', 'The client', 'Added on top'], ['business', 'The studio', 'Taken from the deposit']].map(([value, label, sub]) => {
+                  const active = payer === value;
+                  return (
+                    <button key={value} type="button" role="radio" aria-checked={active} disabled={saving}
+                      onClick={() => setPayer(value)} className={st.segmentOption} data-active={active || undefined}>
+                      <span className={st.segmentLabel}>{label}</span>
+                      <span className={st.segmentSub}>{sub}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
-        <details style={{ maxWidth: 480 }}>
-        <summary style={o.summaryToggle}>See what the client pays</summary>
-        <div style={{ ...o.calc, marginTop: '0.6rem' }} aria-live="polite">
-          <label style={o.calcRow} htmlFor="fee-example-deposit">
-            <span>Deposit</span>
-            <span className="studio-quote-money" style={o.amountInput}>
-              <span aria-hidden="true" style={o.currency}>$</span>
-              <input id="fee-example-deposit" style={o.input} inputMode="decimal" value={example}
-                onChange={e => { const v = e.target.value.replace(/[^\d.]/g, ''); if (/^\d{0,6}(\.\d{0,2})?$/.test(v)) setExample(v); }}
-                onBlur={() => { if (!example) setExample(EXAMPLE_DEPOSIT); }}
-                aria-describedby="fee-example-note" />
-            </span>
-          </label>
-          <div style={o.calcRow}>
-            <span>Platform fee</span>
-            <span style={o.num}>{studioPays ? `− ${money(feeTaken)}` : `+ ${money(fee)}`}</span>
-          </div>
-          <div style={{ ...o.calcRow, ...o.calcTotal }}>
-            <span>Client pays</span>
-            <span style={o.num}>{money(clientPays)}</span>
-          </div>
-          <div style={{ ...o.calcRow, ...o.calcYou }}>
-            <span>You receive in Stripe</span>
-            <span style={o.num}>{money(youReceive)}</span>
-          </div>
-          <p id="fee-example-note" style={o.calcNote}>
-            {studioPays
-              ? 'Clients pay only the deposit. The platform fee comes out of it before it reaches you.'
-              : 'Clients see the platform fee and the total before they pay. Your deposit arrives in full.'}
-            {' '}Try any amount: it’s only an example.
-          </p>
-        </div>
-        </details>
-      </div>
-          </>}
-        </div>
-
-        {/* Straight to the studio: its own PayID and bank details */}
-        <div style={o.method}>
-          <div style={o.methodHead}>
-            <div style={o.wayText}>
-              <span style={o.wayName}>PayID</span>
-              <span style={o.hint}>Clients see your PayID and tell you when they’ve paid. You mark the deposit received once the money arrives.</span>
+        {/* PayID */}
+        <div className={st.method}>
+          <div className={st.methodHead}>
+            <span aria-hidden="true" className={st.icon}><BankIcon /></span>
+            <div className={st.methodText}>
+              <span className={st.methodName}>PayID</span>
+              <span className={st.methodDesc}>Straight to you, no platform fee. You mark it received.</span>
             </div>
             <Switch label="PayID" checked={form.payid_enabled} onChange={flip('payid_enabled')} disabled={saving} s={s} />
           </div>
           {form.payid_enabled ? (
-            <div style={o.fields}>
-              <label style={o.field}>
+            <div className={st.fields}>
+              <label className={st.field}>
                 <span style={s.label}>PayID</span>
                 <input style={s.input} value={form.payid} onChange={set('payid')} placeholder="Email, mobile or ABN" autoComplete="off" maxLength={140} disabled={saving} />
               </label>
-              <label style={o.field}>
-                <span style={s.label}>Name shown to clients <span style={o.optional}>(optional)</span></span>
+              <label className={st.field}>
+                <span style={s.label}>Name shown to clients <span className={st.optional}>(optional)</span></span>
                 <input style={s.input} value={form.payid_name} onChange={set('payid_name')} placeholder="e.g. Ink Studio Pty Ltd" autoComplete="off" maxLength={140} disabled={saving} />
               </label>
             </div>
-          ) : form.payid && <p style={o.offNote}>Off. {form.payid} is kept for when you switch it back on.</p>}
+          ) : form.payid && <p className={st.methodNote}>Off. {form.payid} is kept for when you switch it back on.</p>}
         </div>
 
-        <div style={o.method}>
-          <div style={o.methodHead}>
-            <div style={o.wayText}>
-              <span style={o.wayName}>Bank transfer</span>
-              <span style={o.hint}>Clients see your account details and tell you when they’ve paid. You mark the deposit received once the money arrives.</span>
+        {/* Bank transfer */}
+        <div className={st.method}>
+          <div className={st.methodHead}>
+            <span aria-hidden="true" className={st.icon}><BankIcon /></span>
+            <div className={st.methodText}>
+              <span className={st.methodName}>Bank transfer</span>
+              <span className={st.methodDesc}>Straight to you, no platform fee. You mark it received.</span>
             </div>
             <Switch label="Bank transfer" checked={form.bank_enabled} onChange={flip('bank_enabled')} disabled={saving} s={s} />
           </div>
           {form.bank_enabled ? (
-            <div style={o.fields}>
-              <label style={{ ...o.field, flexBasis: '100%' }}>
+            <div className={st.fields}>
+              <label className={st.field} style={{ flexBasis: '100%' }}>
                 <span style={s.label}>Account name</span>
                 <input style={s.input} value={form.bank_account_name} onChange={set('bank_account_name')} placeholder="e.g. Ink Studio Pty Ltd" autoComplete="off" maxLength={140} disabled={saving} />
               </label>
-              <label style={o.field}>
+              <label className={st.field}>
                 <span style={s.label}>BSB</span>
                 <input style={s.input} value={form.bank_bsb} onChange={set('bank_bsb')} placeholder="000-000" inputMode="numeric" autoComplete="off" maxLength={7} disabled={saving} />
               </label>
-              <label style={o.field}>
+              <label className={st.field}>
                 <span style={s.label}>Account number</span>
                 <input style={s.input} value={form.bank_account_number} onChange={set('bank_account_number')} placeholder="12345678" inputMode="numeric" autoComplete="off" maxLength={14} disabled={saving} />
               </label>
             </div>
-          ) : form.bank_account_number && <p style={o.offNote}>Off. Your bank details are kept for when you switch it back on.</p>}
+          ) : form.bank_account_number && <p className={st.methodNote}>Off. Your bank details are kept for when you switch it back on.</p>}
         </div>
-        <p style={o.note}>PayID and bank transfer have no platform fee: clients pay you directly, and you mark the deposit received once the money arrives.</p>
-
-        {error && <p role="alert" style={s.errorText}>{error}</p>}
-        {dirty && (
-          <div style={o.footer}>
-            <Button type="submit" loading={saving} loadingLabel="Saving…">Save</Button>
-            {!saving && <span style={o.hint}>Unsaved changes</span>}
-          </div>
-        )}
+        {error && <p role="alert" style={{ ...s.errorText, marginTop: 12 }}>{error}</p>}
       </form>
-
-      {stripe.status?.connected && (
-        <div style={o.disconnect}>
-          <Button size="sm" variant="ghost" className="studio-danger-ghost" onClick={stripe.disconnect}>Disconnect Stripe</Button>
-        </div>
-      )}
-    </section>
+    </SettingsRow>
   );
 }
 

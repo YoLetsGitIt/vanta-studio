@@ -2,6 +2,7 @@
 
 import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
+import SettingsRow, { SettingLine } from '@/components/settings/SettingsRow';
 import { WidgetPreview, CONSENT_DEFAULT_BG, CONSENT_DEFAULT_ACCENT } from '@/components/forms/FormPreviews';
 import { DEFAULT_LIGHT_ACCENT } from '@/lib/formTheme';
 import StudioLogoUpload from '@/components/StudioLogoUpload';
@@ -538,6 +539,7 @@ export default function SettingsPage() {
       invalidate('studio-account');
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
+      return true;
     } catch (err) {
       setProfileError(err.message);
     } finally {
@@ -548,6 +550,18 @@ export default function SettingsPage() {
   function handleSaveProfile(e) {
     e.preventDefault();
     saveProfile();
+  }
+
+  // Settings → Payments: what was last saved, so each panel shows Save only when it
+  // has changes of its own.
+  const payNow = { walkinCut, personalCut, paymentRecordingReq, payForfeitedDeposits, depositRefundable, cancelWindow, rescheduleNotice, forfeitPct };
+  const [paySaved, setPaySaved] = useState(null);
+  useEffect(() => { if (!loading && !paySaved) setPaySaved(payNow); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  const payDirty = keys => !!paySaved && keys.some(k => String(payNow[k]) !== String(paySaved[k]));
+  async function savePayments(e) {
+    e?.preventDefault();
+    const snapshot = payNow;
+    if (await saveProfile()) setPaySaved(snapshot);
   }
 
   async function handleSaveHours() {
@@ -1176,205 +1190,138 @@ export default function SettingsPage() {
         <div className="settings-span-12 settings-cell"><DepositPaymentOptions styles={s} stripe={{ status: stripeStatus, connecting: stripeConnecting, error: stripeError, connect: handleStripeConnect, disconnect: handleStripeDisconnect }} /></div>
 
         {/* 2. Cancelling and moving bookings */}
-        <section className="settings-span-12" style={s.card} aria-labelledby="cancel-title">
-          <div style={s.settingsSectionHeader}>
-            <h2 id="cancel-title" style={s.sectionTitle}>Cancelling and moving bookings</h2>
-            <p style={s.sectionDesc}>What happens to a deposit when a client cancels, and whether clients can move their own booking. Clients see this before they pay.</p>
-          </div>
-          <form onSubmit={handleSaveProfile} style={s.paymentsForm}>
-            <div className="studio-payment-setting" style={{ ...s.paymentSetting, paddingTop: 0, borderTop: 'none' }}>
-              <div style={s.paymentSettingCopy}>
-                <label htmlFor="deposit-refund" style={s.paymentSettingTitle}>Deposit refund</label>
-                <p style={s.paymentSettingDescription}>
-                  {depositRefundable
-                    ? `Clients who cancel at least ${CANCEL_NOTICE_LABEL[cancelWindow] ?? `${cancelWindow} hours`} before their appointment get their deposit back. Later than that, you keep it.`
-                    : 'You keep the deposit whenever the client cancels.'}
-                  {' '}If you cancel, the client always gets back everything they paid, and you cover the platform fee on that refund. Clients see this before they pay, and changes only apply to deposits paid after you save.
-                </p>
-              </div>
-              <select
-                id="deposit-refund"
-                style={s.paymentSettingSelect}
-                value={depositRefundable ? String(cancelWindow) : 'never'}
-                onChange={e => {
-                  if (e.target.value === 'never') { setDepositRefundable(false); return; }
-                  setDepositRefundable(true);
-                  setCancelWindow(Number(e.target.value));
-                }}
-              >
-                <option value="never">Never</option>
-                {[24, 48, 72, 168].map(h => <option key={h} value={String(h)}>Up to {CANCEL_NOTICE_LABEL[h]} before</option>)}
-              </select>
+        {(() => {
+          const keys = ['depositRefundable', 'cancelWindow', 'rescheduleNotice', 'payForfeitedDeposits', 'forfeitPct'];
+          const usual = 100 - (Number.isFinite(parseFloat(walkinCut)) ? Math.min(100, Math.max(0, parseFloat(walkinCut))) : 0);
+          const typed = parseFloat(forfeitPct);
+          const share = Number.isFinite(typed) ? Math.min(100, Math.max(0, typed)) : usual;
+          const shareTxt = `${Number.isInteger(share) ? share : share.toFixed(1)}%`;
+          const summary = [
+            depositRefundable ? `Clients who cancel at least ${CANCEL_NOTICE_LABEL[cancelWindow] ?? `${cancelWindow} hours`} ahead get their deposit back; later, you keep it.` : 'You keep the deposit when a client cancels.',
+            rescheduleNotice < 0 ? 'Clients can’t move bookings themselves.' : `Clients can move a booking once, up to ${CANCEL_NOTICE_LABEL[rescheduleNotice] ?? `${rescheduleNotice} hours`} before.`,
+            payForfeitedDeposits ? `The artist gets ${shareTxt} of a kept deposit.` : null,
+          ].filter(Boolean).join(' ');
+          return (
+            <div className="settings-span-12 settings-cell">
+            <SettingsRow id="cancelling" title="Cancelling and moving" description="What happens to a deposit when a client cancels, and whether they can move their own booking. Clients see this before they pay." summary={summary}
+              footer={payDirty(keys) && <>{profileError && <span style={s.errorText}>{profileError}</span>}<span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Unsaved changes</span><Button size="sm" onClick={savePayments} loading={saving} loadingLabel="Saving…">Save</Button></>}>
+              <SettingLine title="Deposit refund" htmlFor="deposit-refund" first
+                control={
+                  <select id="deposit-refund" style={s.paymentSettingSelect} value={depositRefundable ? String(cancelWindow) : 'never'}
+                    onChange={e => { if (e.target.value === 'never') { setDepositRefundable(false); return; } setDepositRefundable(true); setCancelWindow(Number(e.target.value)); }}>
+                    <option value="never">Never</option>
+                    {[24, 48, 72, 168].map(h => <option key={h} value={String(h)}>Up to {CANCEL_NOTICE_LABEL[h]} before</option>)}
+                  </select>
+                }>
+                When a client cancels in time, they get the deposit back. If you cancel, they always get everything back, and you cover the platform fee on that refund.
+              </SettingLine>
+              <SettingLine title="Clients can move a booking" htmlFor="reschedule-notice"
+                control={
+                  <select id="reschedule-notice" style={s.paymentSettingSelect} value={rescheduleNotice} onChange={e => setRescheduleNotice(Number(e.target.value))}>
+                    <option value={-1}>Never</option>
+                    {[24, 48, 72, 168].map(h => <option key={h} value={h}>Up to {CANCEL_NOTICE_LABEL[h]} before</option>)}
+                  </select>
+                }>
+                Once per booking. Where the artist takes instant bookings they pick a new open time; otherwise they ask you.
+              </SettingLine>
+              <SettingLine title="Pay the artist from a kept deposit"
+                control={
+                  <button type="button" role="switch" aria-checked={payForfeitedDeposits} aria-label="Pay artist on forfeited deposits" onClick={() => setPayForfeitedDeposits(v => !v)}
+                    style={{ width: 44, height: 44, padding: 0, border: 0, background: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <span aria-hidden="true" style={{ display: 'block', width: 44, height: 24, borderRadius: 12, border: '1px solid var(--switch-edge)', background: payForfeitedDeposits ? 'var(--switch-on)' : 'var(--switch-off)', position: 'relative', transition: 'background 0.2s' }}>
+                      <span style={{ position: 'absolute', top: 2, left: payForfeitedDeposits ? 22 : 2, width: 18, height: 18, borderRadius: '50%', background: 'var(--switch-thumb)', border: '1px solid var(--switch-edge)', boxShadow: '0 1px 3px rgba(0,0,0,0.65)', transition: 'left 0.2s' }} />
+                    </span>
+                  </button>
+                }>
+                When a client cancels too late and you keep their deposit, give the booking’s artist a share of it.
+              </SettingLine>
+              {payForfeitedDeposits && (
+                <SettingLine title="Artist’s share" htmlFor="forfeit-percent"
+                  control={
+                    <label style={s.commissionInputWrap}>
+                      <input id="forfeit-percent" className="studio-commission-input" style={s.commissionInput} type="number" min="0" max="100" step="1" inputMode="decimal"
+                        value={forfeitPct} onChange={e => setForfeitPct(e.target.value)} onKeyDown={e => ['e', 'E', '+', '-'].includes(e.key) && e.preventDefault()} placeholder={String(usual)} />
+                      <span style={s.commissionPercent}>%</span>
+                    </label>
+                  }>
+                  Blank uses their usual commission share. At {shareTxt}, a $100 kept deposit pays the artist ${share.toFixed(2).replace(/\.00$/, '')}.
+                </SettingLine>
+              )}
+            </SettingsRow>
             </div>
-            <div className="studio-payment-setting" style={{ ...s.paymentSetting, paddingTop: 0, borderTop: 'none' }}>
-              <div style={s.paymentSettingCopy}>
-                <label htmlFor="reschedule-notice" style={s.paymentSettingTitle}>Reschedule notice</label>
-                <p style={s.paymentSettingDescription}>
-                  {rescheduleNotice < 0
-                    ? 'Clients can’t move bookings online. They contact you to change a time. Changes apply to bookings made after you save.'
-                    : <>Clients can move a booking themselves once, up to {CANCEL_NOTICE_LABEL[rescheduleNotice] ?? `${rescheduleNotice} hours`} before it. Where the artist takes instant bookings they pick a new open time; otherwise they ask you. Changes apply to bookings made after you save.</>}
-                </p>
-              </div>
-              <select
-                id="reschedule-notice"
-                style={s.paymentSettingSelect}
-                value={rescheduleNotice}
-                onChange={e => setRescheduleNotice(Number(e.target.value))}
-              >
-                <option value={-1}>Never</option>
-                {[24, 48, 72, 168].map(h => <option key={h} value={h}>Up to {CANCEL_NOTICE_LABEL[h]} before</option>)}
-              </select>
-            </div>
-            <div className="studio-payment-setting" style={s.paymentSetting}>
-              <div style={s.paymentSettingCopy}>
-                <div style={s.paymentSettingTitle}>Pay artist on forfeited deposits</div>
-                <p style={s.paymentSettingDescription}>
-                  If a client cancels and you keep their deposit, give the assigned artist a share of it. This applies to future cancellations only.
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={payForfeitedDeposits}
-                aria-label="Pay artist on forfeited deposits"
-                onClick={() => setPayForfeitedDeposits(v => !v)}
-                style={{ width: 44, height: 24, padding: 0, border: 0, background: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-              >
-                <span aria-hidden="true" style={{ display: 'block', width: 44, height: 24, borderRadius: 12, border: '1px solid var(--switch-edge)', background: payForfeitedDeposits ? 'var(--switch-on)' : 'var(--switch-off)', position: 'relative', transition: 'background 0.2s' }}>
-                <span style={{
-                  position: 'absolute', top: 2, left: payForfeitedDeposits ? 22 : 2, width: 18, height: 18,
-                  borderRadius: '50%', background: 'var(--switch-thumb)', border: '1px solid var(--switch-edge)', boxShadow: '0 1px 3px rgba(0,0,0,0.65)', transition: 'left 0.2s',
-                }} />
-                </span>
-              </button>
-            </div>
-            {payForfeitedDeposits && (() => {
-              const usual = 100 - (Number.isFinite(parseFloat(walkinCut)) ? Math.min(100, Math.max(0, parseFloat(walkinCut))) : 0);
-              const typed = parseFloat(forfeitPct);
-              const example = Number.isFinite(typed) ? Math.min(100, Math.max(0, typed)) : usual;
-              return (
-                <div className="studio-payment-setting" style={{ ...s.paymentSetting, paddingTop: 0, borderTop: 'none' }}>
-                  <div style={s.paymentSettingCopy}>
-                    <label htmlFor="forfeit-percent" style={s.paymentSettingTitle}>Artist’s share of the deposit</label>
-                    <p style={s.paymentSettingDescription}>
-                      Leave blank to give them their usual commission share. With {Number.isInteger(example) ? example : example.toFixed(1)}%, a $100 forfeited deposit pays the artist ${(example).toFixed(2).replace(/\.00$/, '')}.
-                    </p>
-                  </div>
-                  <label style={s.commissionInputWrap}>
-                    <input
-                      id="forfeit-percent"
-                      className="studio-commission-input"
-                      style={s.commissionInput}
-                      type="number" min="0" max="100" step="1"
-                      inputMode="decimal"
-                      value={forfeitPct}
-                      onChange={e => setForfeitPct(e.target.value)}
-                      onKeyDown={e => ['e','E','+','-'].includes(e.key) && e.preventDefault()}
-                      placeholder={String(usual)}
-                    />
-                    <span style={s.commissionPercent}>%</span>
-                  </label>
-                </div>
-              );
-            })()}
-            {profileError && <p style={s.errorText}>{profileError}</p>}
-            <button type="submit" style={{ ...s.saveBtn, alignSelf: 'flex-start' }} disabled={saving}>
-              {saving ? t('saving') : saved ? t('saved') : t('save_changes')}
-            </button>
-          </form>
-        </section>
+          );
+        })()}
 
-        {/* 3. Commission: the studio's share, then per-artist rates */}
-        <section className="settings-span-12" style={s.card} aria-labelledby="commission-title">
-          <div style={s.settingsSectionHeader}>
-            <h2 id="commission-title" style={s.sectionTitle}>Commission</h2>
-            <p style={s.sectionDesc}>The studio’s share of each session. The rest goes to the artist. Imported bookings aren’t included in payouts, since they were settled before you moved to Vanta.</p>
-          </div>
-          <form onSubmit={handleSaveProfile} style={s.paymentsForm}>
-            <div style={s.field}>
-              <div className="studio-commission-grid" style={s.commissionGrid}>
-                {[
-                  { label: 'Studio bookings & walk-ins', description: 'Bookings that come in through the studio, or that the studio adds.', sources: ['Studio', 'Walk-in'], value: walkinCut, set: setWalkinCut },
-                  { label: 'Artists’ own & Vanta app', description: 'Bookings an artist brings in themselves, or that clients make with them in the Vanta app.', sources: ['Artist’s own', 'Vanta app'], value: personalCut, set: setPersonalCut },
-                ].map(({ label, description, sources, value, set }) => {
-                  const parsedValue = parseFloat(value);
-                  const studioShare = Number.isFinite(parsedValue) ? Math.min(100, Math.max(0, parsedValue)) : 0;
-                  const formatShare = share => Number.isInteger(share) ? `${share}%` : `${share.toFixed(1)}%`;
+        {/* 3. Commission: the studio's share, then each artist's own rate */}
+        {(() => {
+          const keys = ['walkinCut', 'personalCut'];
+          const share = v => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0; };
+          const fmt = n => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
+          const summary = `The studio keeps ${fmt(share(walkinCut))} of studio bookings and walk-ins, and ${fmt(share(personalCut))} of artists’ own and Vanta app bookings. Artists get the rest.`;
+          const bare = { ...s, card: { display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '16px 0 0', borderTop: '1px solid var(--border-faint)' }, sectionTitle: { margin: 0, fontSize: '0.92rem', fontWeight: 600, color: 'var(--text)' }, sectionDesc: { margin: '4px 0 0', fontSize: '0.84rem', lineHeight: 1.5, color: 'var(--text-secondary)' } };
+          return (
+            <div className="settings-span-12 settings-cell">
+            <SettingsRow id="commission" title="Commission" description="The studio’s share of each session’s price. Imported bookings aren’t in payouts: they were settled before you moved to Vanta." summary={summary}
+              footer={payDirty(keys) && <>{profileError && <span style={s.errorText}>{profileError}</span>}<span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Unsaved changes</span><Button size="sm" onClick={savePayments} loading={saving} loadingLabel="Saving…">Save</Button></>}>
+              {[
+                { id: 'commission-studio', label: 'Studio bookings & walk-ins', description: 'Bookings that come in through the studio, or that the studio adds.', value: walkinCut, set: setWalkinCut },
+                { id: 'commission-personal', label: 'Artists’ own & Vanta app', description: 'Bookings an artist brings in, or that clients make with them in the Vanta app.', value: personalCut, set: setPersonalCut },
+              ].map(({ id, label, description, value, set }, i) => (
+                <SettingLine key={id} title={label} htmlFor={id} first={i === 0}
+                  control={
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+                      <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>Artist {fmt(100 - share(value))}</span>
+                      <label style={s.commissionInputWrap}>
+                        <span style={s.visuallyHidden}>{label} studio commission percentage</span>
+                        <input id={id} className="studio-commission-input" style={s.commissionInput} type="number" min="0" max="100" step="0.5" inputMode="decimal"
+                          value={value} onChange={e => set(e.target.value)} onKeyDown={e => ['e', 'E', '+', '-'].includes(e.key) && e.preventDefault()} placeholder="0" />
+                        <span style={s.commissionPercent}>%</span>
+                      </label>
+                    </span>
+                  }>
+                  {description}
+                </SettingLine>
+              ))}
+              <ArtistCommissionOverrides styles={bare} defaults={{ studio: walkinCut, personal: personalCut }} />
+            </SettingsRow>
+            </div>
+          );
+        })()}
+
+        {/* 4. Who records payments */}
+        {(() => {
+          const CHOICES = [
+            ['studio_only', 'The studio', 'Your front desk records every payment.'],
+            ['artist_only', 'The artist', 'Artists record their own sessions in the app.'],
+            ['either', 'Studio or artist', 'Whoever finishes the session records it. One is enough.'],
+            ['both', 'Studio and artist', 'Both record it, so you can check they match.'],
+          ];
+          const current = CHOICES.find(c => c[0] === paymentRecordingReq) ?? CHOICES[0];
+          return (
+            <div className="settings-span-12 settings-cell">
+            <SettingsRow id="recording" title="Recording payments" description="Who records how a client paid after a session. An artist’s payout waits until it’s recorded. Applies to sessions finished after you save."
+              summary={`${current[1]}: ${current[2].charAt(0).toLowerCase()}${current[2].slice(1)}`}
+              footer={payDirty(['paymentRecordingReq']) && <>{profileError && <span style={s.errorText}>{profileError}</span>}<span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Unsaved changes</span><Button size="sm" onClick={savePayments} loading={saving} loadingLabel="Saving…">Save changes</Button></>}>
+              <div role="radiogroup" aria-label="Who records payments" style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 0 0' }}>
+                {CHOICES.map(([value, label, hint]) => {
+                  const on = paymentRecordingReq === value;
                   return (
-                    <div key={label} style={s.commissionTile}>
-                      <div style={s.commissionTileHeader}>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={s.commissionTitle}>{label}</div>
-                          <div style={s.commissionDescription}>{description}</div>
-                        </div>
-                        <label style={s.commissionInputWrap}>
-                          <span style={s.visuallyHidden}>{label} studio commission percentage</span>
-                          <input
-                            className="studio-commission-input"
-                            style={s.commissionInput}
-                            type="number" min="0" max="100" step="0.5"
-                            inputMode="decimal"
-                            value={value}
-                            onChange={e => set(e.target.value)}
-                            onKeyDown={e => ['e','E','+','-'].includes(e.key) && e.preventDefault()}
-                            placeholder="0"
-                          />
-                          <span style={s.commissionPercent}>%</span>
-                        </label>
-                      </div>
-                      <div style={s.commissionSplit}>
-                        <span style={s.commissionSplitLabel}>Studio receives <strong style={s.commissionSplitValue}>{formatShare(studioShare)}</strong></span>
-                        <span style={s.commissionSplitLabel}>Artist receives <strong style={s.commissionSplitValue}>{formatShare(100 - studioShare)}</strong></span>
-                      </div>
-                      <div style={s.sourceChips}>
-                        {sources.map(source => <span key={source} style={s.sourceChip}>{source}</span>)}
-                      </div>
-                    </div>
+                    <button key={value} type="button" role="radio" aria-checked={on} onClick={() => setPaymentRecordingReq(value)}
+                      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 10, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', width: '100%',
+                        border: on ? '1px solid var(--border-strong)' : '1px solid transparent', background: on ? 'var(--bg-panel)' : 'transparent', color: 'var(--text)' }}>
+                      <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: '50%', flex: 'none', border: on ? '5px solid var(--text)' : '1.5px solid var(--border-strong)', boxSizing: 'border-box' }} />
+                      <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <span style={{ fontSize: '0.92rem', fontWeight: 600 }}>{label}</span>
+                        <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{hint}</span>
+                      </span>
+                    </button>
                   );
                 })}
               </div>
+            </SettingsRow>
             </div>
-            {profileError && <p style={s.errorText}>{profileError}</p>}
-            <button type="submit" style={{ ...s.saveBtn, alignSelf: 'flex-start' }} disabled={saving}>
-              {saving ? t('saving') : saved ? t('saved') : t('save_changes')}
-            </button>
-          </form>
-        </section>
-        <div className="settings-span-12 settings-cell"><ArtistCommissionOverrides styles={s} defaults={{ studio: walkinCut, personal: personalCut }} /></div>
-
-
-        {/* 4. Who records payments */}
-        <section className="settings-span-12" style={s.card} aria-labelledby="recording-title">
-          <div style={s.settingsSectionHeader}>
-            <h2 id="recording-title" style={s.sectionTitle}>Recording payments</h2>
-            <p style={s.sectionDesc}>Who has to record how a client paid after a session. An artist’s payout waits until it’s recorded. Changes apply to sessions finished after you save.</p>
-          </div>
-          <form onSubmit={handleSaveProfile} style={s.paymentsForm}>
-            <div role="radiogroup" aria-label="Who records payments" className="studio-recording-choices" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.6rem' }}>
-              {[
-                ['studio_only', 'The studio', 'Your front desk records every payment.'],
-                ['artist_only', 'The artist', 'Artists record their own sessions in the app.'],
-                ['either', 'Studio or artist', 'Whoever finishes the session records it. One is enough.'],
-                ['both', 'Studio and artist', 'Both record it, so you can check they match.'],
-              ].map(([value, label, hint]) => {
-                const on = paymentRecordingReq === value;
-                return (
-                  <button key={value} type="button" role="radio" aria-checked={on} onClick={() => setPaymentRecordingReq(value)}
-                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, padding: '0.8rem 0.95rem', borderRadius: 12, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
-                      border: on ? '1.5px solid var(--text)' : '1px solid var(--border)', background: on ? 'var(--bg-card)' : 'var(--bg-base)', color: 'var(--text)' }}>
-                    <span style={{ fontSize: '0.92rem', fontWeight: 600 }}>{label}</span>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>{hint}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {profileError && <p style={s.errorText}>{profileError}</p>}
-            <button type="submit" style={{ ...s.saveBtn, alignSelf: 'flex-start' }} disabled={saving}>
-              {saving ? t('saving') : saved ? t('saved') : t('save_changes')}
-            </button>
-          </form>
-        </section>
-
+          );
+        })()}
         </>}
 
 

@@ -194,7 +194,7 @@ const o = {
   row: { display: 'grid', gridTemplateColumns: 'minmax(160px, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto', alignItems: 'center', gap: '1rem', padding: '0.85rem 1rem', borderTop: '1px solid var(--border-faint)', background: 'var(--bg-base)' },
   rowEditing: { alignItems: 'start', background: 'var(--bg-card)' },
   headRow: { borderTop: 'none', padding: '0.6rem 1rem', background: 'transparent' },
-  th: { fontSize: '0.75rem', fontWeight: 650, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-muted)' },
+  th: { fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' },
   thSub: { textTransform: 'none', letterSpacing: 0, fontWeight: 500, color: 'var(--text-ghost)' },
   cell: { display: 'flex', flexDirection: 'column', gap: '0.2rem', minWidth: 0 },
   artist: { display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 },

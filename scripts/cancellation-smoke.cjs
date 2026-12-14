@@ -110,8 +110,8 @@ async function routes(context, calls) {
           await global.getByRole('button', { name: 'More actions' }).click();
           await page.getByRole('menuitem', { name: 'Cancel booking' }).click();
           const dialog = page.getByRole('dialog', { name: 'Cancel booking' });
-          await dialog.getByText(/refunded everything they paid \(\$103\.50, including the Vanta booking fee\)/).waitFor({ timeout: 10000 });
-          await dialog.getByText(/you cover the \$3\.50 booking fee/).waitFor({ timeout: 10000 });
+          await dialog.getByText(/refunded everything they paid \(\$103\.50, including the platform fee\)/).waitFor({ timeout: 10000 });
+          await dialog.getByText(/you cover the \$3\.50 platform fee/).waitFor({ timeout: 10000 });
           if (shots) await page.screenshot({ path: `${shots}/cancel-dialog.png` });
 
           // ── Settings: cancellation policy ──
@@ -120,21 +120,20 @@ async function routes(context, calls) {
           const refund = page.getByLabel('Deposit refund');
           await refund.waitFor({ timeout: 15000 });
           await refund.selectOption('72');
-          await page.getByText('Clients who cancel at least 3 days before their appointment get their deposit back.', { exact: false }).waitFor();
-          await page.getByLabel('Reschedule notice').selectOption('168');
+          await page.getByText('Clients who cancel at least 3 days ahead get their deposit back; later, you keep it.', { exact: false }).waitFor();
+          await page.getByLabel('Clients can move a booking').selectOption('168');
           if (shots) await page.locator('#deposit-refund').scrollIntoViewIfNeeded().then(() => page.screenshot({ path: `${shots}/settings.png` }));
-          await page.locator('form:has(#deposit-refund) button[type="submit"]').click();
+          await page.locator('section[aria-labelledby="cancelling-title"]').getByRole('button', { name: 'Save', exact: true }).click();
           await new Promise(r => setTimeout(r, 500));
           let saved = calls.filter(c => Array.isArray(c) && c[0] === 'profile').pop();
           assert.ok(saved, 'Settings saved');
           assert.equal(saved[1].deposit_refundable, true);
           assert.equal(saved[1].reschedule_window_hours, 72);
           assert.equal(saved[1].reschedule_notice_hours, 168);
-          // Never: the deposit is kept, the notice stays as it was. (Saving closed the section.)
-          await page.getByRole('button', { name: 'Change' }).first().click();
+          // Never: the deposit is kept, the notice stays as it was.
           await refund.selectOption('never');
-          await page.getByText('You keep the deposit whenever the client cancels.', { exact: false }).waitFor();
-          await page.locator('form:has(#deposit-refund) button[type="submit"]').click();
+          await page.getByText('You keep the deposit when a client cancels.', { exact: false }).waitFor();
+          await page.locator('section[aria-labelledby="cancelling-title"]').getByRole('button', { name: 'Save', exact: true }).click();
           await new Promise(r => setTimeout(r, 500));
           saved = calls.filter(c => Array.isArray(c) && c[0] === 'profile').pop();
           assert.equal(saved[1].deposit_refundable, false);
