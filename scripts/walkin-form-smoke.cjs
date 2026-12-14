@@ -19,7 +19,7 @@ const template = { id: 'tmpl-1', name: 'Walk-in consent', requires_signature: fa
   const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for (const width of [390, 1280]) {
-      const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'en-AU' }) // an Australian studio's iPad: phone numbers default to +61;
+      const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'en-AU', timezoneId: 'Australia/Melbourne' }); // an Australian studio's iPad: phone numbers default to +61 (from the time zone)
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       const posts = []; let busy = width === 390;
       await context.route('**/*', route => {
