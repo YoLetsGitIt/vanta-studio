@@ -104,7 +104,7 @@ async function contained(page, label) {
           await page.keyboard.press('Escape');
           await page.getByRole('button', { name: 'New booking', exact: true }).click();
           await closeAppointment(page);
-          await page.screenshot({ path: `/private/tmp/studio-landscape-home-${width}.png` });
+          await page.screenshot({ path: `${require('node:os').tmpdir()}/studio-landscape-home-${width}.png` });
         }
         if (route === 'settings') {
           // Phones show a list of sections; open each one directly.
@@ -164,11 +164,11 @@ async function contained(page, label) {
               assert.ok(bounds.y + bounds.height <= nav.y + 1, 'Calendar stays above bottom navigation');
             }
           }
-          if (height < width && mobile) await page.screenshot({ path: `/private/tmp/studio-landscape-schedule-${width}.png` });
+          if (height < width && mobile) await page.screenshot({ path: `${require('node:os').tmpdir()}/studio-landscape-schedule-${width}.png` });
           // (Month view is hidden for now.)
         }
         if (height < width && mobile && ['appointments', 'clients', 'home'].includes(route)) {
-          await page.screenshot({ path: `/private/tmp/studio-landscape-${route}-${width}.png` });
+          await page.screenshot({ path: `${require('node:os').tmpdir()}/studio-landscape-${route}-${width}.png` });
         }
         if (route === 'appointments') {
           await page.locator('.studio-booking-row').first().click();
@@ -189,7 +189,7 @@ async function contained(page, label) {
           assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
           await page.getByRole('button', { name: 'Close client details' }).click();
         }
-        if (width <= 390) await page.screenshot({ path: `/private/tmp/studio-mobile-${route}.png` });
+        if (width <= 390) await page.screenshot({ path: `${require('node:os').tmpdir()}/studio-mobile-${route}.png` });
       }
       console.log(`Layout and detail checks passed at ${width}x${height}`);
     }
