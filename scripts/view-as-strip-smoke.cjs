@@ -1,4 +1,4 @@
-// Viewing a studio as the founder: the "view only" notice is a thin strip above the page,
+// Viewing a studio as the founder: the "Viewing as" notice is a thin strip above the page,
 // in the flow, so it never covers the header or what is being viewed — on phones and desktop.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
@@ -40,7 +40,7 @@ const ID = '22222222-2222-4222-8222-222222222222';
       // Nothing below it is covered: whatever sits just under the strip isn't the strip.
       const under = await page.evaluate(y => { const el = document.elementFromPoint(20, y); return !!el?.closest('.studio-view-as'); }, box.y + box.height + 2);
       assert.equal(under, false, 'content starts below the strip');
-      assert.ok(await strip.getByText(/view only/i).isVisible());
+      assert.ok(await strip.getByText(/changes save to their studio/i).isVisible()); // view-as can edit since 2026-12-07
       assert.ok(await strip.getByRole('button', { name: 'Exit' }).isVisible());
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways scroll');
       await page.screenshot({ path: `${process.env.SHOT_DIR || '/tmp'}/view-as-${vp.width}.png` });

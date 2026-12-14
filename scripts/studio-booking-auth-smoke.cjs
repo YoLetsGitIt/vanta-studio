@@ -244,7 +244,7 @@ async function signIn(page) {
       if (details.missing.includes('Date of birth')) await fillDob(page, '1990-01-01');
       if (details.missing.includes('Phone')) {
         await page.getByRole('combobox', { name: 'Phone country code' }).selectOption('AU');
-        await page.getByPlaceholder('555 0100').fill('400123456');
+        await page.locator('input[type="tel"]').first().fill('400123456');
       }
       if (details.missing.length) {
         await page.screenshot({ path: `${output}/${details.label.toLowerCase().replaceAll(' ', '-')}.png`, fullPage: true });
@@ -292,7 +292,7 @@ async function signIn(page) {
       await fillName(page, 'Guest Client');
       await fillDob(page, '1992-03-04');
       await page.getByRole('combobox', { name: 'Phone country code' }).selectOption('AU');
-      await page.getByPlaceholder('555 0100').fill('400999888');
+      await page.locator('input[type="tel"]').first().fill('400999888');
       await page.getByRole('button', { name: 'Forearm', exact: true }).click();
       await page.locator('textarea').first().fill('Fine line swallow');
       await email.fill('not-an-email');

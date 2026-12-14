@@ -79,7 +79,7 @@ const demos=[
   ['Preview your data before you import.',async p=>{await point(p,p.getByRole('button',{name:/Preview/,exact:false}),true);await p.locator('[data-demo-focus]').evaluate(e=>e.scrollTo({top:0,behavior:'smooth'}));}],
  ]},
 ];
-async function run(){const browser=await chromium.launch();const manifest={};try{for(const demo of demos.filter(d=>!process.argv[2]||process.argv.slice(2).includes(d.id))){
+async function run(){const browser=await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});const manifest={};try{for(const demo of demos.filter(d=>!process.argv[2]||process.argv.slice(2).includes(d.id))){
  const context=await contextFor(browser,{viewport:{width:1100,height:800},deviceScaleFactor:1,recordVideo:{dir:raw,size:{width:1100,height:800}},respond:fixtures(),signed:true,booking:{status:'confirmed',chosen_time:'2026-10-09T10:00:00+11:00'}});
  await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:base});
  await context.addInitScript(()=>sessionStorage.setItem('financial_unlocked','1'));

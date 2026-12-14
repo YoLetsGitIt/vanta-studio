@@ -6,7 +6,7 @@ const { setup } = require('./polish-fixtures.cjs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3058';
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for (const width of [390, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 1000 }, isMobile: width < 800, hasTouch: width < 800 });
@@ -39,7 +39,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3058';
 
       // Edit Jamie; out-of-range values are caught before saving.
       await card.getByRole('button', { name: 'Edit commission for Jamie Lee' }).click();
-      const studioRate = card.getByLabel('Studio & walk-in: studio share for this artist');
+      const studioRate = card.getByLabel('Studio bookings & walk-ins: studio share for this artist');
       assert.equal(await studioRate.inputValue(), '25');
       await studioRate.fill('120');
       const before = writes.length;

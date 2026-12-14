@@ -16,7 +16,7 @@ const template = { id: 'tmpl-1', name: 'Walk-in consent', requires_signature: fa
 ] };
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for (const width of [390, 1280]) {
       const context = await browser.newContext({ viewport: { width, height: 900 } });
@@ -61,7 +61,7 @@ const template = { id: 'tmpl-1', name: 'Walk-in consent', requires_signature: fa
       await page.getByPlaceholder('Last name', { exact: true }).fill('Client');
       await fillDob(page, '1994-05-06');
       await page.getByPlaceholder('you@example.com').fill('walkin@example.test');
-      await page.getByPlaceholder('555 0100').fill('400111222');
+      await page.locator('input[type="tel"]').first().fill('400111222');
       await page.getByRole('button', { name: 'Forearm', exact: true }).click();
       await page.getByRole('button', { name: 'Yes', exact: true }).click();
       // The artist is required and comes before the consent form.

@@ -13,7 +13,7 @@ async function withPushMocks(context, calls) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     // Android / desktop Chrome: turn on, send a test, turn off.
     {

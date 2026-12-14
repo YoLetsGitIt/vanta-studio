@@ -50,7 +50,7 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, ...(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {}) });
   try {
     for (const width of [390, 1280]) {
       const {context,writes} = await mockContext(browser,width);

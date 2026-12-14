@@ -12,7 +12,7 @@ const pending = { id:'local-booking', status:'pending', session_type:'piercing',
 const consent = { id:'local-consent',type:'consent',name:'Local consent',requires_signature:true,fields:[] };
 const results=[];
 (async()=>{
- const browser=await chromium.launch();
+ const browser=await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
  async function run(name, action, {site='studio',lang='en',width=390,auth=true}={}) {
   // Website pages (vanta.tattoo) only run when the website is served too.
   if(!process.env.PUBLIC_TEST_URL&&!process.env.VANTA_PUBLIC_TEST_URL&&/\bweb\s*\+/.test(action.toString())){console.log('SKIP',name,'(website page: set PUBLIC_TEST_URL)');return;}

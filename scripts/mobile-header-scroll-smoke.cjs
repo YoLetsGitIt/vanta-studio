@@ -7,7 +7,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3058';
 const shots = process.env.STUDIO_QA_OUTPUT;
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await setup(context);

@@ -26,7 +26,7 @@ function respond(url) {
   if(p.endsWith('/reimbursements'))return {reimbursements:[]};
 }
 (async()=>{
-  const browser=await chromium.launch();
+  const browser=await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for(const mobile of [false,true])for(const [file,route,selector] of [
       ['schedule','schedule','.studio-schedule-page'],['artists','artists','.studio-artists-page'],

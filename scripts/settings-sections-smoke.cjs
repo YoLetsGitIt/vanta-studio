@@ -15,7 +15,7 @@ const expected = {
 };
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await setup(desktop);

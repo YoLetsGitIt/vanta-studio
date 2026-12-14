@@ -39,6 +39,14 @@ const template = () => ({
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/settings?tab=consent`, { waitUntil: 'networkidle' });
+      if (phone) {
+        // The builder is computer-only: phones are told to open it on a computer.
+        await page.getByText(/Open Vanta Studio on a computer to use it/).first().waitFor();
+        assert.equal(await page.getByRole('region', { name: 'Consent form editor' }).count(), 0);
+        console.log(`PASS consent form editor ${width}px ${theme}: computer-only note on phones`);
+        await context.close();
+        continue;
+      }
       const editor = page.getByRole('region', { name: 'Consent form editor' });
       const title = editor.getByRole('textbox', { name: 'Form name' });
       await title.waitFor();

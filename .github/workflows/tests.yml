@@ -1,0 +1,59 @@
+name: Studio tests
+
+# Every push to staging and main, and every pull request: unit tests, the production
+# build, then every browser test (scripts/*-smoke.cjs) against the built site, except
+# those listed in scripts/smoke-quarantine.txt. The tests fake every server and sign-in
+# call, so no real backend, database or keys are used.
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+
+concurrency:
+  group: studio-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Unit tests
+        run: node --test scripts/*.test.mjs
+
+      # Public values only: the tests fake every request. The Supabase address matches
+      # the session the test fixtures set up.
+      - name: Build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://aznxvdnpvbcofaqxgmtu.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-key
+          NEXT_PUBLIC_BACKEND_URL: https://api.ci.invalid
+        run: npm run build
+
+      - name: Install the test browser
+        run: |
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        env:
+          SMOKE_LOGS: smoke-logs
+          SMOKE_PARALLEL: "2"
+        run: bash scripts/ci-smokes.sh
+
+      - name: Keep the test logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-logs
+          path: smoke-logs
+          retention-days: 7

@@ -6,6 +6,11 @@ const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright')
 const { setup } = require('./polish-fixtures.cjs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3029';
 
+// The price follows the length a moment after it changes (an effect): wait up to 2s.
+async function settle(input, want) {
+  for (let i = 0; i < 20 && (await input.inputValue()) !== want; i++) await new Promise(r => setTimeout(r, 100));
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE });
   try {
@@ -29,7 +34,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3029';
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
-      await page.locator('[data-tour-settings-tab="booking"]').first().click(); // appointment types live on the Booking tab
+      await page.locator('[data-tour-settings-tab="types"]').first().click(); // appointment types have their own tab
       await page.getByRole('group', { name: 'All tattooers' }).waitFor();
       assert.ok(await page.getByRole('group', { name: 'All tattooers' }).getByText('No price').isVisible(), `${width}: an old quoted type reads No price`);
 
@@ -76,8 +81,10 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3029';
       let form = page.getByRole('form', { name: 'Change Full day' });
       assert.equal(await form.getByLabel(/Price/).inputValue(), '1400', `${width}: saved price kept`);
       await form.getByLabel('Hours').selectOption('6');
+      await settle(form.getByLabel(/Price/), '900');
       assert.equal(await form.getByLabel(/Price/).inputValue(), '900', `${width}: 6 h of $150/h`);
       await form.getByLabel('Minutes').selectOption('30');
+      await settle(form.getByLabel(/Price/), '975');
       assert.equal(await form.getByLabel(/Price/).inputValue(), '975', `${width}: 6.5 h`);
       await form.getByRole('button', { name: 'Save' }).click();
       await form.waitFor({ state: 'detached' });

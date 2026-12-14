@@ -15,7 +15,7 @@ const template = { id: 'tmpl-1', name: 'Consent', is_required: true, requires_si
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for (const width of [390, 1280]) {
       const context = await browser.newContext({ viewport: { width, height: 900 } });
@@ -39,7 +39,7 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       await fillName(page, 'Guest Client');
       await fillDob(page, '1992-03-04');
       await page.getByPlaceholder('you@example.com').fill('guest@example.test');
-      await page.getByPlaceholder('555 0100').fill('400999888');
+      await page.locator('input[type="tel"]').first().fill('400999888');
       await page.getByRole('button', { name: 'Forearm', exact: true }).click();
       await page.locator('textarea').first().fill('Fine line swallow');
       await page.getByText('I have read and agreed', { exact: false }).first().click();
