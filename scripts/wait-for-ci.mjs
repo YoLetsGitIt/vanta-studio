@@ -8,7 +8,7 @@ import { execSync } from 'node:child_process';
 const out = cmd => execSync(cmd, { encoding: 'utf8' }).trim();
 const [workflow, shaArg] = process.argv.slice(2);
 if (!workflow) { console.error('usage: wait-for-ci.mjs <workflow file> [commit]'); process.exit(2); }
-const sha = shaArg || out('git rev-parse HEAD');
+const sha = out(`git rev-parse ${shaArg || 'HEAD'}`); // GitHub matches full commit ids only
 const remote = out('git remote get-url origin');
 const repo = remote.replace(/^.*github\.com[:/]/, '').replace(/\.git$/, '');
 
