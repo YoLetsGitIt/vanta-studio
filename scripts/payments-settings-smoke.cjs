@@ -48,22 +48,24 @@ const base = process.env.STUDIO_TEST_URL || process.env.VANTA_STUDIO_TEST_URL ||
 
       if (!connected) {
         await section.getByRole('button', { name: 'Connect Stripe' }).waitFor();
-        await preview.getByText('Pays by PayID').waitFor();
+        await preview.getByText(/^PayID/).first().waitFor();
         assert.equal(await section.getByRole('switch', { name: 'Card or PayTo' }).count(), 0, 'no card switch before Stripe');
-        await section.getByText(/Clients can pay deposits by PayID\.$/).waitFor();
+        await section.getByText('PayID', { exact: true }).first().waitFor();
+        assert.equal(await section.locator('dd').first().innerText(), 'PayID');
         console.log(`PASS not connected: PayID on without Stripe at ${width}px`);
       } else {
         const card = section.getByRole('switch', { name: 'Card or PayTo' });
         assert.equal(await card.getAttribute('aria-checked'), 'true');
-        await section.getByText(/Clients can pay deposits by card \/ PayTo or PayID\. Clients pay the platform fee/).waitFor();
+        assert.equal(await section.locator('dd').first().innerText(), 'Card / PayTo, PayID');
+        assert.equal(await section.locator('dd').nth(1).innerText(), 'Paid by the client');
         // Platform fee example and who pays it.
         await section.getByText('Who pays the platform fee', { exact: true }).waitFor();
         await section.locator('#fee-example-deposit').fill('250');
         await preview.getByText('$258.00', { exact: true }).waitFor();
-        await preview.getByText('Or by PayID').waitFor();
+        await preview.getByText(/^PayID/).first().waitFor();
         await section.getByRole('radio', { name: /The studio/ }).click();
-        await preview.getByText('Covered by you', { exact: true }).waitFor();
-        await preview.getByText(/You receive \$242\.00 in Stripe/).waitFor();
+        
+        await preview.getByText('Fee covered by you: you receive $242.00').waitFor();
         // Bank transfer on too, with its details: all three together.
         await bank.click();
         await section.getByRole('button', { name: 'Save', exact: true }).click();
@@ -71,7 +73,7 @@ const base = process.env.STUDIO_TEST_URL || process.env.VANTA_STUDIO_TEST_URL ||
         await section.getByRole('textbox', { name: 'Account name' }).fill('Ink Studio Pty Ltd');
         await section.getByRole('textbox', { name: 'Account number' }).fill('12345678');
         await section.getByRole('button', { name: 'Save', exact: true }).click();
-        await section.getByText(/Clients can pay deposits by card \/ PayTo, PayID or bank transfer\./).waitFor();
+        await section.locator('dd', { hasText: 'Card / PayTo, PayID, Bank transfer' }).waitFor();
         const body = puts.at(-1);
         assert.equal(body.card_enabled, true);
         assert.equal(body.payid_enabled, true);
@@ -80,7 +82,7 @@ const base = process.env.STUDIO_TEST_URL || process.env.VANTA_STUDIO_TEST_URL ||
         // Card off: PayID and bank stay.
         await card.click();
         await section.getByRole('button', { name: 'Save', exact: true }).click();
-        await section.getByText(/Clients can pay deposits by PayID or bank transfer\.$/).waitFor();
+        await section.locator('dd', { hasText: /^PayID, Bank transfer$/ }).waitFor();
         assert.equal(puts.at(-1).card_enabled, false);
         if (process.env.STUDIO_QA_OUTPUT) await section.screenshot({ path: `${process.env.STUDIO_QA_OUTPUT}/payments-mix-${width}.png` });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'No sideways scroll');

@@ -9,7 +9,7 @@ import Button from '@/components/ui/Button';
 import { getDepositMethods, updateDepositMethods } from '@/lib/api';
 import { bookingFee, money } from '@/lib/booking-fee.mjs';
 import { showFeedback } from '@/lib/feedback';
-import SettingsRow from '@/components/settings/SettingsRow';
+import SettingsRow, { Facts } from '@/components/settings/SettingsRow';
 import st from './DepositPaymentOptions.module.css';
 
 const EXAMPLE_DEPOSIT = '100';
@@ -80,40 +80,50 @@ export default function DepositPaymentOptions({ styles: s, stripe }) {
     }
   }
 
-  // In words, for the label column: what clients are offered once saved, and the fee.
-  const feeLine = saved.card_enabled && stripeActive
-    ? (saved.booking_fee_payer === 'business' ? ' The studio pays the platform fee on card and PayTo.' : ' Clients pay the platform fee on card and PayTo.')
-    : '';
+  // For the label column: what clients are offered once saved, and who pays the fee.
+  const savedCard = saved.card_enabled && stripeActive;
+  const savedWays = [savedCard && 'Card / PayTo', saved.payid_enabled && saved.payid && 'PayID', saved.bank_enabled && saved.bank_account_number && 'Bank transfer'].filter(Boolean);
+  const facts = [
+    ['Ways to pay', savedWays.length ? savedWays.join(', ') : 'None yet'],
+    ...(savedCard ? [['Platform fee', saved.booking_fee_payer === 'business' ? 'Paid by the studio' : 'Paid by the client']] : []),
+  ];
   const cardOn = form.card_enabled && stripeActive;
-  const manualOn = (form.payid_enabled && !!form.payid.trim()) || (form.bank_enabled && !!form.bank_account_number.trim());
+  const manualWays = [form.payid_enabled && form.payid.trim() && 'PayID', form.bank_enabled && form.bank_account_number.trim() && 'bank transfer'].filter(Boolean);
+  const manualOn = manualWays.length > 0;
 
   return (
     <SettingsRow
       first
       id="deposits"
       title="Deposits"
-      description="How clients pay you a deposit when they book. Turn on as many ways as you like; clients see every one that’s on."
-      summary={summary + feeLine}
+      description="How clients pay a deposit when they book. They see every way you turn on."
+      summary={<Facts items={facts} />}
       summaryTone={summaryOk ? undefined : 'warn'}
       aside={
         <div className={st.preview} aria-label="What your client sees" role="group">
-          <span className={st.previewTitle}>What your client sees</span>
-          <label className={st.previewRow} htmlFor="fee-example-deposit">
-            <span>Deposit</span>
+          <label className={st.previewHead} htmlFor="fee-example-deposit">
+            <span>What a client pays for a</span>
             <span className={st.previewAmount}>
               <span aria-hidden="true">$</span>
-              <input id="fee-example-deposit" inputMode="decimal" value={example}
+              <input id="fee-example-deposit" inputMode="decimal" value={example} aria-label="Example deposit"
                 onChange={e => { const v = e.target.value.replace(/[^\d.]/g, ''); if (/^\d{0,6}(\.\d{0,2})?$/.test(v)) setExample(v); }}
                 onBlur={() => { if (!example) setExample(EXAMPLE_DEPOSIT); }} />
             </span>
+            <span>deposit</span>
           </label>
-          {cardOn && <>
-            <div className={st.previewRow}><span>Platform fee</span><span>{studioPays ? 'Covered by you' : money(fee)}</span></div>
-            <div className={`${st.previewRow} ${st.previewTotal}`}><span>Pays by card or PayTo</span><span>{money(clientPays)}</span></div>
-          </>}
-          {manualOn && <div className={`${st.previewRow} ${cardOn ? '' : st.previewTotal}`}><span>{cardOn ? 'Or by ' : 'Pays by '}{[form.payid_enabled && form.payid.trim() && 'PayID', form.bank_enabled && form.bank_account_number.trim() && 'bank transfer'].filter(Boolean).join(' or ')}</span><span>{money(deposit)}</span></div>}
+          {cardOn && (
+            <div className={st.previewRow}>
+              <span>Card or PayTo<small>{studioPays ? `Fee covered by you: you receive ${money(youReceive)}` : `Includes the ${money(fee)} platform fee`}</small></span>
+              <span>{money(clientPays)}</span>
+            </div>
+          )}
+          {manualOn && (
+            <div className={st.previewRow}>
+              <span>{manualWays.join(' or ').replace(/^./, c => c.toUpperCase())}<small>No fee, straight to you</small></span>
+              <span>{money(deposit)}</span>
+            </div>
+          )}
           {!cardOn && !manualOn && <p className={st.previewNote}>Nothing yet: turn on a way to pay.</p>}
-          {cardOn && <p className={st.previewNote}>You receive {money(youReceive)} in Stripe{manualOn ? `, or ${money(deposit)} paid straight to you` : ''}.</p>}
         </div>
       }
       footer={<>

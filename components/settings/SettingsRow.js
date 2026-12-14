@@ -11,10 +11,10 @@ export default function SettingsRow({ id, title, description, summary, summaryTo
         <h2 id={`${id}-title`} className={st.title}>{title}</h2>
         {description && <p className={st.desc}>{description}</p>}
         {summary && (
-          <p className={st.summary} data-tone={summaryTone || undefined} role="status">
+          <div className={st.summary} data-tone={summaryTone || undefined} role="status">
             <span className={st.summaryLead}>Right now</span>
             {summary}
-          </p>
+          </div>
         )}
         {aside}
       </div>
@@ -36,5 +36,14 @@ export function SettingLine({ title, htmlFor, children, control, first }) {
       </div>
       {control && <div className={st.lineControl}>{control}</div>}
     </div>
+  );
+}
+
+// "Right now" as short label / value lines instead of a sentence.
+export function Facts({ items }) {
+  return (
+    <dl className={st.facts}>
+      {items.map(([label, value]) => [<dt key={`${label}-t`}>{label}</dt>, <dd key={`${label}-d`}>{value}</dd>])}
+    </dl>
   );
 }
