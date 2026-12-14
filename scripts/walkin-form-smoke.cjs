@@ -92,7 +92,7 @@ const template = { id: 'tmpl-1', name: 'Walk-in consent', requires_signature: fa
       await page.getByLabel('Suburb or city', { exact: false }).fill('Carlton');
       await page.getByLabel('Postcode', { exact: false }).fill('3053');
       assert.equal(await page.locator('#booking-blocker').isVisible(), true, 'Still needed before agreeing to the consent form');
-      await page.getByText('Please confirm you have read and agreed to "Walk-in consent".').waitFor();
+      await page.getByText('Please confirm you have read and agreed to “Walk-in consent”.').waitFor();
       await page.getByText('I have read and agreed', { exact: false }).first().click();
       assert.equal(await page.locator('#booking-blocker').isVisible(), false, 'Ready once everything required is filled in');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

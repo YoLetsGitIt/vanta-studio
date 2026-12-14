@@ -11,7 +11,7 @@ node scripts/serve-static.cjs out "$PORT" > "$LOGS/server.log" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null' EXIT
 for i in $(seq 1 50); do curl -sf "http://127.0.0.1:$PORT/" >/dev/null && break; sleep 0.2; done
-export STUDIO_TEST_URL="http://127.0.0.1:$PORT" VANTA_STUDIO_TEST_URL="http://127.0.0.1:$PORT" PUBLIC_TEST_URL="http://127.0.0.1:$PORT" VANTA_PUBLIC_TEST_URL="http://127.0.0.1:$PORT"
+export STUDIO_TEST_URL="http://127.0.0.1:$PORT" VANTA_STUDIO_TEST_URL="http://127.0.0.1:$PORT" PUBLIC_TEST_URL="http://127.0.0.1:$PORT"
 export VANTA_PLAYWRIGHT_PATH="${STUDIO_PLAYWRIGHT_PATH:-}" PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="${STUDIO_CHROMIUM_EXECUTABLE:-}" CHROMIUM_PATH="${STUDIO_CHROMIUM_EXECUTABLE:-}"
 quarantined() { grep -qE "^$1([[:space:]]|$)" scripts/smoke-quarantine.txt; }
 failed=()

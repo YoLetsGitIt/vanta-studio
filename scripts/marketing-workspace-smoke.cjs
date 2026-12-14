@@ -117,7 +117,19 @@ async function screenshot(page, name) {
 (async () => {
   const browser = await (process.env.STUDIO_BROWSER === 'webkit' ? webkit : chromium).launch({ headless: true, ...(process.env.STUDIO_CHROMIUM_EXECUTABLE && process.env.STUDIO_BROWSER !== 'webkit' ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {}) });
   try {
-    for (const width of cases('back') ? [390, 1440] : []) {
+    for (const width of cases('phone') ? [320, 390] : []) {
+      // Marketing needs a computer: phones get a short note instead of the workspace.
+      const { context, page, writes, errors } = await setup(browser, width);
+      await page.goto(`${base}/dashboard/marketing.html`, { waitUntil: 'networkidle' });
+      await page.getByRole('heading', { name: 'Marketing is on your computer', exact: true }).waitFor();
+      assert.equal(await page.getByRole('navigation', { name: 'Email campaigns', exact: true }).count(), 0);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      assert.deepEqual(writes, []);
+      assert.deepEqual(errors, []);
+      console.log(`PASS ${width}px: phones are told to use Marketing on a computer`);
+      await context.close();
+    }
+    for (const width of cases('back') ? [834, 1440] : []) {
       const initialTemplates = [
         { id: 'saved-one', name: 'Saved one', subject: 'First subject', body: 'First message' },
         { id: 'saved-two', name: 'Saved two', subject: 'Second subject', body: 'Second message' },
@@ -180,7 +192,7 @@ async function screenshot(page, name) {
       console.log(`PASS back from saved/example templates, keyboard entry, discard/cancel, reselection and fresh audience at ${width}px`);
       await context.close();
     }
-    for (const width of cases('library') ? [390, 1440] : []) {
+    for (const width of cases('library') ? [834, 1440] : []) {
       const initialTemplates = [
         { id: 'saved-one', name: 'Saved one', subject: 'First subject', body: 'First message' },
         { id: 'saved-two', name: 'Saved two', subject: 'Second subject', body: 'Second message' },
@@ -243,7 +255,7 @@ async function screenshot(page, name) {
       console.log(`PASS collapsible library, hidden examples after selection, keyboard control, delete cancel/failure/retry and draft retention at ${width}px`);
       await context.close();
     }
-    for (const width of cases('personalisation') ? [390, 1440] : []) {
+    for (const width of cases('personalisation') ? [834, 1440] : []) {
       const { context, page, writes, unexpected, errors } = await setup(browser, width);
       await page.goto(`${base}/dashboard/marketing.html`, { waitUntil: 'networkidle' });
       await writeTemplate(page);
@@ -287,7 +299,7 @@ async function screenshot(page, name) {
       console.log(`PASS all ten fields insert at cursor in message/subject, persist, use sample preview and switch real-client preview IDs at ${width}px`);
       await context.close();
     }
-    for (const width of cases('navigation') ? [320, 390, 834, 1440] : []) {
+    for (const width of cases('navigation') ? [834, 1440] : []) {
       for (const theme of ['dark', 'light']) {
         const { context, page, writes, errors, reads } = await setup(browser, width, { theme });
         await page.goto(`${base}/dashboard/marketing.html`, { waitUntil: 'networkidle' });
@@ -318,7 +330,7 @@ async function screenshot(page, name) {
         await context.close();
       }
     }
-    for (const width of cases('flow') ? (process.env.STUDIO_MOBILE_TOUCH ? [320, 390, 844] : [390, 834, 1280]) : []) {
+    for (const width of cases('flow') ? (process.env.STUDIO_MOBILE_TOUCH ? [844] : [834, 1280]) : []) {
       const { context, page, writes, unexpected, errors, reads } = await setup(browser, width);
       await page.goto(`${base}/dashboard/marketing.html`, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Your email campaigns', exact: true }).waitFor();
@@ -390,7 +402,7 @@ async function screenshot(page, name) {
       console.log(`PASS continuous create/edit/send, retained draft/audience, cancel, queue confirmation and dedicated history at ${width}px`);
       await context.close();
     }
-    for (const width of cases('switching') ? [390, 834, 1280] : []) {
+    for (const width of cases('switching') ? [834, 1280] : []) {
       const saved = [
         { id: 'saved-one', name: 'Saved one', subject: 'First subject', body: 'First message' },
         { id: 'saved-two', name: 'Saved two', subject: 'Second subject', body: 'Second message' },
@@ -463,7 +475,7 @@ async function screenshot(page, name) {
       console.log(`PASS template/example switching, real edits, cancelled discard, reverted edits and untouched-example save/continue at ${width}px`);
       await context.close();
     }
-    for (const width of cases('panels') ? [390, 834, 1280, 1920] : []) {
+    for (const width of cases('panels') ? [834, 1280, 1920] : []) {
       for (const theme of ['dark', 'light']) {
         const seed = [
           { id: 'saved-one', name: 'Studio flash day', subject: 'Flash day this Saturday', body: 'Hi {{client_name}},\n\nWe have fresh designs and new availability this Saturday. Reply to reserve a spot.\n\nThanks,\n{{studio_name}}' },
@@ -550,7 +562,7 @@ async function screenshot(page, name) {
         await context.close();
       }
     }
-    for (const width of cases('reveal') ? [390, 1440] : []) {
+    for (const width of cases('reveal') ? [834, 1440] : []) {
       for (const reducedMotion of ['no-preference', 'reduce']) {
         const { context, page, writes, unexpected, errors } = await setup(browser, width, { reducedMotion });
         await page.goto(`${base}/dashboard/marketing.html`, { waitUntil: 'networkidle' });
@@ -589,7 +601,7 @@ async function screenshot(page, name) {
       }
     }
     for (const query of cases('links') ? ['?tab=settings', '?tab=sender', '?mailbox=connected', '?tab=history', '?tab=campaigns'] : []) {
-      const { context, page, writes, errors } = await setup(browser, 390);
+      const { context, page, writes, errors } = await setup(browser, 834);
       await page.goto(`${base}/dashboard/marketing.html${query}`, { waitUntil: 'networkidle' });
       if (query.includes('mailbox')) {
         // A mailbox sign-in that lands on Marketing goes on to the email sender in Settings.
@@ -612,7 +624,7 @@ async function screenshot(page, name) {
       await context.close();
     }
     for (const available of cases('setup') ? [true, false] : []) {
-      const { context, page, writes, errors } = await setup(browser, 390, { ready: false, available });
+      const { context, page, writes, errors } = await setup(browser, 834, { ready: false, available });
       await page.goto(`${base}/dashboard/marketing.html`, { waitUntil: 'networkidle' });
       await writeTemplate(page); await continueFlow(page);
       await page.getByRole('checkbox', { name: /Alice Local/ }).check();
@@ -628,7 +640,7 @@ async function screenshot(page, name) {
       await context.close();
     }
     if (cases('failures')) {
-      const { context, page, writes, unexpected, errors } = await setup(browser, 390, { saveFailures: 1, sendFailures: 1, recipientFailures: 1 });
+      const { context, page, writes, unexpected, errors } = await setup(browser, 834, { saveFailures: 1, sendFailures: 1, recipientFailures: 1 });
       await page.goto(`${base}/dashboard/marketing.html`, { waitUntil: 'networkidle' });
       await writeTemplate(page);
       await page.getByRole('button', { name: 'Continue to clients', exact: true }).click();
@@ -655,7 +667,7 @@ async function screenshot(page, name) {
       ['zh-Hans', '继续选择客户', '检查并发送', '已发邮件', '创建并发送'],
       ['ko', '고객 선택으로 계속', '검토 및 발송', '보낸 이메일', '작성 및 발송']
     ] : []) {
-      const { context, page, errors } = await setup(browser, 390, { lang });
+      const { context, page, errors } = await setup(browser, 834, { lang });
       await page.goto(`${base}/dashboard/marketing.html`, { waitUntil: 'networkidle' });
       await selected(page, 'templates');
       await page.locator('#marketing-template-library button').first().click();

@@ -64,7 +64,9 @@ async function open(browser, { width = 390, signedIn = false, newProfile = false
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${base}${routePath}?s=${studioId}${suffix}`, { waitUntil: 'networkidle' });
-  await page.getByRole(signedIn ? 'button' : 'heading', { name: signedIn ? 'Submit consent' : 'Create an account', exact: true }).waitFor();
+  await page.getByRole('button', { name: signedIn ? 'Submit consent' : 'Continue as guest', exact: true }).waitFor();
+  // Guest is the main action; the email sign-up form opens from the "Create account" link.
+  if (!signedIn) await page.getByRole('button', { name: 'Create account', exact: true }).click();
   return { context, page, calls };
 }
 
@@ -76,8 +78,10 @@ async function open(browser, { width = 390, signedIn = false, newProfile = false
       const { context, page } = await open(browser, { width });
       const apple = page.getByRole('button', { name: 'Continue with Apple', exact: true });
       const google = page.getByRole('button', { name: 'Continue with Google', exact: true });
+      const guest = page.getByRole('button', { name: 'Continue as guest', exact: true });
       assert.equal(await apple.isVisible(), true);
       assert.equal(await google.isVisible(), true);
+      assert.ok((await guest.boundingBox()).y < (await apple.boundingBox()).y, 'Guest is the first choice');
       for (const button of [apple, google]) assert.ok((await button.boundingBox()).height >= 48);
       assert.ok((await google.boundingBox()).y < (await page.getByPlaceholder('Full name', { exact: true }).boundingBox()).y);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
@@ -88,7 +92,7 @@ async function open(browser, { width = 390, signedIn = false, newProfile = false
       assert.ok(submitBox.y >= 0 && submitBox.y + submitBox.height <= 900);
       await page.screenshot({ path: `${output}/signup-footer-${width}.png` });
       await page.getByRole('button', { name: 'Already have an account? Sign in', exact: true }).click();
-      await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Sign in & continue', exact: true }).waitFor();
       assert.equal(await apple.isVisible(), true);
       assert.equal(await google.isVisible(), true);
       assert.equal(await page.getByPlaceholder('Full name', { exact: true }).count(), 0);
@@ -184,7 +188,7 @@ async function open(browser, { width = 390, signedIn = false, newProfile = false
       const { context, page, calls } = await open(browser, { signedIn: true });
       const before = page.url();
       await page.getByRole('button', { name: 'Log out', exact: true }).click();
-      await page.getByRole('heading', { name: 'Create an account', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Continue as guest', exact: true }).waitFor();
       assert.equal(page.url(), before);
       assert.equal(await page.getByRole('button', { name: 'Submit consent', exact: true }).count(), 0);
       assert.equal(await page.getByRole('button', { name: 'Log out', exact: true }).count(), 0);

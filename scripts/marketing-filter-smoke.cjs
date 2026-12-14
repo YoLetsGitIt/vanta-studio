@@ -12,7 +12,7 @@ const clients=[client('alice','Alice Recent',3,5,7,100),client('bob','Bob Lapsed
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.STUDIO_CHROMIUM_EXECUTABLE?{executablePath:process.env.STUDIO_CHROMIUM_EXECUTABLE}:{})});
  try{
-  for(const width of [390,1440]){
+  for(const width of [834,1440]){
    const context=await browser.newContext({viewport:{width,height:1000},timezoneId:'Australia/Melbourne'});await setup(context);
    const writes=[],errors=[];let saved=[];let list=clients;
    await context.route('**/studio/me/marketing/**',async route=>{
