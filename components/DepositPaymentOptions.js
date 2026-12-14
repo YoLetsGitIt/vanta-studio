@@ -143,12 +143,7 @@ export default function DepositPaymentOptions({ styles: s, stripe }) {
             <span aria-hidden="true" style={o.wayIcon}><BankIcon /></span>
             <span style={o.wayText}>
               <span style={o.wayName}>PayTo <span style={o.tag}>from their bank account</span></span>
-              <span style={o.hint}>Pays straight from their bank account, no card needed. PayTo is built into Australian banks, so the client approves the payment in their own banking app.</span>
-              <ol style={o.steps}>
-                <li>At checkout they choose PayTo and enter their BSB and account number, or their PayID.</li>
-                <li>Their bank asks them to approve the payment in the banking app.</li>
-                <li>The booking is confirmed once the money arrives.</li>
-              </ol>
+              <span style={o.hint}>Straight from their bank account, no card needed: they approve it in their banking app, and the booking is confirmed once the money arrives.</span>
             </span>
           </li>
         </ul>
@@ -173,7 +168,9 @@ export default function DepositPaymentOptions({ styles: s, stripe }) {
           })}
         </div>
 
-        <div style={o.calc} aria-live="polite">
+        <details style={{ maxWidth: 480 }}>
+        <summary style={o.summaryToggle}>See what the client pays</summary>
+        <div style={{ ...o.calc, marginTop: '0.6rem' }} aria-live="polite">
           <label style={o.calcRow} htmlFor="fee-example-deposit">
             <span>Deposit</span>
             <span className="studio-quote-money" style={o.amountInput}>
@@ -203,6 +200,7 @@ export default function DepositPaymentOptions({ styles: s, stripe }) {
             {' '}Try any amount: it’s only an example.
           </p>
         </div>
+        </details>
       </div>
       </> : <>
         {/* Straight to the studio: its own PayID and bank details */}
@@ -359,6 +357,7 @@ const o = {
   input: { width: 84, border: 'none', background: 'transparent', color: 'var(--text)', fontSize: '0.92rem', fontWeight: 600, fontFamily: 'inherit', textAlign: 'right', fontVariantNumeric: 'tabular-nums' },
   footer: { display: 'flex', alignItems: 'center', gap: '0.75rem' },
   summary: { margin: 0, fontSize: '0.9rem', color: 'var(--text)' },
+  summaryToggle: { cursor: 'pointer', fontSize: '0.86rem', fontWeight: 600, color: 'var(--text)' },
   summaryWarn: { color: 'var(--color-warning)' },
   method: { display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0.9rem 1rem', borderRadius: 12, border: '1px solid var(--border-faint)', background: 'var(--bg-base)' },
   methodHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' },

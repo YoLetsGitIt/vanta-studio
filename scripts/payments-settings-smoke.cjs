@@ -56,6 +56,7 @@ const base = process.env.STUDIO_TEST_URL || process.env.VANTA_STUDIO_TEST_URL ||
         console.log(`PASS not connected: Straight to you by PayID without Stripe at ${width}px`);
       } else {
         await section.getByText('Stripe connected', { exact: true }).waitFor();
+        await section.getByText('See what the client pays').click();
         await section.locator('#fee-example-deposit').fill('250');
         assert.match(await text(), /Client pays \$258\.00/);
         await section.getByRole('radio', { name: /The studio/ }).click();
