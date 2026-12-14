@@ -26,6 +26,13 @@ const shots = process.env.STUDIO_QA_OUTPUT;
     await group.getByText('Saved', { exact: true }).waitFor();
     assert.equal(puts.at(-1).accent_color, '#ff3366');
     if (shots) await page.getByRole('region', { name: /Booking form/ }).or(page.locator('section[aria-labelledby="booking-form-title"]')).first().screenshot({ path: `${shots}/booking-form-colours.png` });
+    // Add it to your website: the no-code Book now link comes first, then the code.
+    const site = page.getByRole('group', { name: 'Add it to your website' });
+    await site.getByText('Easiest: a Book now button').waitFor();
+    const link = await site.locator('span').filter({ hasText: /^https?:\/\// }).first().innerText();
+    assert.match(link, /^https?:\/\/\S+$/, `booking link shown: ${link}`);
+    await site.getByRole('button', { name: 'Copy link' }).waitFor();
+    if (shots) await site.screenshot({ path: `${shots}/website-book-now.png` });
     // The same colour shows in Studio → Logo and colours.
     await page.goto(`${base}/dashboard/settings?tab=studio`, { waitUntil: 'networkidle' });
     assert.deepEqual(errors, []);
