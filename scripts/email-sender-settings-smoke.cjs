@@ -5,7 +5,7 @@ const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright')
 const { setup } = require('./polish-fixtures.cjs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for (const width of [390, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 1000 }, isMobile: width < 800, hasTouch: width < 800 });
@@ -16,6 +16,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       await context.route('**/studio/me/marketing', route => route.fulfill({ json: { available: true, ready: true, domain_available: true, settings,
         stats: { consented_clients: 0, sent_this_month: 0, unsubscribed: 0, failed_this_month: 0 },
         sender_error: "Couldn't send from your Gmail: token revoked", sender_error_at: new Date().toISOString() } }));
+      await context.route('**/studio/me/marketing/mailboxes', route => route.fulfill({ json: { providers: { gmail: true }, connections: [] } }));
       await context.route('**/studio/me/marketing/settings', route => {
         const body = route.request().postDataJSON(); saves.push(body); settings = { ...settings, ...body };
         return route.fulfill({ json: { settings, ready: true } });
@@ -28,7 +29,13 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       await card.getByText(/booking confirmations, offered times, reminders, consent links and marketing/).waitFor();
       // A failed mailbox send is explained, with the fallback that kept clients emailed.
       await card.getByRole('alert').filter({ hasText: /token revoked.*Vanta’s address instead/ }).waitFor();
-      await card.getByText('Vanta’s shared address, with replies going to studio@example.test', { exact: false }).waitFor();
+      // Gmail only for now: no studio-domain / Vanta option to pick.
+      await card.getByRole('heading', { name: 'Send from your Gmail' }).waitFor();
+      await card.getByText('Not connected', { exact: true }).waitFor();
+      await card.getByText(/Until then, they come from Vanta under your studio’s name/).waitFor();
+      assert.equal(await card.getByText('Your studio domain or Vanta').count(), 0);
+      assert.equal(await card.getByText('Send from your own domain').count(), 0);
+      await card.getByRole('button', { name: /Connect Gmail/i }).waitFor();
       // It comes before the reminder switches on the same tab.
       const order = await page.evaluate(() => {
         const sender = document.querySelector('#email-sender');

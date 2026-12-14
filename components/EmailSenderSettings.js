@@ -29,7 +29,7 @@ export default function EmailSenderSettings() {
       </div>
       {data?.sender_error && (
         <p className={styles.notice} role="alert">
-          {mt("{error} Recent emails went out from Vanta’s address instead, with replies still coming to you. Reconnect or choose another way to send.", { error: data.sender_error })}
+          {mt("{error} Recent emails went out from Vanta’s address instead, with replies still coming to you. Reconnect your Gmail below.", { error: data.sender_error })}
         </p>
       )}
       {error && (
