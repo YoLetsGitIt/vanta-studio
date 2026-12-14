@@ -227,7 +227,7 @@ const SETTINGS_TABS = [
   { id: 'walkins',  label: 'Walk-ins',         hint: 'Walk-in link, QR code and form fields' },
   { id: 'consent',  label: 'Consent form',     hint: 'Build the form clients sign' },
   { id: 'messages', label: 'Communication',    hint: 'Usage, emails, reminders and SMS' },
-  { id: 'payments', label: 'Payments',         hint: 'Commission, Stripe and deposit options' },
+  { id: 'payments', label: 'Payments',         hint: 'Deposits, cancellations, commission and recording payments' },
   { id: 'account',  label: 'Account',          hint: 'Account details, billing and preferences' },
 ];
 // Older links (setup checklist, tour, bookmarks) used a single Bookings tab.
@@ -1172,82 +1172,24 @@ export default function SettingsPage() {
 
         {tab === 'payments' && <>
 
-        <section className="settings-span-12" style={s.card}>
+        {/* 1. How clients pay deposits */}
+        <div className="settings-span-12 settings-cell"><DepositPaymentOptions styles={s} stripe={{ status: stripeStatus, connecting: stripeConnecting, error: stripeError, connect: handleStripeConnect, disconnect: handleStripeDisconnect }} /></div>
+
+        {/* 2. Cancelling and moving bookings */}
+        <section className="settings-span-12" style={s.card} aria-labelledby="cancel-title">
           <div style={s.settingsSectionHeader}>
-            <h2 style={s.sectionTitle}>Commission</h2>
-            <p style={s.sectionDesc}>Set the studio share for each booking source. The remainder is paid to the artist. Imported bookings aren’t included in payouts, since they were settled before you moved to Vanta.</p>
+            <h2 id="cancel-title" style={s.sectionTitle}>Cancelling and moving bookings</h2>
+            <p style={s.sectionDesc}>What happens to a deposit when a client cancels, and whether clients can move their own booking. Clients see this before they pay.</p>
           </div>
           <form onSubmit={handleSaveProfile} style={s.paymentsForm}>
-            <div style={s.field}>
-              <div className="studio-commission-grid" style={s.commissionGrid}>
-                {[
-                  { label: 'Studio bookings & walk-ins', description: 'Bookings that come in through the studio, or that the studio adds.', sources: ['Studio', 'Walk-in'], value: walkinCut, set: setWalkinCut },
-                  { label: 'Artists’ own & Vanta app', description: 'Bookings an artist brings in themselves, or that clients make with them in the Vanta app.', sources: ['Artist’s own', 'Vanta app'], value: personalCut, set: setPersonalCut },
-                ].map(({ label, description, sources, value, set }) => {
-                  const parsedValue = parseFloat(value);
-                  const studioShare = Number.isFinite(parsedValue) ? Math.min(100, Math.max(0, parsedValue)) : 0;
-                  const formatShare = share => Number.isInteger(share) ? `${share}%` : `${share.toFixed(1)}%`;
-                  return (
-                    <div key={label} style={s.commissionTile}>
-                      <div style={s.commissionTileHeader}>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={s.commissionTitle}>{label}</div>
-                          <div style={s.commissionDescription}>{description}</div>
-                        </div>
-                        <label style={s.commissionInputWrap}>
-                          <span style={s.visuallyHidden}>{label} studio commission percentage</span>
-                          <input
-                            className="studio-commission-input"
-                            style={s.commissionInput}
-                            type="number" min="0" max="100" step="0.5"
-                            inputMode="decimal"
-                            value={value}
-                            onChange={e => set(e.target.value)}
-                            onKeyDown={e => ['e','E','+','-'].includes(e.key) && e.preventDefault()}
-                            placeholder="0"
-                          />
-                          <span style={s.commissionPercent}>%</span>
-                        </label>
-                      </div>
-                      <div style={s.commissionSplit}>
-                        <span style={s.commissionSplitLabel}>Studio receives <strong style={s.commissionSplitValue}>{formatShare(studioShare)}</strong></span>
-                        <span style={s.commissionSplitLabel}>Artist receives <strong style={s.commissionSplitValue}>{formatShare(100 - studioShare)}</strong></span>
-                      </div>
-                      <div style={s.sourceChips}>
-                        {sources.map(source => <span key={source} style={s.sourceChip}>{source}</span>)}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="studio-payment-setting" style={s.paymentSetting}>
-              <div style={s.paymentSettingCopy}>
-                <label htmlFor="payment-recording-requirement" style={s.paymentSettingTitle}>Payment recording requirement</label>
-                <p style={s.paymentSettingDescription}>
-                  Choose who must record payment before a payout can be processed. With “Studio or artist”, whoever finishes the booking records it and the other doesn’t need to. This only affects bookings completed after you save the change.
-                </p>
-              </div>
-              <select
-                id="payment-recording-requirement"
-                style={s.paymentSettingSelect}
-                value={paymentRecordingReq}
-                onChange={e => setPaymentRecordingReq(e.target.value)}
-              >
-                <option value="studio_only">Studio only</option>
-                <option value="artist_only">Artist only</option>
-                <option value="both">Studio and artist</option>
-                <option value="either">Studio or artist</option>
-              </select>
-            </div>
-            <div className="studio-payment-setting" style={s.paymentSetting}>
+            <div className="studio-payment-setting" style={{ ...s.paymentSetting, paddingTop: 0, borderTop: 'none' }}>
               <div style={s.paymentSettingCopy}>
                 <label htmlFor="deposit-refund" style={s.paymentSettingTitle}>Deposit refund</label>
                 <p style={s.paymentSettingDescription}>
                   {depositRefundable
                     ? `Clients who cancel at least ${CANCEL_NOTICE_LABEL[cancelWindow] ?? `${cancelWindow} hours`} before their appointment get their deposit back. Later than that, you keep it.`
                     : 'You keep the deposit whenever the client cancels.'}
-                  {' '}If you cancel, the client always gets back everything they paid, and you cover the Vanta booking fee on that refund. Clients see this before they pay, and changes only apply to deposits paid after you save.
+                  {' '}If you cancel, the client always gets back everything they paid, and you cover the platform fee on that refund. Clients see this before they pay, and changes only apply to deposits paid after you save.
                 </p>
               </div>
               <select
@@ -1336,14 +1278,102 @@ export default function SettingsPage() {
               );
             })()}
             {profileError && <p style={s.errorText}>{profileError}</p>}
-            <button type="submit" style={s.saveBtn} disabled={saving}>
+            <button type="submit" style={{ ...s.saveBtn, alignSelf: 'flex-start' }} disabled={saving}>
               {saving ? t('saving') : saved ? t('saved') : t('save_changes')}
             </button>
           </form>
         </section>
 
-        <div className="settings-span-12 settings-cell"><DepositPaymentOptions styles={s} stripe={{ status: stripeStatus, connecting: stripeConnecting, error: stripeError, connect: handleStripeConnect, disconnect: handleStripeDisconnect }} /></div>
+        {/* 3. Commission: the studio's share, then per-artist rates */}
+        <section className="settings-span-12" style={s.card} aria-labelledby="commission-title">
+          <div style={s.settingsSectionHeader}>
+            <h2 id="commission-title" style={s.sectionTitle}>Commission</h2>
+            <p style={s.sectionDesc}>The studio’s share of each session. The rest goes to the artist. Imported bookings aren’t included in payouts, since they were settled before you moved to Vanta.</p>
+          </div>
+          <form onSubmit={handleSaveProfile} style={s.paymentsForm}>
+            <div style={s.field}>
+              <div className="studio-commission-grid" style={s.commissionGrid}>
+                {[
+                  { label: 'Studio bookings & walk-ins', description: 'Bookings that come in through the studio, or that the studio adds.', sources: ['Studio', 'Walk-in'], value: walkinCut, set: setWalkinCut },
+                  { label: 'Artists’ own & Vanta app', description: 'Bookings an artist brings in themselves, or that clients make with them in the Vanta app.', sources: ['Artist’s own', 'Vanta app'], value: personalCut, set: setPersonalCut },
+                ].map(({ label, description, sources, value, set }) => {
+                  const parsedValue = parseFloat(value);
+                  const studioShare = Number.isFinite(parsedValue) ? Math.min(100, Math.max(0, parsedValue)) : 0;
+                  const formatShare = share => Number.isInteger(share) ? `${share}%` : `${share.toFixed(1)}%`;
+                  return (
+                    <div key={label} style={s.commissionTile}>
+                      <div style={s.commissionTileHeader}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={s.commissionTitle}>{label}</div>
+                          <div style={s.commissionDescription}>{description}</div>
+                        </div>
+                        <label style={s.commissionInputWrap}>
+                          <span style={s.visuallyHidden}>{label} studio commission percentage</span>
+                          <input
+                            className="studio-commission-input"
+                            style={s.commissionInput}
+                            type="number" min="0" max="100" step="0.5"
+                            inputMode="decimal"
+                            value={value}
+                            onChange={e => set(e.target.value)}
+                            onKeyDown={e => ['e','E','+','-'].includes(e.key) && e.preventDefault()}
+                            placeholder="0"
+                          />
+                          <span style={s.commissionPercent}>%</span>
+                        </label>
+                      </div>
+                      <div style={s.commissionSplit}>
+                        <span style={s.commissionSplitLabel}>Studio receives <strong style={s.commissionSplitValue}>{formatShare(studioShare)}</strong></span>
+                        <span style={s.commissionSplitLabel}>Artist receives <strong style={s.commissionSplitValue}>{formatShare(100 - studioShare)}</strong></span>
+                      </div>
+                      <div style={s.sourceChips}>
+                        {sources.map(source => <span key={source} style={s.sourceChip}>{source}</span>)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            {profileError && <p style={s.errorText}>{profileError}</p>}
+            <button type="submit" style={{ ...s.saveBtn, alignSelf: 'flex-start' }} disabled={saving}>
+              {saving ? t('saving') : saved ? t('saved') : t('save_changes')}
+            </button>
+          </form>
+        </section>
         <div className="settings-span-12 settings-cell"><ArtistCommissionOverrides styles={s} defaults={{ studio: walkinCut, personal: personalCut }} /></div>
+
+
+        {/* 4. Who records payments */}
+        <section className="settings-span-12" style={s.card} aria-labelledby="recording-title">
+          <div style={s.settingsSectionHeader}>
+            <h2 id="recording-title" style={s.sectionTitle}>Recording payments</h2>
+            <p style={s.sectionDesc}>Who has to record how a client paid after a session. An artist’s payout waits until it’s recorded. Changes apply to sessions finished after you save.</p>
+          </div>
+          <form onSubmit={handleSaveProfile} style={s.paymentsForm}>
+            <div role="radiogroup" aria-label="Who records payments" className="studio-recording-choices" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.6rem' }}>
+              {[
+                ['studio_only', 'The studio', 'Your front desk records every payment.'],
+                ['artist_only', 'The artist', 'Artists record their own sessions in the app.'],
+                ['either', 'Studio or artist', 'Whoever finishes the session records it. One is enough.'],
+                ['both', 'Studio and artist', 'Both record it, so you can check they match.'],
+              ].map(([value, label, hint]) => {
+                const on = paymentRecordingReq === value;
+                return (
+                  <button key={value} type="button" role="radio" aria-checked={on} onClick={() => setPaymentRecordingReq(value)}
+                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, padding: '0.8rem 0.95rem', borderRadius: 12, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
+                      border: on ? '1.5px solid var(--text)' : '1px solid var(--border)', background: on ? 'var(--bg-card)' : 'var(--bg-base)', color: 'var(--text)' }}>
+                    <span style={{ fontSize: '0.92rem', fontWeight: 600 }}>{label}</span>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>{hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {profileError && <p style={s.errorText}>{profileError}</p>}
+            <button type="submit" style={{ ...s.saveBtn, alignSelf: 'flex-start' }} disabled={saving}>
+              {saving ? t('saving') : saved ? t('saved') : t('save_changes')}
+            </button>
+          </form>
+        </section>
 
         </>}
 
