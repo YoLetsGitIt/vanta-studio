@@ -6,7 +6,7 @@ const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright')
 const { setup, booking } = require('./polish-fixtures.cjs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for (const width of [390, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 1000 }, isMobile: width < 800, hasTouch: width < 800 });

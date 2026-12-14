@@ -3,13 +3,20 @@
 // Serve out/ with clean URLs on STUDIO_TEST_URL first.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
+// "Book a time" is one of a request's actions: the next step, or under More.
+async function openBookTime(page) {
+  const direct = page.getByRole('button', { name: 'Book a time' });
+  if (await direct.count()) return direct.first().click();
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Book a time' }).or(page.getByRole('button', { name: 'Book a time' })).first().click();
+}
 const { setup } = require('./polish-fixtures.cjs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3058';
 const shots = process.env.STUDIO_QA_OUTPUT;
 const pending = { id: 'req-1', requester_name: 'Mia Chen', requester_email: 'mia@example.test', requester_phone: '+61400000001', status: 'pending', source: 'studio', body_location: 'Forearm', design_details: 'Fine line swallow', created_at: new Date().toISOString(), artist_id: '00000000-0000-0000-0000-000000000000' };
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for (const [width, withDeposit] of [[390, true], [1280, false]]) {
       const context = await browser.newContext({ viewport: { width, height: 900 } });
@@ -27,7 +34,8 @@ const pending = { id: 'req-1', requester_name: 'Mia Chen', requester_email: 'mia
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/appointments?booking=req-1`, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: 'Book a time' }).click();
+      await page.getByRole('button', { name: /Offer times|More actions/ }).first().waitFor();
+      await openBookTime(page);
       const dialog = page.getByRole('dialog', { name: 'Book a time' });
       await dialog.waitFor();
       const confirm = dialog.getByRole('button', { name: /Book & / });
@@ -74,7 +82,16 @@ const pending = { id: 'req-1', requester_name: 'Mia Chen', requester_email: 'mia
       await page.goto(`${base}/dashboard/appointments?booking=req-1`, { waitUntil: 'networkidle' });
       await page.getByText('Mia Chen').first().waitFor();
       await page.waitForTimeout(500);
-      assert.equal(await page.getByRole('button', { name: 'Book a time' }).count(), 0, 'Hidden while artists confirm times');
+      const bookTimeShown = async () => {
+        if (await page.getByRole('button', { name: 'Book a time' }).count()) return true;
+        const more = page.getByRole('button', { name: 'More actions' });
+        if (!(await more.count())) return false;
+        await more.click();
+        const shown = await page.getByRole('menuitem', { name: 'Book a time' }).count() > 0;
+        await page.keyboard.press('Escape');
+        return shown;
+      };
+      assert.equal(await bookTimeShown(), false, 'Hidden while artists confirm times');
       await page.goto(`${base}/dashboard/settings?tab=bookings`, { waitUntil: 'networkidle' });
       const card = page.locator('section', { has: page.getByRole('heading', { name: 'Who confirms booking times' }) });
       assert.equal(await card.getByRole('radio', { name: /^Artists/ }).getAttribute('aria-checked'), 'true');
@@ -84,7 +101,9 @@ const pending = { id: 'req-1', requester_name: 'Mia Chen', requester_email: 'mia
       assert.equal(await card.getByRole('radio', { name: /^The studio/ }).getAttribute('aria-checked'), 'true');
       if (shots) await card.screenshot({ path: `${shots}/booking-management.png` });
       await page.goto(`${base}/dashboard/appointments?booking=req-1`, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: 'Book a time' }).waitFor();
+      await page.getByText('Mia Chen').first().waitFor();
+      await page.waitForTimeout(500);
+      assert.equal(await bookTimeShown(), true, 'Shown once the studio confirms times');
       console.log('PASS setting controls Book a time');
       await context.close();
     }
