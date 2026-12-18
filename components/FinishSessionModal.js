@@ -8,7 +8,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
-import { Switch } from '@/components/ui/DetailParts';
 import { getStudioBooking, getStudioFinishTypes, prepareWorkPhoto, uploadStudioWorkPhoto } from '@/lib/api';
 import { formatMoney, priceFor } from '@/lib/appointmentTypes';
 import styles from './FinishSessionModal.module.css';
@@ -21,6 +20,7 @@ const METHODS = [
 ];
 const STEP = 15;
 const MAX_AFTERCARE = 10000; // as the backend: catches a typo
+const AFTERCARE_ANSWERS = [['sold', 'Sold'], ['not_sold', 'Not sold'], ['not_recorded', 'Not recorded']];
 const MIN_LENGTH = 15;
 const MAX_LENGTH = 720;
 const clampLength = m => Math.min(MAX_LENGTH, Math.max(MIN_LENGTH, m));
@@ -90,8 +90,10 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
   const [photo, setPhoto] = useState(null); // { blob, url, path? }
   const [photoBusy, setPhotoBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const soldBefore = Number(booking?.aftercare_sold_amount) > 0 ? Number(booking.aftercare_sold_amount) : null;
-  const [aftercare, setAftercare] = useState(soldBefore != null);
+  // "Sold aftercare?": 'sold', 'not_sold' or 'not_recorded'. Nothing is assumed: it starts on
+  // what was recorded before (the artist may have answered already), else Not recorded.
+  const soldBefore = booking?.aftercare_sold === true && Number(booking?.aftercare_sold_amount) > 0 ? Number(booking.aftercare_sold_amount) : null;
+  const [aftercare, setAftercare] = useState(soldBefore != null ? 'sold' : booking?.aftercare_sold === false ? 'not_sold' : 'not_recorded');
   const [aftercareAmount, setAftercareAmount] = useState(soldBefore != null ? priceText(soldBefore) : '');
   const [error, setError] = useState('');
   const aftercareRef = useRef(null);
@@ -174,7 +176,7 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
     if (needsChoice) return loading ? 'Loading appointment types…' : 'Choose what it was.';
     const price = Number(finalPrice);
     if (finalPrice.trim() === '' || !Number.isFinite(price) || price < 0) return 'Enter the final price.';
-    if (aftercare) {
+    if (aftercare === 'sold') {
       const sold = Number(aftercareAmount);
       if (!(sold > 0)) return 'Enter how much aftercare was sold.';
       if (sold > MAX_AFTERCARE) return `Aftercare sold must be ${formatMoney(MAX_AFTERCARE)} or less.`;
@@ -218,8 +220,8 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
       setUploading(false);
     }
     if (path) finish.work_photos = [path];
-    finish.aftercare_sold = aftercare;
-    if (aftercare) finish.aftercare_sold_amount = Number(aftercareAmount);
+    finish.aftercare = aftercare;
+    if (aftercare === 'sold') finish.aftercare_sold_amount = Number(aftercareAmount);
     if (isFree) { onConfirm(0, [], length, finish); return; }
     const paid = splits.length === 1
       ? [{ method: splits[0].method, amount: total }]
@@ -343,12 +345,16 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
           )}
 
           <section className={styles.section}>
-            <div className={styles.toggleRow}>
-              <label className={styles.toggleLabel} htmlFor="finish-aftercare">Sold aftercare?</label>
-              <Switch id="finish-aftercare" checked={aftercare}
-                onChange={on => { setAftercare(on); setError(''); if (on) requestAnimationFrame(() => aftercareRef.current?.focus()); }} />
+            <h3 className={styles.label} id="finish-aftercare">Sold aftercare?</h3>
+            <div className={styles.segmented} role="group" aria-labelledby="finish-aftercare">
+              {AFTERCARE_ANSWERS.map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={aftercare === value}
+                  onClick={() => { setAftercare(value); setError(''); if (value === 'sold') requestAnimationFrame(() => aftercareRef.current?.focus()); }}>
+                  {label}
+                </button>
+              ))}
             </div>
-            {aftercare && (
+            {aftercare === 'sold' && (
               <div className={styles.money}>
                 <span aria-hidden="true">$</span>
                 <input ref={aftercareRef} aria-label="Aftercare sold, in dollars" inputMode="decimal" placeholder="0.00"

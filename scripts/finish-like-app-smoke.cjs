@@ -77,9 +77,11 @@ function png() {
       await dialog.getByText('✓ Splits total $750.00').waitFor();
 
       // Sold aftercare? Off to start; on, Confirm waits for how much.
-      const aftercare = dialog.getByRole('switch', { name: 'Sold aftercare?' });
-      assert.equal(await aftercare.isChecked(), false, `${width}: no by default`);
-      await aftercare.click();
+      const aftercare = dialog.getByRole('group', { name: 'Sold aftercare?' });
+      assert.equal(await aftercare.getByRole('button', { name: 'Not recorded' }).getAttribute('aria-pressed'), 'true', `${width}: nothing assumed to start`);
+      assert.equal(await aftercare.getByRole('button', { name: 'Sold', exact: true }).getAttribute('aria-pressed'), 'false', `${width}: sold not picked`);
+      assert.equal(await aftercare.getByRole('button', { name: 'Not sold' }).getAttribute('aria-pressed'), 'false', `${width}: not sold not picked`);
+      await aftercare.getByRole('button', { name: 'Sold', exact: true }).click();
       await page.getByRole('status').filter({ hasText: 'Enter how much aftercare was sold.' }).waitFor();
       assert.ok(await dialog.getByRole('button', { name: 'Confirm' }).isDisabled(), `${width}: confirm waits for the amount`);
       await dialog.getByLabel('Aftercare sold, in dollars').fill('45');
@@ -93,7 +95,7 @@ function png() {
       await dialog.getByRole('button', { name: 'Confirm' }).click();
       await dialog.waitFor({ state: 'detached' });
       assert.equal(put, 1, `${width}: photo uploaded once`);
-      assert.deepEqual({ ...outcome, payment_splits: undefined }, { outcome: 'completed', final_price: 750, duration_minutes: 300, appointment_type_id: 't-half', work_photos: ['fin-1/p.jpg'], aftercare_sold: true, aftercare_sold_amount: 45, payment_splits: undefined });
+      assert.deepEqual({ ...outcome, payment_splits: undefined }, { outcome: 'completed', final_price: 750, duration_minutes: 300, appointment_type_id: 't-half', work_photos: ['fin-1/p.jpg'], aftercare: 'sold', aftercare_sold_amount: 45, payment_splits: undefined });
       assert.deepEqual(outcome.payment_splits, [{ method: 'card', amount: 500 }, { method: 'cash', amount: 250 }]);
       assert.deepEqual(errors, []);
       console.log(`PASS finish like the app ${width}px`);

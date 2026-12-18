@@ -49,8 +49,23 @@
 .paid { color: var(--color-success) !important; }
 
 /* Sold aftercare? */
-.toggleRow { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 44px; }
-.toggleLabel { font-size: 0.95rem; font-weight: 600; color: var(--text); cursor: pointer; }
+.segmented {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px;
+  box-sizing: border-box; min-height: 44px; padding: 3px;
+  border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-input);
+}
+.segmented button {
+  min-height: 36px; padding: 0 0.25rem; border: 0; border-radius: 7px; white-space: nowrap;
+  background: transparent; color: var(--text-secondary);
+  font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer;
+  transition: background 120ms, color 120ms;
+}
+@media (hover: hover) and (pointer: fine) { .segmented button:hover { color: var(--text); } }
+.segmented button[aria-pressed='true'] {
+  background: var(--bg-modal); color: var(--text); font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%), 0 0 0 1px var(--border);
+}
+.segmented button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 
 /* Photo */
 .photo { position: relative; width: 96px; height: 96px; }
