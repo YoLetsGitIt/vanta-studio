@@ -367,6 +367,16 @@ function FinancialContent({ s, weeklyChart, daily, startDate, endDate, isLight }
                   Every deposit clients paid in this period, on the day they paid it. Most are for appointments still to come, so they’re not in Sales until the session is done.
                 </span>
               </div>
+              {s?.aftercare_sales > 0 && <>
+                <div className="studio-revenue-summary-divider" style={st.summaryDivider} aria-hidden="true" />
+                <div style={st.summaryCol}>
+                  <span style={st.summaryLabel}>Aftercare sold</span>
+                  <span style={st.summaryValue}>{fmt(s.aftercare_sales)}</span>
+                  <span style={st.summaryHint}>
+                    Sold with {s.aftercare_sessions} {s.aftercare_sessions === 1 ? 'session' : 'sessions'}, as recorded when they were marked complete. Not included in Sales.
+                  </span>
+                </div>
+              </>}
             </div>
           );
         })()}
@@ -665,6 +675,7 @@ function PayoutsSection({ payouts, ready, onPay, onHistory }) {
 function PerformanceSection({ payouts, stats, loading, onOpen }) {
   const { t } = useLanguage();
   const byArtist = new Map((stats?.by_artist ?? []).map(a => [a.artist_id, a]));
+  const aftercare = (stats?.by_artist ?? []).some(a => a.aftercare_sales > 0);
   const owedTo = new Map(payouts.map(p => [p.artist_id, p.outstanding]));
   const seen = new Set(byArtist.keys());
   const rows = [
@@ -694,6 +705,7 @@ function PerformanceSection({ payouts, stats, loading, onOpen }) {
                   <th style={{ ...st.th, ...st.num }} className={css.wider}>Deposits</th>
                   <th style={{ ...st.th, ...st.num }} className={css.wider} title={t('revenue_hours_note')}>{t('revenue_hours')}</th>
                   <th style={{ ...st.th, ...st.num }} className={css.wider}>{t('revenue_sales_hr')}</th>
+                  {aftercare && <th style={{ ...st.th, ...st.num }} className={css.wider}>Aftercare</th>}
                   <th style={st.th}><span style={st.srOnly}>Actions</span></th>
                 </tr>
               </thead>
@@ -707,6 +719,7 @@ function PerformanceSection({ payouts, stats, loading, onOpen }) {
                     <td style={num} className={css.wider}>{cell(r, 40, a => fmtWhole(a.deposits_collected))}</td>
                     <td style={num} className={css.wider}>{cell(r, 32, a => fmtHours(a.estimated_hours))}</td>
                     <td style={num} className={css.wider}>{cell(r, 40, a => (a.sales_per_hour > 0 ? fmtWhole(a.sales_per_hour) : '—'))}</td>
+                    {aftercare && <td style={num} className={css.wider}>{cell(r, 40, a => (a.aftercare_sales > 0 ? fmtWhole(a.aftercare_sales) : '—'))}</td>}
                     <td style={{ ...st.tdActions, ...middle }}>
                       <button type="button" className={css.quiet} onClick={e => { e.stopPropagation(); open(r); }} aria-label={`Performance for ${r.name}`} style={st.quietBtn}>View</button>
                     </td>

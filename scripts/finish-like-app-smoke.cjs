@@ -1,7 +1,7 @@
 // The studio's Mark as Complete follows the app's steps: What was it? (the artist's types,
 // the booked one picked and folded, Change to pick another), Session length (a slider; an
 // hourly type's price follows it), Final price with the deposit and what's left, Payment
-// method (split across methods), Photo (optional). Confirm waits until it's ready and sends
+// method (split across methods), Sold aftercare? (off; on asks how much), Photo (optional). Confirm waits until it's ready and sends
 // the type, length, price, payments and photo. Remote services are mocked.
 const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
@@ -76,6 +76,14 @@ function png() {
       await dialog.getByLabel('Payment split amount 2').fill('250');
       await dialog.getByText('✓ Splits total $750.00').waitFor();
 
+      // Sold aftercare? Off to start; on, Confirm waits for how much.
+      const aftercare = dialog.getByRole('switch', { name: 'Sold aftercare?' });
+      assert.equal(await aftercare.isChecked(), false, `${width}: no by default`);
+      await aftercare.click();
+      await page.getByRole('status').filter({ hasText: 'Enter how much aftercare was sold.' }).waitFor();
+      assert.ok(await dialog.getByRole('button', { name: 'Confirm' }).isDisabled(), `${width}: confirm waits for the amount`);
+      await dialog.getByLabel('Aftercare sold, in dollars').fill('45');
+
       // A photo of the work.
       await dialog.locator('input[type="file"]').setInputFiles({ name: 'work.png', mimeType: 'image/png', buffer: png() });
       await dialog.getByRole('img', { name: 'Photo of the finished work' }).waitFor();
@@ -85,7 +93,7 @@ function png() {
       await dialog.getByRole('button', { name: 'Confirm' }).click();
       await dialog.waitFor({ state: 'detached' });
       assert.equal(put, 1, `${width}: photo uploaded once`);
-      assert.deepEqual({ ...outcome, payment_splits: undefined }, { outcome: 'completed', final_price: 750, duration_minutes: 300, appointment_type_id: 't-half', work_photos: ['fin-1/p.jpg'], payment_splits: undefined });
+      assert.deepEqual({ ...outcome, payment_splits: undefined }, { outcome: 'completed', final_price: 750, duration_minutes: 300, appointment_type_id: 't-half', work_photos: ['fin-1/p.jpg'], aftercare_sold: true, aftercare_sold_amount: 45, payment_splits: undefined });
       assert.deepEqual(outcome.payment_splits, [{ method: 'card', amount: 500 }, { method: 'cash', amount: 250 }]);
       assert.deepEqual(errors, []);
       console.log(`PASS finish like the app ${width}px`);

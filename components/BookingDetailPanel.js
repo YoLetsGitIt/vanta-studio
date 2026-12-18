@@ -974,6 +974,8 @@ export default function BookingDetailPanel({
           }[depositState];
           const price = showCompleted && finalPrice != null ? finalPrice : quote;
           const priceLabel = showCompleted && finalPrice != null ? t('bdp_final_price') : t('bdp_quoted');
+          // Aftercare sold when it was marked complete (not part of the price).
+          const aftercareSold = isCompleted && Number(booking?.aftercare_sold_amount) > 0 ? Number(booking.aftercare_sold_amount) : null;
           const canEditQuote = ['confirmed', 'requires_confirmation', 'awaiting_payment'].includes(rawStatus) && !isCompleted && !showCompleted;
           // Left to pay at the appointment, once a deposit is in.
           const balance = !isCompleted && !ended && paid && quote != null && depositAmount != null && quote > depositAmount ? quote - depositAmount : null;
@@ -1035,6 +1037,7 @@ export default function BookingDetailPanel({
                     {price != null ? <strong>{money(price)}</strong> : <span className="studio-bdp-muted">Not set</span>}
                   </Row>
                 )}
+                {aftercareSold != null && <Row label={t('bdp_aftercare_sold')}><strong>{money(aftercareSold)}</strong></Row>}
                 {hasDeposit && (
                   <Row label="Deposit" className={`studio-bdp-tone--${pill?.tone ?? 'plain'}`}
                     sub={depositState === 'claimed' && clientSaysPaid ? (
@@ -1118,6 +1121,12 @@ export default function BookingDetailPanel({
                     <div className="studio-summary-row" style={p.summaryRow}>
                       <span style={p.factLabel}>{t('bdp_quoted')}</span>
                       <span style={p.summaryMuted}>{money(quote)}</span>
+                    </div>
+                  )}
+                  {aftercareSold != null && (
+                    <div className="studio-summary-row" style={p.summaryRow}>
+                      <span style={p.factLabel}>{t('bdp_aftercare_sold')}</span>
+                      <span style={{ ...p.factValue, fontWeight: 600 }}>{money(aftercareSold)}</span>
                     </div>
                   )}
                   <div className={`studio-summary-row${hasDeposit ? '' : ' studio-pay-none'}`} style={p.summaryRow}>
