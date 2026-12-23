@@ -6,6 +6,7 @@ import MarkDepositReceivedButton, { depositMethodLabel } from '@/components/Mark
 import BookTimeModal from '@/components/BookTimeModal';
 import OfferTimesModal from '@/components/OfferTimesModal';
 import AssignArtistModal from '@/components/AssignArtistModal';
+import ChangeArtistModal from '@/components/ChangeArtistModal';
 import SendQuoteModal from '@/components/SendQuoteModal';
 import EditBookingModal from '@/components/EditBookingModal';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
@@ -120,6 +121,7 @@ export default function BookingDetailPanel({
   const [stationError, setStationError] = useState('');
   const [bookTimeOpen, setBookTimeOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
+  const [changeArtistOpen, setChangeArtistOpen] = useState(false); // a finished session's real artist
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   // Phones: whether More details is open, for this booking only.
@@ -1595,6 +1597,10 @@ export default function BookingDetailPanel({
         <EditBookingModal booking={booking} artists={bookTimeArtists} onClose={() => setEditOpen(false)}
           onSaved={async ({ emailed, first }) => { showFeedback(emailed ? `Booking updated. ${first} has been emailed the new time` : 'Booking updated', 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
       )}
+      {changeArtistOpen && booking && (
+        <ChangeArtistModal booking={booking} onClose={() => setChangeArtistOpen(false)}
+          onChanged={async name => { showFeedback(`Recorded ${name} as the artist. Their earnings are updated`, 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
+      )}
       {assignOpen && booking && (
         <AssignArtistModal booking={booking} artists={bookTimeArtists} onClose={() => setAssignOpen(false)}
           onAssigned={async name => { showFeedback(`Sent to ${name} to send times`, 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
@@ -1621,6 +1627,8 @@ export default function BookingDetailPanel({
           canConfirm && onReassign && { label: t('reassign'), run: onReassign },
           canReject && onReject && { label: t('reject'), run: onReject, danger: true },
           (isFutureConfirmed || canComplete) && onCancel && { label: 'Cancel booking', run: onCancel, danger: true },
+          // Finished, but recorded against the wrong artist: who really did it.
+          isCompleted && Boolean(booking?.outcome) && { label: 'Change artist', run: () => setChangeArtistOpen(true) },
         ].filter(Boolean);
         const [main, ...alternatives] = steps;
         const more = [...alternatives, ...others];
