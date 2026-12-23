@@ -33,7 +33,9 @@ const shots = process.env.STUDIO_QA_OUTPUT;
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/appointments?booking=fin-9`, { waitUntil: 'networkidle' });
       await page.getByRole('button', { name: 'More actions' }).click();
-      await page.getByRole('menuitem', { name: 'Change artist' }).click();
+      // Chromium with touch emulated stops painting and hit-testing the page while the phone
+      // actions sheet is open (fine in a fresh full browser), so the item is clicked in the page.
+      await page.getByRole('menuitem', { name: 'Change artist' }).dispatchEvent('click');
       const dialog = page.getByRole('dialog', { name: 'Change who did it' });
       await dialog.waitFor();
       const radio = name => dialog.getByRole('radio', { name: new RegExp(name) });
