@@ -43,7 +43,8 @@ export function ConsentFlagNotice({ submissions = [] }) {
 // Shows its name and signing date; opening it shows the whole form in a window of its own,
 // so the side panel behind stays put.
 // compact: one row per form, for the booking and client panels.
-export default function ConsentSubmissionCard({ sub, templates = [], compact = false }) {
+// clientName: the signer is left off the compact row when it's the client themself.
+export default function ConsentSubmissionCard({ sub, templates = [], compact = false, clientName }) {
   const fields = templates.find(t => t.id === sub.template_id)?.fields ?? [];
   // The address (when the form asked for it) is shown as one line; its parts stay stored.
   const labelFor = id => (id === '__address__' ? 'Address' : fields.find(f => f.id === id)?.label || id);
@@ -102,7 +103,7 @@ export default function ConsentSubmissionCard({ sub, templates = [], compact = f
           {flagged > 0 && <span className="studio-consent-row-flag"><Pill tone="warning">⚠ Check {flagged === 1 ? '1 answer' : `${flagged} answers`}</Pill></span>}
         </span>
         <span className="studio-consent-row-meta" style={{ ...d.hint, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          Signed {signedOn}{sub.signer_name ? ` · ${sub.signer_name}` : ''}
+          Signed {signedOn}{sub.signer_name && sub.signer_name.trim().toLowerCase() !== String(clientName ?? '').trim().toLowerCase() ? ` · ${sub.signer_name}` : ''}
         </span>
       </span>
       <span aria-hidden="true" className="studio-row-chevron" style={{ color: 'var(--text-muted)', fontSize: '1.1rem', lineHeight: 1, flexShrink: 0 }}>›</span>

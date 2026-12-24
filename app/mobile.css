@@ -798,3 +798,36 @@
   .studio-bdp-next { padding: 0.6rem 16px 0; }
   .studio-bdp-tuck { flex: 0 0 auto; min-height: 48px; border-radius: 12px; padding: 0 1rem; letter-spacing: 0; }
 }
+
+/* ── Phone: booking details tidy-up (24 December 2026) ─────────────────────────
+   Email on its own line with phone and age under it (no age left alone on a line);
+   a price not set is one "Add price" link like Edit; a signed form reads "Signed 28 Nov"
+   with the form's name small under it; More details is a row like the others. */
+.studio-quote-what { display: none; }
+@media (max-width: 760px) {
+  .studio-booking-detail .studio-bdp-email { flex: 0 0 100%; }
+
+  .studio-bdp-row--quote .studio-quote-unset { display: none; }
+  .studio-bdp-row--quote .studio-quote-what { display: inline; }
+  .studio-booking-detail .studio-bdp-row--quote .studio-quote-edit {
+    text-decoration: none !important; color: var(--color-info) !important; font-size: 0.9375rem !important; font-weight: 650 !important;
+    padding-inline: 8px !important; margin-right: -8px !important;
+  }
+
+  .studio-bdp-row--consent .studio-consent-row > span:nth-child(2) { flex-direction: column-reverse !important; align-items: flex-end; gap: 2px !important; }
+  .studio-booking-detail .studio-bdp-row--consent .studio-consent-row-meta { font-size: 0.9375rem; color: var(--text); font-weight: 600; white-space: nowrap !important; }
+  .studio-booking-detail .studio-bdp-row--consent .studio-consent-row-name {
+    font-size: 0.8125rem; font-weight: 500; color: var(--text-muted); max-width: 100%;
+    overflow: hidden !important; text-overflow: ellipsis; white-space: nowrap !important;
+  }
+  .studio-booking-detail .studio-bdp-row--consent .studio-consent-row-head { max-width: 100%; min-width: 0; }
+
+  .studio-booking-detail .studio-bdp-more {
+    align-self: stretch; justify-content: space-between; margin-top: 0; padding: 0; min-height: 52px;
+    border-radius: 0; background: none; border-bottom: 1px solid var(--border-faint);
+    color: var(--text); font-size: 0.9375rem; font-weight: 500;
+  }
+  .studio-booking-detail .studio-bdp-more-chevron { color: var(--text-muted); font-size: 1.1rem; line-height: 1; transition: transform 160ms var(--ease-out, ease-out); }
+  .studio-booking-detail .studio-bdp-more[aria-expanded="true"] .studio-bdp-more-chevron { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .studio-booking-detail .studio-bdp-more-chevron { transition: none; } }
+}

@@ -783,7 +783,7 @@ export default function BookingDetailPanel({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0 }}>
                   <span style={p.heroDate}>
                     {start.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: start.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}
-                    {!ended && <span style={p.heroRelative}>{relativeDay(start)}</span>}
+                    {!ended && relativeDay(start) && <span style={start < new Date() ? { ...p.heroRelative, ...p.heroRelativePast } : p.heroRelative}>{relativeDay(start)}</span>}
                   </span>
                   <span className="studio-bdp-hero-time" style={p.heroTime}>{open ? `${open.since ?? 'Since'} ${clock(start)}` : clock(start)}{end ? ` – ${clock(end)}` : ''}</span>
                   {open && <span style={p.hint}>{open.label}<span className="studio-bdp-explain">{open.kind === 'finalise' ? '' : open.kind === 'waiting' ? '. It starts by itself when the artist is free.' : open.kind === 'running' ? '. Its length is recorded when it’s finished.' : '.'}</span></span>}
@@ -1066,7 +1066,7 @@ export default function BookingDetailPanel({
                 ) : sorted.length > 0 && !needsForm ? (
                   <div className="studio-bdp-row studio-bdp-row--consent">
                     <span className="studio-bdp-row-label">Consent</span>
-                    <ConsentSubmissionCard sub={sorted[0]} templates={consentTemplates} compact />
+                    <ConsentSubmissionCard sub={sorted[0]} templates={consentTemplates} compact clientName={clientName} />
                   </div>
                 ) : (
                   // One line, like the deposit: the state, then Send link when there's an email.
@@ -1546,8 +1546,8 @@ export default function BookingDetailPanel({
         </div>
         {/* Phones only: notes, timeline, marketing and other bookings wait behind this. */}
         <button type="button" className="studio-bdp-more" aria-expanded={moreOpen} onClick={() => setMore(m => ({ booking: bookingId, open: !(m.booking === bookingId && m.open) }))}>
-          {moreOpen ? 'Fewer details' : 'More details'}
-          <span aria-hidden="true">{moreOpen ? '▴' : '▾'}</span>
+          <span>{moreOpen ? 'Fewer details' : 'More details'}</span>
+          <span aria-hidden="true" className="studio-bdp-more-chevron">›</span>
         </button>
       </div>
 
@@ -1698,9 +1698,9 @@ function EditableQuote({ label, value, money, disabled, onSave }) {
       <div className="studio-summary-row" style={p.summaryRow}>
         <span style={p.factLabel}>{label}</span>
         <span style={p.quoteAmount}>
-          <span style={value != null ? { ...p.factValue, ...p.factStrong, whiteSpace: 'nowrap', overflowWrap: 'normal' } : p.summaryMuted}>{value != null ? money(value) : 'Not set'}</span>
+          <span className={value != null ? undefined : 'studio-quote-unset'} style={value != null ? { ...p.factValue, ...p.factStrong, whiteSpace: 'nowrap', overflowWrap: 'normal' } : p.summaryMuted}>{value != null ? money(value) : 'Not set'}</span>
           <button type="button" className="studio-quote-edit" style={p.quoteEdit} disabled={disabled} aria-label={value != null ? `Edit ${label.toLowerCase()}` : `Add ${label.toLowerCase()}`}
-            onClick={() => setDraft(value != null ? String(value) : '')}>{value != null ? 'Edit' : 'Add'}</button>
+            onClick={() => setDraft(value != null ? String(value) : '')}>{value != null ? 'Edit' : <>Add<span className="studio-quote-what"> {label.toLowerCase()}</span></>}</button>
         </span>
       </div>
     );
@@ -1837,6 +1837,7 @@ const p = {
   heroArtistAvatar: { width: 28, height: 28, borderRadius: '50%', flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', fontWeight: 700, background: 'var(--color-info-surface)', border: '1px solid var(--color-info-border)', color: 'var(--color-info)' },
   heroStation: { fontSize: '0.8rem', color: 'var(--text-muted)' },
   heroRelative: { fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-info)', background: 'var(--color-info-surface)', padding: '0.05rem 0.45rem', borderRadius: 99 },
+  heroRelativePast: { color: 'var(--text-muted)', background: 'var(--bg-chip)' },
   payRows: { display: 'flex', flexDirection: 'column', gap: '0.55rem' },
   payClaim: { margin: 0, paddingTop: '0.7rem', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.15rem', lineHeight: 1.4 },
   payClaimTitle: { color: 'var(--text)', fontSize: '0.92rem', fontWeight: 600 },
