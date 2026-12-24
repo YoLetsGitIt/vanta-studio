@@ -171,7 +171,7 @@ export default function BookingDetailPanel({
   const [clientProfile, setClientProfile] = useState(null);
   const [stationName,   setStationName]   = useState(null);
   const [studioArtists, setStudioArtists] = useState(null);
-  // The studio's appointment type for this booking (its colour on the schedule).
+  // The studio's booking type for this booking (its colour on the schedule).
   const { active: activeTypes, byId: typesById } = useAppointmentTypes();
   const [typeOverride, setTypeOverride] = useState(null); // { booking, id }
   const [quoteOverride, setQuoteOverride] = useState(null); // { booking, value }: repriced by a type
@@ -653,9 +653,9 @@ export default function BookingDetailPanel({
   }
 
   const moreOpen = more.booking === bookingId && more.open;
-  // The studio's appointment type, in its schedule colour, beside the status; change it here.
+  // The studio's booking type, in its schedule colour, beside the status; change it here.
   const typeChip = bookingId && booking && (activeTypes.length > 0 || appointmentTypeId) ? (() => {
-              // The studio's appointment type, in its schedule colour; change it here.
+              // The studio's booking type, in its schedule colour; change it here.
               const current = appointmentTypeId ? typesById[appointmentTypeId] : null;
               // The booking's artist's types; its current one stays listed even if it's no
               // longer one of theirs (removed, or the booking moved to another artist).
@@ -666,7 +666,7 @@ export default function BookingDetailPanel({
                   <span aria-hidden="true" style={{ ...p.typeDot, background: current?.color ?? 'transparent', border: current ? 'none' : '1.5px dashed var(--text-muted)' }} />
                   <span>{typeSaving ? 'Saving…' : current?.name ?? 'Add type'}</span>
                   <span aria-hidden="true" style={{ fontSize: '0.7rem', opacity: 0.7 }}>▾</span>
-                  <select aria-label="Appointment type" value={appointmentTypeId ?? ''} disabled={typeSaving} onChange={e => changeAppointmentType(e.target.value || null)} style={p.typeSelect}>
+                  <select aria-label="Booking type" value={appointmentTypeId ?? ''} disabled={typeSaving} onChange={e => changeAppointmentType(e.target.value || null)} style={p.typeSelect}>
                     <option value="">No type</option>
                     {options.map(type => <option key={type.id} value={type.id}>{type.name} ({formatTypeLength(type.duration_minutes)}){type.archived ? ' (removed)' : ''}</option>)}
                   </select>
@@ -1064,7 +1064,7 @@ export default function BookingDetailPanel({
             // What the session is, always on the first screen: Tattoo or Piercing, then size,
             // placement and colour when the booking has them. session_type's old size buckets
             // (small, medium, large, touch_up) are a stored default, not the studio's choice:
-            // the appointment type beside the status says what kind of session it is.
+            // the booking type beside the status says what kind of session it is.
             const piercing = String(sessionType ?? booking?.session_type ?? '').toLowerCase() === 'piercing';
             const kind = piercing ? 'Piercing' : 'Tattoo';
             const tattooDetails = [size, placement, color && color.replace(/^Color\b/, 'Colour')].filter(Boolean).join(' · ');
@@ -1137,7 +1137,7 @@ export default function BookingDetailPanel({
                   </Row>
                 ))}
                 {allergies && <Row label={t('bdp_allergies')} className="studio-bdp-row--warning">{allergies}</Row>}
-                {/* The appointment type (pick or change it here) with what the session is under it. */}
+                {/* The booking type (pick or change it here) with what the session is under it. */}
                 {typeChip ? (
                   // One line like the other rows: "Tattoo · ● Touch-up ⌄" (tap the type to change
                   // it); size, placement and colour under it when the booking has them.

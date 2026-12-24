@@ -1,7 +1,7 @@
 'use client';
 
 // Mark as complete, step for step as the artist does it in the app (CompleteBookingSheet):
-// what it was (the artist's appointment types there, or Custom), how long it took, the final
+// what it was (the artist's booking types there, or Custom), how long it took, the final
 // price, the deposit already paid and what's left, how it was paid (split across methods if
 // need be), and a photo of the finished work. Confirm stays off until it's ready, with the
 // reason shown above it. Then "Sold aftercare?" (no unless they say so) and how much.
@@ -173,7 +173,7 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
   const needsChoice = loading || (presets.length > 0 && choice == null);
 
   const missing = (() => {
-    if (needsChoice) return loading ? 'Loading appointment types…' : 'Choose what it was.';
+    if (needsChoice) return loading ? 'Loading booking types…' : 'Choose what it was.';
     const price = Number(finalPrice);
     if (finalPrice.trim() === '' || !Number.isFinite(price) || price < 0) return 'Enter the final price.';
     if (aftercare === 'sold') {
@@ -268,7 +268,7 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
         </div>
       )}>
       <fieldset disabled={busy} className={styles.body}>
-        {loading ? <div className={styles.loading} aria-label="Loading appointment types" /> : presets.length > 0 && (
+        {loading ? <div className={styles.loading} aria-label="Loading booking types" /> : presets.length > 0 && (
           <section className={styles.section}>
             <h3 className={styles.label} id="finish-what">What was it?</h3>
             <ul className={styles.presets} role={choosing ? 'radiogroup' : undefined} aria-labelledby="finish-what">

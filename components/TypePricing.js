@@ -1,6 +1,6 @@
 'use client';
 
-// Picking an appointment type in Book a time, Offer times, Send link and Send quote:
+// Picking a booking type in Book a time, Offer times, Send link and Send quote:
 // it fills in the length and deposit, and prices the booking from the artist's rate
 // (hourly × length, or the half- or full-day rate). The price follows the artist and
 // length until it's typed over. Once sent, the booking keeps the type.
@@ -59,7 +59,7 @@ export function useTypePricing({ booking, artistId, duration, setDuration, setQu
   const artistName = rates?.artist_name || 'This artist';
   const hint = !basis || !follow ? null
     : !artistId ? `Priced from the artist’s ${basis.label.toLowerCase()} once you choose an artist.`
-    : price == null ? `${artistName} has no ${basis.label.toLowerCase()} set. Add it in Settings → Appointment types, or enter a price.`
+    : price == null ? `${artistName} has no ${basis.label.toLowerCase()} set. Add it in Settings → Booking types, or enter a price.`
     : basis.value === 'hourly' ? `${artistName}’s hourly rate, ${money(rates.hourly_rate)} × ${formatTypeLength(duration)}.`
     : `${artistName}’s ${basis.label.toLowerCase()}.`;
 

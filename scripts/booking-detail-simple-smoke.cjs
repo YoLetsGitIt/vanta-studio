@@ -45,11 +45,11 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
         assert.equal(await panel.locator('.studio-detail-section', { hasText: 'Payment' }).count(), 0, 'no Payment card');
         // The appointment type is the Session row's answer (not beside the status), with the session under it.
         const sessionRow = panel.locator('.studio-bdp-row--type');
-        await sessionRow.getByLabel('Appointment type').waitFor({ state: 'attached' });
+        await sessionRow.getByLabel('Booking type').waitFor({ state: 'attached' });
         // One line: the kind, then the type; size, placement and colour under it.
         assert.match(await sessionRow.innerText(), /Session[\s\S]*Tattoo[\s\S]*Add type[\s\S]*Upper arm/);
         assert.equal(await sessionRow.locator('.studio-type-chip').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'no bordered chip');
-        assert.equal(await panel.locator('.studio-bdp-header').getByLabel('Appointment type').count(), 0, 'no type chip in the header');
+        assert.equal(await panel.locator('.studio-bdp-header').getByLabel('Booking type').count(), 0, 'no type chip in the header');
         // The main step, with No show and Cancel behind •••.
         assert.equal(await panel.getByRole('button', { name: /No show/ }).count(), 0);
         await page.getByRole('button', { name: 'More actions' }).click();

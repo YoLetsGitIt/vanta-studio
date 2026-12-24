@@ -215,7 +215,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   const [size, setSize] = useState('');
   const [sizeUnit, setSizeUnit] = useState(getDefaultSizeUnit);
   const [appointmentType, setAppointmentType] = useState(null); // 'tattoo' | 'piercing', chosen by the studio
-  // One of the studio's own appointment types (Settings): fills in length, price and deposit.
+  // One of the studio's own booking types (Settings): fills in length, price and deposit.
   const { active: allPresets } = useAppointmentTypes();
   // The chosen artist's types (their own and the shared ones they do).
   const presetKind = appointmentType === 'piercing' || appointmentType === 'tattoo' ? appointmentType : null;
@@ -481,7 +481,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   }, [priceFromRate, ratePrice]);
   const rateHint = !presetBasis || !priceFromRate ? null
     : !artistId ? `Priced from the artist’s ${presetBasis.label.toLowerCase()} once you choose an artist.`
-    : ratePrice == null ? `${artistName ?? 'This artist'} has no ${presetBasis.label.toLowerCase()} set. Add it in Settings → Appointment types, or enter a price.`
+    : ratePrice == null ? `${artistName ?? 'This artist'} has no ${presetBasis.label.toLowerCase()} set. Add it in Settings → Booking types, or enter a price.`
     : presetBasis.value === 'hourly' ? `${artistName}’s hourly rate, $${Number(artistRates[artistId].hourly_rate).toLocaleString('en-AU')} × ${formatTypeLength(durationMins)}.`
     : `${artistName}’s ${presetBasis.label.toLowerCase()}.`;
   const stepSummary = {

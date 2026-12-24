@@ -1,6 +1,6 @@
 'use client';
 
-// Settings → Appointment types. One rule: a type is either the studio's (for everyone
+// Settings → Booking types. One rule: a type is either the studio's (for everyone
 // it's ticked for, one price) or one artist's (their price).
 //
 //   Tattooers   "All tattooers": the studio's types for them, then a row per tattooer
@@ -149,10 +149,10 @@ export default function AppointmentTypesSettings({ styles: s }) {
   return (
     <>
     <section className="settings-span-12" style={s.card} aria-labelledby="appointment-types-title">
-      <h2 id="appointment-types-title" style={s.visuallyHidden}>Appointment types</h2>
+      <h2 id="appointment-types-title" style={s.visuallyHidden}>Booking types</h2>
       {error && <p role="alert" style={s.errorText}>{error}</p>}
       {!ready && !error && (
-        <div className={styles.list} role="status" aria-label="Loading appointment types">
+        <div className={styles.list} role="status" aria-label="Loading booking types">
           {[0, 1, 2].map(i => <div key={i} className={`skeleton ${styles.rowSkeleton}`} />)}
         </div>
       )}
@@ -322,7 +322,7 @@ function InlineTypeEditor({ type, artistId, defaultColor, onDone }) {
       if (type) await updateAppointmentType(type.id, body);
       else await createAppointmentType(body);
       await refreshAppointmentTypes();
-      showFeedback(type ? 'Appointment type saved' : `${body.name} added`, 'success');
+      showFeedback(type ? 'Booking type saved' : `${body.name} added`, 'success');
       onDone();
     } catch (e) { setProblem(e.message); }
     finally { setSaving(false); }
@@ -468,7 +468,7 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
         else await createAppointmentType(own);
       }
       await refreshAppointmentTypes();
-      showFeedback(type ? 'Appointment type saved' : `${body.name} added`, 'success');
+      showFeedback(type ? 'Booking type saved' : `${body.name} added`, 'success');
       onClose();
     } catch (e) {
       setProblem(e.message);
@@ -501,7 +501,7 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
 
   const previewPrice = chosenBasis === 'fixed' ? (Number(price) > 0 ? formatMoney(Number(price)) : null) : priceBasis(chosenBasis)?.short;
   return (
-    <Dialog title={type ? 'Edit appointment type' : 'New appointment type'} onClose={onClose} maxWidth={520}
+    <Dialog title={type ? 'Edit booking type' : 'New booking type'} onClose={onClose} maxWidth={520}
       description={type && artist ? `${artist.name}’s, also in the Vanta app` : undefined}
       footer={<>
         {type && <Button variant="ghost" className={styles.removeBtn} onClick={() => setConfirmRemove(true)}>Remove</Button>}
@@ -510,7 +510,7 @@ function TypeDialog({ type, forId, artists, studioSetsFor, defaultColor, onClose
       </>}>
       <form className={styles.form} onSubmit={save}>
         <div className={styles.preview} aria-hidden="true" style={{ '--type-color': color }}>
-          <span className={styles.previewTitle}>{name.trim() || 'Appointment type'}</span>
+          <span className={styles.previewTitle}>{name.trim() || 'Booking type'}</span>
           <span className={styles.previewMeta}>{[formatTypeLength(length), previewPrice].filter(Boolean).join(' · ')}</span>
         </div>
         {(!type || forStudio) && (
