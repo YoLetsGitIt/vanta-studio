@@ -44,3 +44,11 @@ test('starts from the earliest date and needs hours', () => {
   assert.equal(suggestOpenTimes({ hoursFor, duration: 60, earliestDate: '2026-06-10', now })[0].date, '2026-06-10');
   assert.deepEqual(suggestOpenTimes({ hoursFor: () => [], duration: 60, now }), []);
 });
+
+test('free start times on one day, around bookings', async () => {
+  const { freeStartsOn } = await import('../lib/suggestTimes.mjs');
+  const busy = [{ start: at('2026-06-02', '12:00'), end: at('2026-06-02', '14:00') }];
+  assert.deepEqual(freeStartsOn({ date: '2026-06-02', hours: [{ start_time: '10:00', end_time: '17:00' }], busy, duration: 120, now }),
+    ['10:00', '14:00', '14:30', '15:00']);
+  assert.deepEqual(freeStartsOn({ date: '2026-06-02', hours: [], busy, duration: 60, now }), []);
+});

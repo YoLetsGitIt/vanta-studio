@@ -18,6 +18,7 @@ import { registerServiceWorker } from '@/lib/push';
 import { useHideHeaderOnScroll } from '@/lib/useHideHeaderOnScroll';
 import SidebarCalendar from '@/components/SidebarCalendar';
 import SidebarNeedsAction from '@/components/SidebarNeedsAction';
+import DeskActions from '@/components/DeskActions';
 import GuideRunner from '@/components/GuideRunner';
 import PracticeCoach from '@/components/PracticeCoach';
 import { installPracticeFetch } from '@/lib/practice';
@@ -383,6 +384,7 @@ function DashboardShell({ children }) {
           </div>
 
           <div className="studio-dashboard-sidebar-middle" style={s.sidebarMiddle}>
+            <DeskActions />
             <SidebarCalendar />
             <SidebarNeedsAction paymentRecording={paymentRecording} />
           </div>
@@ -465,6 +467,7 @@ function DashboardShell({ children }) {
       {moreOpen && (
         <Dialog title={t('nav_more')} onClose={() => setMoreOpen(false)} footer={<button type="button" className="studio-button studio-button--secondary" onClick={() => setMoreOpen(false)}>{t('close')}</button>}>
           <p className="studio-mobile-studio-name">{displayName}</p>
+          <DeskActions compact onDone={() => setMoreOpen(false)} />
           <div className="studio-mobile-needs-action"><SidebarNeedsAction paymentRecording={paymentRecording} onNavigate={() => setMoreOpen(false)} /></div>
           {setupLeft > 0 && <Link href="/dashboard/setup" className="studio-setup-nudge" onClick={() => setMoreOpen(false)}><span className="studio-setup-nudge-text"><strong>Finish setup</strong><span>{setupDone} of {SETUP_STEPS.length} done</span></span></Link>}
           <nav className="studio-mobile-menu" aria-label="More studio navigation">

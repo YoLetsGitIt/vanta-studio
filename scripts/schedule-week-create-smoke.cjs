@@ -55,7 +55,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3060';
    // Steps open one at a time: client, then appointment, schedule.
    await panel.getByRole('searchbox',{name:'Search existing clients'}).fill('Alexandra');
    await panel.getByRole('group',{name:'Matching clients'}).getByRole('button').first().click();
-   await panel.getByRole('radio',{name:'Tattoo',exact:true}).click();
+   {const tattoo=panel.getByRole('radio',{name:'Tattoo',exact:true});if(await tattoo.count())await tattoo.click();} // a studio of tattooers isn't asked
    await panel.locator('#new-appointment-duration').selectOption('60');
    // Payment opens once the schedule is done; a price is required.
    await panel.getByLabel('Price', { exact: true }).fill('300');

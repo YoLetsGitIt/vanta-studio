@@ -12,6 +12,7 @@ import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
 import Field, { Input, Select } from '@/components/ui/Field';
 import { TypeChips, lengthLabel, useTypePricing, withLength } from '@/components/TypePricing';
+import FreeTimes from '@/components/FreeTimes';
 
 const pad = n => String(n).padStart(2, '0');
 const DURATIONS = [30, 60, 90, 120, 180, 240, 300, 360, 480];
@@ -102,6 +103,7 @@ export default function BookTimeModal({ booking, artists: givenArtists = NO_ARTI
             <Input type="time" step="900" value={time} onChange={e => setTime(e.target.value)} aria-label="Start time" />
           </Field>
         </div>
+        <FreeTimes artistId={artistId} date={date} duration={duration} studioId={booking?.studio_id ?? ''} excludeBookingId={booking?.id ?? ''} value={time} onPick={setTime} />
         <Field label="Duration">
           <Select value={duration} onChange={e => setDuration(Number(e.target.value))} aria-label="Duration">
             {withLength(DURATIONS, duration).map(m => <option key={m} value={m}>{lengthLabel(m)}</option>)}

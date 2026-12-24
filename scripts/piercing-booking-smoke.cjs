@@ -89,14 +89,14 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
       await page.evaluate(()=>window.dispatchEvent(new CustomEvent('vanta:open-new-appointment',{detail:{}})));
       await page.locator('#new-appointment-title').waitFor();
       assert.equal(await page.getByRole('radio',{name:/Walk-in|Personal appointment|Studio appointment/}).count(),0,'no booking type to choose');
-      await page.getByRole('button',{name:/New client/i}).first().click();
+      await page.getByRole('searchbox',{name:'Search existing clients'}).fill('Local Client');await page.getByRole('button',{name:/Add “Local Client” as a new client/}).click();
       await page.locator('#new-appointment-first-name').fill('Local');
       await page.locator('#new-appointment-last-name').fill('Client');
       await page.locator('#new-appointment-email').fill('local.client@example.test');
       await page.locator('#new-appointment-phone').fill('0400123456');
       const openStep=async name=>{const b=page.getByRole('button',{name:`Open ${name}`});if(await b.count()&&await b.getAttribute('aria-expanded')==='false')await b.click();};
       await openStep('Session');
-      await page.getByRole('radio',{name:'Piercing',exact:true}).click();
+      {const pr=page.getByRole('radio',{name:'Piercing',exact:true});if(await pr.count())await pr.click();} // a studio of piercers isn't asked
       await page.locator('#new-appointment-artist').selectOption(artistId);
       await openStep('Schedule');
       await page.locator('#new-appointment-date').fill(new Date(Date.now()+2*86400000).toISOString().slice(0,10));
@@ -126,11 +126,11 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
       await page.locator('main').first().waitFor();
       await page.evaluate(()=>window.dispatchEvent(new CustomEvent('vanta:open-new-appointment',{detail:{}})));
       await page.locator('#new-appointment-title').waitFor();
-      await page.getByRole('button',{name:/New client/i}).first().click();
+      await page.getByRole('searchbox',{name:'Search existing clients'}).fill('Local Client');await page.getByRole('button',{name:/Add “Local Client” as a new client/}).click();
       for(const [id,v] of [['first-name','Local'],['last-name','Client'],['email','local.client@example.test'],['phone','0400123456']])await page.locator(`#new-appointment-${id}`).fill(v);
       const openStep=async name=>{const b=page.getByRole('button',{name:`Open ${name}`});if(await b.count()&&await b.getAttribute('aria-expanded')==='false')await b.click();};
       await openStep('Session');
-      await page.getByRole('radio',{name:'Piercing',exact:true}).click();
+      {const pr=page.getByRole('radio',{name:'Piercing',exact:true});if(await pr.count())await pr.click();} // a studio of piercers isn't asked
       await page.locator('#new-appointment-artist').selectOption(artistId);
       await openStep('Schedule');
       await page.locator('#new-appointment-date').fill(new Date(Date.now()+2*86400000).toISOString().slice(0,10));

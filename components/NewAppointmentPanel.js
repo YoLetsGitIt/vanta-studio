@@ -4,6 +4,7 @@ import DateOfBirthInput from '@/components/ui/DateOfBirthInput';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { createManualBooking, generateConsentLink, getStudioSchedule, getArtistWorkSchedule } from '@/lib/api';
+import FreeTimes from '@/components/FreeTimes';
 import { artistHoursWarning, studioHoursWarning } from '@/lib/off-hours.mjs';
 import { useStationAvailability } from '@/lib/useStationAvailability';
 import { useNewAppointmentData } from '@/lib/useNewAppointmentData';
@@ -247,6 +248,16 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   const { artists, stations: allStations, hours: studioHours, clients: pastClients, stripeConnected, loading, error: loadError, retry } = useNewAppointmentData(open);
   // A piercing can only go to an artist who does piercings.
   const doesPiercing = a => !a.serviceType || a.serviceType === 'piercing' || a.serviceType === 'both';
+  // Tattoo or piercing comes from the artists: a studio whose artists all do one doesn't
+  // ask, and picking an artist who only does one chooses it.
+  const kindOf = a => (a?.serviceType === 'tattoo' || a?.serviceType === 'piercing' ? a.serviceType : null);
+  const studioKind = artists.length > 0 && artists.every(a => kindOf(a) === 'tattoo') ? 'tattoo'
+    : artists.length > 0 && artists.every(a => kindOf(a) === 'piercing') ? 'piercing' : null;
+  useEffect(() => {
+    if (appointmentType) return;
+    const kind = studioKind ?? kindOf(artists.find(a => String(a.artistId ?? a.artist_id ?? a.id) === String(artistId)));
+    if (kind) { setAppointmentType(kind); if (kind === 'piercing' && !durationMins) setDurationMins(30); }
+  }, [studioKind, artistId, artists, appointmentType]); // eslint-disable-line react-hooks/exhaustive-deps
   const artistChoices = isPiercing ? artists.filter(doesPiercing) : artists;
   const noPiercers = isPiercing && artists.length > 0 && artistChoices.length === 0;
 
@@ -306,6 +317,18 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
       (c.phone || '').includes(q)
     ).slice(0, 6);
   }, [clientSearch, pastClients]);
+
+  // "Add 'Mia Carter' as a new client": what was typed fills in their name (or email or phone).
+  function addFromSearch() {
+    const typed = clientSearch.trim();
+    setSelectedClient(null);
+    setClientMode('manual');
+    setShowDropdown(false);
+    if (typed.includes('@')) { setClientEmail(typed); return; }
+    if (/^[+\d][\d\s()-]{5,}$/.test(typed)) { setClientPhone(typed); return; }
+    const [first, ...rest] = typed.split(/\s+/);
+    setFirstName(first ?? ''); setLastName(rest.join(' '));
+  }
 
   function pickClient(c) {
     setSMSOptIn(false);
@@ -713,23 +736,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
               {/* ── CLIENT ── */}
               <FormSection id="client-section-title" step="client" title={t('nap_client')} state={stepState('client')} done={sectionDone.client} summary={stepSummary.client} missing={foldTriedFor('client')} expanded={isOpen('client')} onToggle={() => toggleStep('client')} onTyping={trackTyping} onPicked={setPickedStep}>
 
-                <div className={styles.segmented} role="group" aria-label="Client">
-                  <button
-                    type="button"
-                    aria-pressed={clientMode === 'search'}
-                    onClick={() => { setClientMode('search'); setFirstName(''); setLastName(''); setClientEmail(''); setClientPhone(''); }}
-                  >
-                    {t('nap_search_existing')}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={clientMode === 'manual'}
-                    onClick={() => { setClientMode('manual'); setSelectedClient(null); }}
-                  >
-                    {t('nap_new_client')}
-                  </button>
-                </div>
-
+                {/* One box: type a name, pick a match, or add them as a new client. */}
                 {clientMode === 'search' ? (
                   selectedClient ? (
                     <div>
@@ -759,7 +766,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                         style={bd.input}
                         type="search"
                         aria-label="Search existing clients"
-                        aria-expanded={showDropdown && filteredClients.length > 0}
+                        aria-expanded={showDropdown && (filteredClients.length > 0 || Boolean(clientSearch.trim()))}
                         aria-controls="new-appointment-client-results"
                         placeholder={t('clients_search')}
                         value={clientSearch}
@@ -767,7 +774,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                         onFocus={() => setShowDropdown(true)}
                         autoComplete="off"
                       />
-                      {showDropdown && filteredClients.length > 0 && (
+                      {showDropdown && (filteredClients.length > 0 || clientSearch.trim()) && (
                         <div id="new-appointment-client-results" role="group" aria-label="Matching clients" style={bd.dropdown}>
                           {filteredClients.map((c, i) => (
                             <button key={c.id ?? c.email ?? `${c.name}-${i}`} type="button" style={bd.dropdownItem} onClick={() => pickClient(c)}>
@@ -775,20 +782,20 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                               <span style={bd.dropdownSub}>{[c.email, c.phone, ageOf(c.dob)].filter(Boolean).join(' · ')}</span>
                             </button>
                           ))}
-                        </div>
-                      )}
-                      {clientSearch && filteredClients.length === 0 && (
-                        <div style={bd.noResults}>
-                          {t('nap_no_matches')}{' '}
-                          <button type="button" style={bd.linkBtn} onClick={() => setClientMode('manual')}>
-                            {t('nap_enter_manually')}
-                          </button>
+                          {clientSearch.trim() && (
+                            <button type="button" style={{ ...bd.dropdownItem, fontWeight: 600 }} onClick={addFromSearch}>
+                              <span style={bd.dropdownName}>+ Add “{clientSearch.trim()}” as a new client</span>
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
                   )
                 ) : (
                   <>
+                    <button type="button" style={{ ...bd.linkBtn, justifySelf: 'start' }} onClick={() => { setClientMode('search'); setFirstName(''); setLastName(''); setClientEmail(''); setClientPhone(''); }}>
+                      ← Search existing clients
+                    </button>
                     <div className={styles.fieldRow}>
                       <div style={bd.field}>
                         <label htmlFor="new-appointment-first-name" style={bd.label}>{t('nap_first_name')}</label>
@@ -850,14 +857,14 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
 
               <FormSection id="appointment-section-title" step="appointment" title={t('nap_appointment')} state={stepState('appointment')} done={sectionDone.appointment} summary={stepSummary.appointment} missing={foldTriedFor('appointment')} expanded={isOpen('appointment')} onToggle={() => toggleStep('appointment')} onTyping={trackTyping} onPicked={setPickedStep}>
                 <div className={styles.fieldRow}>
-                  <div style={bd.field}>
+                  {!studioKind && <div style={bd.field}>
                     <span id="new-appointment-type" style={bd.label}>Service</span>
                     <div className={styles.choices} role="radiogroup" aria-labelledby="new-appointment-type">
                       {[['tattoo', 'Tattoo'], ['piercing', 'Piercing']].map(([value, label]) => (
                         <button key={value} type="button" role="radio" aria-checked={appointmentType === value} onClick={() => { setAppointmentType(value); if (value === 'piercing' && !durationMins) setDurationMins(30); }}><span aria-hidden="true" className={styles.radio} />{label}</button>
                       ))}
                     </div>
-                  </div>
+                  </div>}
                   <div style={bd.field}>
                     <label htmlFor="new-appointment-artist" style={bd.label}>{t('bdp_artist')}</label>
                     <select id="new-appointment-artist" style={bd.select} value={artistId} onChange={e => setArtistId(e.target.value)} required>
@@ -900,6 +907,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                     <TimeSelect value={startTime} onChange={value => { setStartTime(value); setScheduleTouched(true); }} label={t('nap_start_time')} />
                   </div>
                 </div>
+                <FreeTimes artistId={artistId} date={bookingDate} duration={durationMins || 60} studioId={studioId} value={startTime} onPick={value => { setStartTime(value); setScheduleTouched(true); }} />
                 <div className={styles.fieldRow}>
                   <div style={bd.field}>
                     <label htmlFor="new-appointment-duration" style={bd.label}>{t('bdp_duration')}</label>
@@ -954,7 +962,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                     <div className={styles.choices} role="radiogroup" aria-labelledby="deposit-mode-label">
                       {[
                         ['none', 'No deposit'],
-                        ['later', stripeConnected ? 'Email a payment link' : 'Due later'],
+                        ['later', stripeConnected ? 'Send deposit link' : 'Due later'],
                         ['paid', 'Already paid'],
                       ].map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={depositMode === value} onClick={() => setDepositMode(value)}><span aria-hidden="true" className={styles.radio} />{label}</button>)}
                     </div>
