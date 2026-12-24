@@ -78,6 +78,9 @@ let entries = [
     await list.getByText('Monday client 3').waitFor();
     await page.keyboard.press('Escape');
     assert.equal(await week.locator('[data-booking-id]').count() > 0, true); // (the weekly total line was removed)
+    // Scrolling the week (opening the +2 list can) hides the toolbar; scroll up to it.
+    const showToolbar = async () => { await page.mouse.move(700, 400); await page.mouse.wheel(0, -2000); await page.waitForTimeout(250); };
+    await showToolbar();
     await filter.selectOption('artist-1');
     assert.equal(await week.locator('[data-booking-id]').count(), 2);
     await filter.selectOption('__unassigned__');
@@ -89,14 +92,14 @@ let entries = [
     await page.getByRole('button', { name: 'Close booking details' }).click();
     // Next week comes from the server or, when the sidebar month already loaded it, from memory.
     // (Scrolling the week hides the toolbar; scroll back up to it.)
-    await page.mouse.move(700, 400); await page.mouse.wheel(0, -2000);
+    await showToolbar();
     await page.getByRole('button', { name: 'Next week', exact: true }).click();
     await card('Next week client').waitFor();
     assert.equal(await week.locator('[data-booking-id]').count(), 1);
     await page.getByRole('button', { name: 'Previous week', exact: true }).click();
     await card('Monday client 1').waitFor();
     // Changing week scrolls the grid to the morning, which can hide the toolbar: scroll up to it.
-    await page.mouse.move(700, 400); await page.mouse.wheel(0, -2000);
+    await showToolbar();
     await filter.waitFor();
     entries.push(entry('Fresh booking', '2026-10-30T16:00:00+11:00'));
     await page.evaluate(() => window.dispatchEvent(new Event('booking-created')));
