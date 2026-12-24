@@ -22,6 +22,7 @@ import { formatDob as fmtDob, hasArtist, ageFromDob } from '@/lib/format';
 import { getCached, setCached } from '@/lib/cache';
 import { useLanguage } from '@/lib/i18n';
 import { showError, showFeedback } from '@/lib/feedback';
+import { bookingActions } from '@/lib/bookingActions';
 import { walkInLength } from '@/lib/walkin-length.mjs';
 import { normalizeBookingSource } from '@/lib/bookingType';
 import { bookingKind, useAppointmentTypes, formatTypeLength, offeredBy, priceBasis, sessionKindLabel } from '@/lib/appointmentTypes';
@@ -616,6 +617,23 @@ export default function BookingDetailPanel({
 
 
   const panelStyle = embedded ? { ...p.panel, position: 'relative', top: 'auto', right: 'auto', bottom: 'auto', width: '100%', height: '100%', borderLeft: 0, boxShadow: 'none', zIndex: 'auto', background: 'var(--bg-modal)' } : p.panel;
+
+  // The time is booked and the client has a link to pay the deposit.
+  const depositLinkOut = status === 'awaiting_payment' && Boolean(chosenTime) && depositRequired && Number(depositAmount) > 0
+    && !depositPaidAt && !depositConfirmedAt;
+  async function resendDepositLink() {
+    try {
+      await bookingActions.sendSelectionLink(bookingId, {
+        depositRequired: true, depositAmount: Number(depositAmount),
+        durationMinutes: booking?.duration_minutes ?? booking?.proposed_duration_minutes ?? null,
+        estimatedQuote: booking?.estimated_quote ?? null,
+        artistId: hasArtist(artistId) ? String(artistId) : null,
+      });
+      showFeedback(`Sent ${(booking?.requester_name || 'the client').split(' ')[0]} the payment link again`, 'success');
+      forgetBookings();
+      await onBooked?.(bookingId);
+    } catch (e) { showError(e); }
+  }
 
   // Needs action's one-tap buttons: run the next step once it's known (the booking and the
   // studio's booking mode loaded), once per tap.
@@ -1649,8 +1667,10 @@ export default function BookingDetailPanel({
             : `Send ${first} a price and a few times in one reply. They pick one to book it.` },
           canSendQuote && { label: waitingOnAvailability ? 'Change price' : 'Ask when they’re free', run: () => setQuoteOpen(true), why: waitingOnAvailability ? `Price sent. Waiting for ${first} to say when they’re free.` : `Send ${first} a price and ask when they’re free.` },
           // Waiting on the client to pick and pay: resending their link comes before booking it yourself.
-          status === 'awaiting_payment' && canSendLink && onSendLink && !canOfferTimes && { label: t('bdp_resend_link'), run: onSendLink, why: `Waiting for ${first} to pick a time and pay.` },
-          canBookTime && { label: 'Book a time', run: () => setBookTimeOpen(true), why: `Pick a time for ${first} yourself.` },
+          // A booked time waiting on its deposit: resend the payment link in one tap.
+          depositLinkOut && { label: t('bdp_resend_link'), run: resendDepositLink, why: `Waiting for ${first} to pay${selectionTokenExpiresAt ? ` · link expires ${new Date(selectionTokenExpiresAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : ''}.` },
+          !depositLinkOut && status === 'awaiting_payment' && canSendLink && onSendLink && !canOfferTimes && { label: t('bdp_resend_link'), run: onSendLink, why: `Waiting for ${first} to pick a time and pay.` },
+          canBookTime && !depositLinkOut && { label: 'Book a time', run: () => setBookTimeOpen(true), why: `Pick a time for ${first} yourself.` },
           status !== 'awaiting_payment' && canSendLink && onSendLink && !canOfferTimes && { label: status === 'awaiting_payment' ? t('bdp_resend_link') : t('bdp_send_link'), run: onSendLink, why: status === 'awaiting_payment' ? `Waiting for ${first} to pick a time and pay.` : `Send ${first} a link to pick a time.` },
         ].filter(Boolean);
         const others = [
