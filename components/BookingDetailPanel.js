@@ -715,6 +715,42 @@ export default function BookingDetailPanel({
     router.push(`/dashboard/clients?client=${encodeURIComponent(key)}`);
   }
 
+  // The tattoo the client asked for: what the studio prices and picks times for.
+  const requestStage = ['pending', 'awaiting_payment'].includes(status) && !chosenTime;
+  // On phones the summary's Session row already shows size, placement and colour.
+  const phoneShowsDetails = isPhone;
+  const tattooSection = (
+    <>
+        {/* The old session_type size bucket isn't shown (see the phone summary's Session row). */}
+        {((!phoneShowsDetails && (placement || size || color)) || design || refImages.length > 0 || earliestDate || availability.length > 0) && (
+          <Section title={booking?.session_type === 'piercing' ? 'Piercing' : 'Tattoo'}>
+            {placement && !phoneShowsDetails && <Fact label={t('bdp_placement')}>{placement}</Fact>}
+            {size && !phoneShowsDetails && <Fact label={t('bdp_size')}>{size}</Fact>}
+            {color && !phoneShowsDetails && <Fact label={t('bdp_style')}>{color.replace(/^Color\b/, 'Colour')}</Fact>}
+            {design      && <Fact label={t('bdp_design')} block>{design}</Fact>}
+            {earliestDate && <Fact label="Earliest date">{earliestDate}</Fact>}
+            {availability.length > 0 && (
+              <Fact label="Weekly availability" block>
+                {availability.map(a => <span key={a.day} style={{ display: 'block' }}><span style={{ fontWeight: 600 }}>{a.day}</span> · {a.times}</span>)}
+              </Fact>
+            )}
+            {refImages.length > 0 && (
+              <div>
+                <span style={p.factLabel}>{t('bdp_ref_photos')}</span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
+                  {refImages.map(img => (
+                    <a key={img.id} href={img.signed_url} target="_blank" rel="noopener noreferrer" style={p.thumb}>
+                      <img src={img.signed_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </Section>
+        )}
+    </>
+  );
+
   return (
     <>
     {!embedded && <PanelBackdrop onClose={onClose} />}
@@ -950,6 +986,7 @@ export default function BookingDetailPanel({
           )}
         </div>
 
+        {isPhone && requestStage && tattooSection}
         {/* ── Payment and consent ── */}
         {(() => {
           const money = n => `$${Number(n).toLocaleString('en-AU', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -1363,37 +1400,9 @@ export default function BookingDetailPanel({
           </Section>
         )}
 
-        <div className={isPhone ? 'studio-bdp-extra' : undefined} style={isPhone ? undefined : { display: 'contents' }}>
-        {/* ── Tattoo ── */}
-        {/* The old session_type size bucket isn't shown (see the phone summary's Session row). */}
-        {(placement || size || color || design || refImages.length > 0 || earliestDate || availability.length > 0) && (
-          <Section title={booking?.session_type === 'piercing' ? 'Piercing' : 'Tattoo'}>
-            {placement   && <Fact label={t('bdp_placement')}>{placement}</Fact>}
-            {size        && <Fact label={t('bdp_size')}>{size}</Fact>}
-            {color       && <Fact label={t('bdp_style')}>{color.replace(/^Color\b/, 'Colour')}</Fact>}
-            {design      && <Fact label={t('bdp_design')} block>{design}</Fact>}
-            {earliestDate && <Fact label="Earliest date">{earliestDate}</Fact>}
-            {availability.length > 0 && (
-              <Fact label="Weekly availability" block>
-                {availability.map(a => <span key={a.day} style={{ display: 'block' }}><span style={{ fontWeight: 600 }}>{a.day}</span> · {a.times}</span>)}
-              </Fact>
-            )}
-            {refImages.length > 0 && (
-              <div>
-                <span style={p.factLabel}>{t('bdp_ref_photos')}</span>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
-                  {refImages.map(img => (
-                    <a key={img.id} href={img.signed_url} target="_blank" rel="noopener noreferrer" style={p.thumb}>
-                      <img src={img.signed_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-          </Section>
-        )}
-
-        </div>
+        {/* ── Tattoo ── On phones it's on the first screen: for a request, above the price
+            (it's what the studio replies to); once booked, under the summary. */}
+        {!(isPhone && requestStage) && tattooSection}
 
         {/* ── Station picker ── */}
         {stationStep && (
