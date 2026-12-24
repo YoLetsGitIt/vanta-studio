@@ -1,6 +1,6 @@
 'use client';
 
-import CancelDepositButton, { cancelDeposit } from '@/components/CancelDepositButton';
+import { cancelDeposit } from '@/components/CancelDepositButton';
 import { usePaymentRecording } from '@/lib/usePaymentRecording';
 import MarkDepositReceivedButton, { depositMethodLabel } from '@/components/MarkDepositReceivedButton';
 import BookTimeModal from '@/components/BookTimeModal';
@@ -11,6 +11,7 @@ import SendQuoteModal from '@/components/SendQuoteModal';
 import EditBookingModal from '@/components/EditBookingModal';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
 import { useBookingManagement } from '@/lib/bookingManagement';
+import { useConsentDelivery } from '@/lib/consentDelivery';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import PhotoViewerModal from '@/components/PhotoViewerModal';
@@ -145,6 +146,7 @@ export default function BookingDetailPanel({
   const [offerOpen, setOfferOpen] = useState(false);
   const [offer, setOffer] = useState(null); // { booking, data } — times the studio offered the client
   const bookingManagement = useBookingManagement();
+  const consentDelivery = useConsentDelivery(); // 'auto' | 'manual' | 'in_studio'
 
   // ── Payment recording status ───────────────────────────────────────────────
   const [paymentSplits, setPaymentSplits] = useState(null); // null = not loaded
@@ -431,8 +433,9 @@ export default function BookingDetailPanel({
       .finally(() => setConsentLoading(false));
   }, [email]);
 
-  const consentStatus = !consent ? 'none'
-    : consent.consent_version === consentVersion ? 'current' : 'outdated';
+  // Consent is per booking: only forms signed for this booking count (loaded below), not
+  // forms the client signed for other bookings.
+  const consentStatus = consentSubmissions.length > 0 ? 'current' : 'none';
   const consentLabel = { current: t('clients_consented'), outdated: t('clients_outdated'), none: t('clients_no_consent') }[consentStatus];
 
   // Match this booking's client against the contact book for their saved profile.
@@ -507,9 +510,20 @@ export default function BookingDetailPanel({
       const actualId = templateId === '__inline__'
         ? (consentTemplates[0]?.id || undefined)
         : (templateId || undefined);
-      const sent = await generateConsentLink(email, actualId);
+      const sent = await generateConsentLink(email, actualId, undefined, { bookingId });
       if (sent?.emailed !== false) setLinkSentId(templateId);
       setTimeout(() => setLinkSentId(null), 3000);
+    } catch (e) { showError(e); }
+    finally { setLinkGeneratingId(null); }
+  }
+
+  // Signing in the studio: the form for this booking opens here, on the studio's device.
+  async function openConsentHere() {
+    if (!email) return;
+    setLinkGeneratingId('__here__');
+    try {
+      const link = await generateConsentLink(email, consentTemplates[0]?.id || undefined, undefined, { bookingId, sendEmail: false });
+      if (link?.url) window.open(link.url, '_blank', 'noopener');
     } catch (e) { showError(e); }
     finally { setLinkGeneratingId(null); }
   }
@@ -528,11 +542,10 @@ export default function BookingDetailPanel({
     setSubmissionsLoading(true);
     const page = d => ({ subs: d.submissions ?? [], total: d.total ?? (d.submissions ?? []).length, complete: d.total == null });
     // Both at once rather than one after the other.
-    const clientForms = email ? getClientConsentSubmissions(email, 1).then(page).catch(() => null) : Promise.resolve(null);
     getBookingConsentSubmissions(bookingId, 1)
       .then(async d => {
-        let found = { ...page(d), source: 'booking' };
-        if (!found.subs.length) found = { ...((await clientForms) ?? { subs: [], total: 0, complete: true }), source: 'client' };
+        // Only this booking's forms: consent is per booking.
+        const found = { ...page(d), source: 'booking' };
         if (!live) return;
         setConsentSubmissions(found.subs);
         setConsentMore({ total: found.total, source: found.source, complete: found.complete || found.subs.length >= found.total, loading: false });
@@ -815,17 +828,14 @@ export default function BookingDetailPanel({
           )}
           <div style={p.headerPills}>
             {status && <Pill colors={sc}>{statusLabel(displayStatus)}</Pill>}
-            {!isPhone && typeChip}
-            {source && (
+            {/* Only an unusual source is worth a label here; studio bookings are the norm. */}
+            {source && normalizeBookingSource(source) !== 'studio' && (
               // Studio, walk-in or personal: decides how the money is counted.
               <span className="studio-bdp-source" style={{ ...p.typeTag, color: 'var(--text-muted)' }} title="Booking source">
                 {{ studio: 'Studio booking', walkin: 'Walk-in', personal: 'Artist’s own booking', app: 'Booked in the Vanta app', import: 'Imported booking' }[normalizeBookingSource(source)]}
               </span>
             )}
             {clientAge != null && clientAge < 18 && <Pill tone="warning">{t('bdp_minor')}</Pill>}
-            {canViewClient && (
-              <button type="button" className="studio-bdp-view-client" style={{ ...p.textLink, marginLeft: '0.2rem' }} onClick={openClient}>{t('bdp_view_client')}</button>
-            )}
           </div>
         </div>
         <IconButton onClick={onClose} aria-label="Close booking details">✕</IconButton>
@@ -909,6 +919,8 @@ export default function BookingDetailPanel({
                 <span style={{ ...p.heroArtist, color: 'var(--text-muted)', fontWeight: 500 }}>{t('bdp_artist_unspecified')}</span>
               )}
               {stationName && <span style={p.heroStation}>{stationName}</span>}
+              {/* The booking type sits with who and where (phones: the Session row). */}
+              {!isPhone && typeChip}
             </div>
           )}
           {cancelReason && <span style={p.heroNote}>{t('bdp_cancelled_reason')}: {cancelReason}</span>}
@@ -1071,7 +1083,20 @@ export default function BookingDetailPanel({
             neverPaid: isNoShow ? `${firstNm} didn’t show and hadn’t paid the deposit.` : ended ? 'The booking ended before the deposit was paid.' : 'The deposit wasn’t recorded before the session was completed.',
           }[depositState];
           const canRecord = depositRequired && !paid && ['confirmed', 'awaiting_payment', 'requires_confirmation', 'deposit_expired'].includes(status);
-          const showConsent = Boolean(email) || consentSubmissions.length > 0;
+          // Consent once the booking is confirmed (a request doesn't need it yet; walk-ins
+          // sign on arrival). After the session there's nothing to send any more.
+          const consentDue = walkIn || ['confirmed', 'completed'].includes(status);
+          const sessionOver = isCompleted || Boolean(apptPassed);
+          const consentRequest = booking?.consent_request ?? null;
+          const showConsent = (Boolean(email) && consentDue) || consentSubmissions.length > 0;
+          const sentOn = consentRequest?.sent_at ? new Date(consentRequest.sent_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : null;
+          // The consent state in words and the one thing to do about it, before the session.
+          const consentWord = sessionOver ? 'No consent on file'
+            : consentDelivery === 'in_studio' ? 'Signs in the studio'
+            : consentRequest && !consentRequest.used_at ? `Sent ${sentOn}` : 'Not signed';
+          const consentAct = sessionOver || !email ? null
+            : consentDelivery === 'in_studio' ? { label: 'Open the form here', run: openConsentHere, busy: linkGeneratingId === '__here__' }
+            : { label: linkSentId === '__inline__' ? 'Link sent ✓' : consentRequest ? 'Resend' : 'Send link', run: () => handleSendConsentLink('__inline__'), busy: linkGeneratingId === '__inline__', done: linkSentId === '__inline__' };
           const consentTone = consentStatus === 'current' ? 'success' : consentStatus === 'outdated' ? 'warning' : 'danger';
           if (isPhone) {
             // Phones: one list, a row per thing that matters for the session. Each row is
@@ -1141,14 +1166,14 @@ export default function BookingDetailPanel({
                     <ConsentSubmissionCard sub={sorted[0]} templates={consentTemplates} compact clientName={clientName} />
                   </div>
                 ) : (
-                  // One line, like the deposit: the state, then Send link when there's an email.
-                  <Row label="Consent" className="studio-bdp-tone--danger">
+                  // One line, like the deposit: the state, then the one thing to do about it.
+                  <Row label="Consent" className={sessionOver || !consentRequest ? 'studio-bdp-tone--danger' : 'studio-bdp-tone--warning'}>
                     <span className="studio-bdp-deposit">
-                      <span className="studio-bdp-row-state">{consentStatus === 'outdated' ? 'Older form signed' : 'Not signed'}</span>
-                      {email && (
-                        <Button variant="secondary" size="sm" onClick={() => handleSendConsentLink('__inline__')} aria-label="Send consent link"
-                          loading={linkGeneratingId === '__inline__'} loadingLabel="Sending…" disabled={linkSentId === '__inline__'}>
-                          {linkSentId === '__inline__' ? 'Sent ✓' : 'Send link'}
+                      <span className="studio-bdp-row-state">{consentWord}</span>
+                      {consentAct && (
+                        <Button variant="secondary" size="sm" onClick={consentAct.run} aria-label={`${consentAct.label} (consent form)`}
+                          loading={consentAct.busy} loadingLabel="Sending…" disabled={consentAct.done}>
+                          {consentAct.label}
                         </Button>
                       )}
                     </span>
@@ -1229,12 +1254,11 @@ export default function BookingDetailPanel({
                 ) : note && <p style={{ ...p.hint, margin: 0, lineHeight: 1.45 }}>{note}</p>}
                 {canRecord && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    {/* Secondary: the black button is the booking's next step, at the bottom.
+                        Cancel deposit is under More. */}
                     <MarkDepositReceivedButton bookingId={bookingId} clientName={clientName !== '—' ? clientName : undefined} disabled={actionLoading}
-                      label={clientSaysPaid ? 'Mark received' : 'Mark deposit received'}
+                      label={clientSaysPaid ? 'Mark received' : 'Mark deposit received'} variant="secondary"
                       onReceived={result => setReceivedDeposit({ id: bookingId, at: new Date().toISOString(), status: result?.status, method: result?.method })} />
-                    {chosenTime && status !== 'deposit_expired' && (
-                      <CancelDepositButton bookingId={bookingId} variant="ghost" className="studio-quiet-link" onCancelled={() => setCancelledDepositId(bookingId)} disabled={actionLoading} />
-                    )}
                   </div>
                 )}
               </section>
@@ -1243,7 +1267,7 @@ export default function BookingDetailPanel({
                 <section className="studio-detail-section" style={p.summaryCard} aria-labelledby="bdp-consent-title">
                   <div className="studio-summary-row" style={p.summaryRow}>
                     <h3 id="bdp-consent-title" style={p.sectionTitle}>{t('bdp_consent')}</h3>
-                    {consentLoading || submissionsLoading ? <Pill>{t('loading')}</Pill> : <Pill tone={consentTone}>{consentLabel}</Pill>}
+                    {consentLoading || submissionsLoading ? <Pill>{t('loading')}</Pill> : <Pill tone={consentStatus === 'current' ? 'success' : sessionOver || !consentRequest ? 'danger' : 'warning'}>{consentStatus === 'current' ? consentLabel : consentWord}</Pill>}
                   </div>
                   {(() => {
                     // Status in words when something's missing, then one row per signed
@@ -1252,28 +1276,25 @@ export default function BookingDetailPanel({
                     const shown = showOlderForms ? sorted : sorted.slice(0, 1);
                     const earlier = Math.max(0, (consentMore?.total ?? sorted.length) - 1);
                     const loading = consentLoading || submissionsLoading;
-                    const needsForm = email && !loading && (consentStatus === 'none' || consentStatus === 'outdated');
-                    // The link can always be sent again, even after the client has signed.
-                    const canSend = Boolean(email) && !loading;
+                    const needsForm = email && !loading && consentStatus === 'none';
                     return <>
                       {needsForm && (
                         <p style={p.consentNeed}>
-                          <strong style={p.payClaimTitle}>{consentStatus === 'outdated' ? 'Signed an older form' : 'No form signed yet'}</strong>
-                          <span style={p.payClaimMeta}>Send {firstName} {consentStatus === 'outdated' ? 'the current version' : 'the link'} to sign{apptPassed || isCompleted ? '' : ' before the session'}.</span>
+                          <strong style={p.payClaimTitle}>{sessionOver ? 'No consent on file' : consentDelivery === 'in_studio' ? 'Signs in the studio' : consentRequest ? `Form sent ${sentOn}` : 'No form signed yet'}</strong>
+                          <span style={p.payClaimMeta}>{sessionOver ? `No form was signed for this booking.`
+                            : consentDelivery === 'in_studio' ? `Open the form on this device for ${firstName} to sign when they arrive.`
+                            : consentRequest ? `Waiting for ${firstName} to sign it.` : `Send ${firstName} the link to sign before the session.`}</span>
                         </p>
                       )}
                       {!submissionsLoading && <ConsentFlagNotice submissions={sorted} />}
-                      {!submissionsLoading && sorted.length > 0
-                        ? <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>{shown.map(sub => <ConsentSubmissionCard key={sub.id} sub={sub} templates={consentTemplates} compact />)}</div>
-                        : consent && !consentLoading && (
-                          <span style={p.hint}>Signed {new Date(consent.agreed_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                        )}
-                      {(canSend || earlier > 0) && (
+                      {!submissionsLoading && sorted.length > 0 && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>{shown.map(sub => <ConsentSubmissionCard key={sub.id} sub={sub} templates={consentTemplates} compact />)}</div>
+                      )}
+                      {((needsForm && consentAct) || earlier > 0) && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                          {canSend && (
-                            <Button variant="secondary" size="sm" className={needsForm ? undefined : 'studio-bdp-resend'} onClick={() => handleSendConsentLink('__inline__')}
-                              loading={linkGeneratingId === '__inline__'} loadingLabel="Sending…" disabled={linkSentId === '__inline__'}>
-                              {linkSentId === '__inline__' ? 'Link sent ✓' : needsForm ? 'Send consent link' : 'Send consent link again'}
+                          {needsForm && consentAct && (
+                            <Button variant="secondary" size="sm" onClick={consentAct.run} loading={consentAct.busy} loadingLabel="Sending…" disabled={consentAct.done}>
+                              {consentAct.label === 'Send link' ? 'Send consent link' : consentAct.label === 'Resend' ? 'Send it again' : consentAct.label}
                             </Button>
                           )}
                           {earlier > 0 && (

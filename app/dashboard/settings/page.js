@@ -12,6 +12,7 @@ import DesktopOnly from '@/components/DesktopOnly';
 import SMSSettings from '@/components/SMSSettings';
 import MessageUsage from '@/components/MessageUsage';
 import ConsentCopySettings from '@/components/ConsentCopySettings';
+import ConsentDeliverySettings from '@/components/ConsentDeliverySettings';
 import AppointmentTypesSettings from '@/components/AppointmentTypesSettings';
 import DepositPaymentOptions from '@/components/DepositPaymentOptions';
 import { StudioSetupLinks } from '@/components/StudioSetupChecklist';
@@ -1552,6 +1553,7 @@ export default function SettingsPage() {
           </section>
         )}
 
+        <ConsentDeliverySettings styles={s} />
         <ConsentCopySettings styles={s} />
 
         <DesktopOnly compact feature="The consent form builder" why="Building the form means dragging questions around and editing them side by side, which needs a bigger screen.">

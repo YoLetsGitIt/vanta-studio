@@ -20,10 +20,10 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
     return route.fulfill({json:{deposit_required:false}});
    });
    const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-   // Phones: Cancel deposit is in the booking's ••• actions; wider screens show the button.
+   // Cancel deposit is under More on every screen (the main button is the next step).
    const phone=width<800;
-   const startCancel=async()=>{if(phone){await page.getByRole('button',{name:'More actions'}).click();await page.getByRole('menuitem',{name:'Cancel deposit',exact:true}).click();}else await page.getByRole('button',{name:'Cancel deposit',exact:true}).click();};
-   const cancelOffered=async()=>{if(!phone)return page.getByRole('button',{name:'Cancel deposit',exact:true}).count();await page.getByRole('button',{name:'More actions'}).click();const n=await page.getByRole('menuitem',{name:'Cancel deposit',exact:true}).count();await page.keyboard.press('Escape');return n;};
+   const startCancel=async()=>{await page.getByRole('button',{name:'More actions'}).click();await page.getByRole('menuitem',{name:'Cancel deposit',exact:true}).click();};
+   const cancelOffered=async()=>{const more=page.getByRole('button',{name:'More actions'});if(!await more.count())return 0;await more.click();const n=await page.getByRole('menuitem',{name:'Cancel deposit',exact:true}).count();if(phone)await page.keyboard.press('Escape');else await page.locator('.studio-bdp-menu-backdrop').click({position:{x:5,y:5}});return n;};
    // The Needs action strip says what the money thing is; the booking panel cancels it.
    await page.goto(base+'/dashboard/schedule',{waitUntil:'networkidle'});
    if(width>=800)await page.getByText(/1 deposit unpaid/).first().waitFor();
@@ -38,7 +38,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
    // The details panel offers the same action; a rejected cancellation keeps the requirement.
    current={...current,status:'confirmed',deposit_required:true,deposit_amount:100};fail=true;
    await page.goto(base+'/dashboard/appointments?booking=booking-1',{waitUntil:'networkidle'});
-   await page.locator('.studio-booking-detail').getByText(/Mark received|Cancel deposit/).first().waitFor();
+   await page.locator('.studio-booking-detail').getByText(/Mark (deposit )?received/).first().waitFor();
    await startCancel();
    await page.getByRole('alertdialog').getByRole('button',{name:'Cancel deposit',exact:true}).click();
    await page.getByText('Payment already received',{exact:true}).waitFor();assert.equal(await cancelOffered(),1,'still offered after a failure');
