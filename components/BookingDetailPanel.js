@@ -11,7 +11,7 @@ import SendQuoteModal from '@/components/SendQuoteModal';
 import EditBookingModal from '@/components/EditBookingModal';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
 import { useBookingManagement } from '@/lib/bookingManagement';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import PhotoViewerModal from '@/components/PhotoViewerModal';
 import FirstTip from '@/components/FirstTip';
@@ -110,6 +110,7 @@ export default function BookingDetailPanel({
   bookTimeArtists, // optional: studio artists — shows "Book a time" on requests
   depositsReady = false, // the studio can collect deposits (Stripe, PayID or bank)
   onBooked,     // optional fn(bookingId) — after "Book a time"
+  autoNext = null, // a token: run the next step once the booking has loaded (Needs action buttons)
   embedded = false, // sits inside another surface: fills it, with no backdrop
   onLeave,      // optional fn() — when embedded, close the surface too before going to another page
 }) {
@@ -615,6 +616,18 @@ export default function BookingDetailPanel({
 
 
   const panelStyle = embedded ? { ...p.panel, position: 'relative', top: 'auto', right: 'auto', bottom: 'auto', width: '100%', height: '100%', borderLeft: 0, boxShadow: 'none', zIndex: 'auto', background: 'var(--bg-modal)' } : p.panel;
+
+  // Needs action's one-tap buttons: run the next step once it's known (the booking and the
+  // studio's booking mode loaded), once per tap.
+  const mainStep = useRef(null);
+  const ranNext = useRef(null);
+  useEffect(() => {
+    if (!autoNext || ranNext.current === autoNext || !booking?.id || bookingManagement === null) return;
+    const step = mainStep.current;
+    if (!step || step.booking !== booking.id) return;
+    ranNext.current = autoNext;
+    step.run();
+  });
 
   // While the full booking is fetching, show only the header + a loading state —
   // keep the detail sections hidden rather than rendering them from partial data.
@@ -1648,6 +1661,7 @@ export default function BookingDetailPanel({
           isCompleted && Boolean(booking?.outcome) && { label: 'Change artist', run: () => setChangeArtistOpen(true) },
         ].filter(Boolean);
         const [main, ...alternatives] = steps;
+        mainStep.current = main && bookingId ? { booking: bookingId, run: main.run } : null;
         const more = [...alternatives, ...others];
         const why = main?.why ?? (isFutureConfirmed ? 'Booked. Nothing to do until the day.' : null);
         if (stationStep || (!main && !more.length)) return null;

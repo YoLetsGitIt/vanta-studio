@@ -20,8 +20,10 @@ export const OPEN_BOOKING_EVENT = 'vanta:open-booking';
 export const ATTENTION_CHANGED_EVENT = 'vanta:attention-changed';
 
 // finish: open straight on Mark as Complete (the "Record" buttons in Needs action).
-export function openBookingPanel(id, summary = null, { finish = false } = {}) {
-  window.dispatchEvent(new CustomEvent(OPEN_BOOKING_EVENT, { detail: { id, summary, finish } }));
+// next: run the booking's next step as soon as it's loaded (Offer times, Confirm…), so a
+// Needs action button is one tap.
+export function openBookingPanel(id, summary = null, { finish = false, next = false } = {}) {
+  window.dispatchEvent(new CustomEvent(OPEN_BOOKING_EVENT, { detail: { id, summary, finish, next } }));
 }
 
 export default function GlobalBookingPanel() {
@@ -34,6 +36,7 @@ export default function GlobalBookingPanel() {
   const [modal, setModal] = useState(null); // 'complete' | 'noShow' | 'reject' | 'cancel' | 'sendLink'
   // What cancelling does to the client's deposit, shown in the cancel dialog.
   const [cancelNotice, setCancelNotice] = useState(null);
+  const [autoNext, setAutoNext] = useState(null); // { id, token } while the next step should run on load
   useEffect(() => {
     if (modal !== 'cancel' || !booking?.id) { setCancelNotice(null); return; }
     let live = true;
@@ -56,10 +59,11 @@ export default function GlobalBookingPanel() {
     startBookingPrefetch();
     let cancel = () => {};
     function open(event) {
-      const { id, summary, finish } = event.detail ?? {};
+      const { id, summary, finish, next } = event.detail ?? {};
       if (!id) return;
       cancel();
       setModal(null);
+      setAutoNext(next ? { id, token: Date.now() } : null);
       setBooking(summary ? { ...summary, id } : { id });
       setLoading(true);
       let loaded = false;
@@ -141,6 +145,7 @@ export default function GlobalBookingPanel() {
           onSendLink={full ? () => setModal('sendLink') : undefined}
           bookTimeArtists={artists}
           depositsReady={depositsReady}
+          autoNext={!loading && autoNext?.id === id ? autoNext.token : null}
           onBooked={() => refresh(true)}
         />
       </div>
