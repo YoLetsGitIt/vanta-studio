@@ -24,9 +24,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
    const phone=width<800;
    const startCancel=async()=>{if(phone){await page.getByRole('button',{name:'More actions'}).click();await page.getByRole('menuitem',{name:'Cancel deposit',exact:true}).click();}else await page.getByRole('button',{name:'Cancel deposit',exact:true}).click();};
    const cancelOffered=async()=>{if(!phone)return page.getByRole('button',{name:'Cancel deposit',exact:true}).count();await page.getByRole('button',{name:'More actions'}).click();const n=await page.getByRole('menuitem',{name:'Cancel deposit',exact:true}).count();await page.keyboard.press('Escape');return n;};
-   // Needs action lists the unpaid deposit; its booking panel cancels it.
+   // The Needs action strip says what the money thing is; the booking panel cancels it.
    await page.goto(base+'/dashboard/schedule',{waitUntil:'networkidle'});
-   if(width>=800)await page.getByText(/Deposit unpaid/).first().waitFor();
+   if(width>=800)await page.getByText(/1 deposit unpaid/).first().waitFor();
    await page.goto(base+'/dashboard/appointments?booking=booking-1',{waitUntil:'networkidle'});
    await startCancel();
    let confirm=page.getByRole('alertdialog');await confirm.waitFor();

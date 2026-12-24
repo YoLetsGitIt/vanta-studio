@@ -33,7 +33,7 @@ const COMPLETED_TAB = 'completed,cancelled,deposit_expired';
 
 const CONFIRMED_SUB_FILTERS = [
   { value: 'all',            label: 'All' },
-  { value: 'record_payment', label: 'Record payment' },
+  { value: 'record_payment', label: 'Payment to record' },
 ];
 
 const CONFIRMED_TAB = 'confirmed';
@@ -402,7 +402,7 @@ function AppointmentsInner() {
           bookings={filteredBookings}
           selectedId={selected}
           onSelect={id => setSelected(prev => prev === id ? null : id)}
-          labelFor={b => (b.status === 'confirmed' && b.chosen_time && new Date(b.chosen_time) < new Date() ? 'Record payment' : undefined)}
+          labelFor={b => (b.status === 'confirmed' && b.chosen_time && new Date(b.chosen_time) < new Date() ? 'Payment to record' : undefined)}
           nextCursor={nextCursor}
           onLoadMore={loadMore}
           loadingMore={loadingMore}
@@ -482,7 +482,7 @@ function AppointmentsInner() {
             booking={b}
             selected={selected === b.id}
             onSelect={() => setSelected(prev => prev === b.id ? null : b.id)}
-            labelOverride={b.status === 'confirmed' && b.chosen_time && new Date(b.chosen_time) < new Date() ? 'Record payment' : undefined}
+            labelOverride={b.status === 'confirmed' && b.chosen_time && new Date(b.chosen_time) < new Date() ? 'Payment to record' : undefined}
           />
         ))}
         {nextCursor && !loading && (

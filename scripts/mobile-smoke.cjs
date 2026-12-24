@@ -145,7 +145,8 @@ async function contained(page, label) {
               await page.getByRole('button', { name: 'Day', exact: true }).click();
               await pressed('[aria-label="Calendar view"] button', 'Day');
             } else {
-              await pressed('.studio-schedule-toggles button', 'Week');
+              // A computer opens on today by artist (Day).
+              await pressed('.studio-schedule-toggles button', 'Day');
             }
           }
           if (mobile) {

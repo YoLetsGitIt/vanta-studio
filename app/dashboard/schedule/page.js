@@ -822,7 +822,7 @@ function DayView({ date, showAll, setShowAll }) {
                   >
                     <span className="studio-day-block-name" style={{ ...s.blockClient, color: nameColor }}>{b.clientName}</span>
                     {b.walkIn?.kind === 'waiting' && height >= 28 && <span className="studio-day-block-tag" style={s.blockMeta}>{b.walkIn.label}</span>}
-                    {height >= 28 && unpaid && <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: 'var(--color-warning)', lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Record payment</span>}
+                    {height >= 28 && unpaid && <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: 'var(--color-warning)', lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Payment to record</span>}
                     {height >= 28 && !unpaid && ss.tag && !unconfirmed && b.walkIn?.kind !== 'waiting' && (
                       <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: ss.tagColor, lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ss.tag}</span>
                     )}
@@ -1502,7 +1502,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
                   {now && <span className={`${ps.tag} ${ps.nowTag}`}>Now</span>}
                   {open && open.kind !== 'running' && open.kind !== 'waiting' && <span className={ps.tag} style={{ color: 'var(--text)', background: 'var(--bg-chip)' }}>{open.label}</span>}
                   {statusKey && <span className={ps.tag} style={{ color: statusColors(e.status).text, background: statusColors(e.status).bg }}>{t(statusKey)}</span>}
-                  {unpaid && <span className={ps.tag} style={{ color: 'var(--color-warning)', background: 'var(--color-warning-surface)' }}>Payment not recorded</span>}
+                  {unpaid && <span className={ps.tag} style={{ color: 'var(--color-warning)', background: 'var(--color-warning-surface)' }}>Payment to record</span>}
                 </span>
               </span>
               <svg className={ps.chev} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
@@ -1518,6 +1518,9 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
 // ── Page shell ────────────────────────────────────────────────────────────────
 
 const LANG_LOCALE = { en: 'en-AU', 'zh-Hans': 'zh-CN', ko: 'ko-KR', ja: 'ja-JP' };
+// The last of Day or Week chosen on a computer, and a phone on its side (opens on Week).
+const LAST_VIEW_KEY = 'vanta-schedule-view';
+const PHONE_SIDEWAYS = '(max-width: 1100px) and (max-height: 550px) and (orientation: landscape) and (any-pointer: coarse)';
 
 export default function SchedulePage() {
   const { t, lang } = useLanguage();
@@ -1526,9 +1529,29 @@ export default function SchedulePage() {
   // A phone held upright opens on the List view of today (components below); Day and
   // Week are its calendars. Turned sideways, the whole week fits, so it opens on Week.
   const phone = usePhoneLayout();
+  // A computer opens on today by artist (Day), then on whichever of Day or Week was used
+  // last. ?view=day|week|list picks one.
   useEffect(() => {
-    if (window.matchMedia('(max-width: 760px) and (orientation: portrait)').matches && !new URLSearchParams(window.location.search).get('view')) setView('list');
+    const asked = new URLSearchParams(window.location.search).get('view');
+    if (['day', 'week', 'list'].includes(asked)) {
+      setView(asked);
+      if (asked !== 'list') { try { localStorage.setItem(LAST_VIEW_KEY, asked); } catch { /* private mode */ } }
+      return;
+    }
+    if (window.matchMedia('(max-width: 760px) and (orientation: portrait)').matches) { setView('list'); return; }
+    if (window.matchMedia(PHONE_SIDEWAYS).matches) return; // the week fits sideways
+    let last = null;
+    try { last = localStorage.getItem(LAST_VIEW_KEY); } catch { /* private mode */ }
+    setView(last === 'week' ? 'week' : 'day');
   }, []);
+  // Remember whichever of Day or Week is showing on a computer (after the view above is
+  // chosen), so opening a booking or coming back keeps it.
+  const viewChosen = useRef(false);
+  useEffect(() => {
+    if (!viewChosen.current) { viewChosen.current = true; return; }
+    if (phone || !['day', 'week'].includes(view)) return;
+    try { localStorage.setItem(LAST_VIEW_KEY, view); } catch { /* private mode */ }
+  }, [view, phone]);
   // Rotated to landscape (or a wider window), List isn't offered: show the day.
   useEffect(() => { if (!phone) setView(current => (current === 'list' ? 'day' : current)); }, [phone]);
   const [showAll, setShowAll] = useState(false);

@@ -19,20 +19,19 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       await context.route('**/studio/me/bookings/stopped', r => r.fulfill({ json: { ...past, id: 'stopped', requester_name: 'Robin Stopped', chosen_time: ago(7), open_until: ago(1), length_open: true } }));
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
+      // The sidebar is one "Needs action" row with the count; the list is on its page.
       await page.goto(`${base}/dashboard/clients`, { waitUntil: 'networkidle' });
-      const needs = page.locator('section[aria-labelledby="needs-action-title"]').first();
-      // Needs action: walk-ins to finish sit under Finish up, each marked "Walk-in", with how long it's waited.
-      const group = needs.getByRole('group', { name: /Finish up/ });
+      await page.locator('nav[aria-label="Needs action"]').first().getByRole('link', { name: /Needs action/ }).waitFor();
+      await page.goto(`${base}/dashboard/needs-action`, { waitUntil: 'networkidle' });
+      // Walk-ins to finish sit under Finish up, each marked "Walk-in", with how long it's waited.
+      const group = page.locator('section[aria-labelledby="na-finish"]');
       await group.waitFor();
-      assert.equal(await group.getByText(/^Walk-in ·/).count(), 2);
-      assert.match(await needs.locator('[data-booking-id="stopped"]').innerText(), /7 hrs/);
-      assert.equal(await needs.locator('[data-booking-id="running"], [data-booking-id="waiting"]').count(), 0);
-      assert.match(await needs.locator('[data-booking-id="stopped"]').innerText(), /Robin Stopped/);
+      assert.equal(await group.getByText(/^Walk-in/).count(), 2);
+      const stopped = group.locator('li').filter({ has: page.locator('[data-booking-id="stopped"]') });
+      assert.match(await stopped.innerText(), /7 hrs/);
+      assert.match(await stopped.innerText(), /Robin Stopped/);
+      assert.equal(await page.locator('main [data-booking-id="running"], main [data-booking-id="waiting"]').count(), 0);
       if (process.env.STUDIO_QA_OUTPUT) await page.screenshot({ path: `${process.env.STUDIO_QA_OUTPUT}/walkins-to-finish.png` });
-      // One tap from the sidebar: a walk-in to finish opens straight on Mark as Complete.
-      await needs.locator('[data-booking-id="stopped"]').click();
-      await page.getByRole('dialog').last().getByLabel('Session length').waitFor();
-      assert.equal(await page.getByRole('dialog').last().getByLabel('Session length').inputValue(), '360');
       // The Needs action page: Record opens straight on Mark as Complete.
       await page.goto(`${base}/dashboard/needs-action?show=finish`, { waitUntil: 'networkidle' });
       const row = page.locator('main li').filter({ hasText: 'Robin Stopped' });

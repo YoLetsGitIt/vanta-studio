@@ -108,6 +108,8 @@ const output = path.resolve(__dirname, '../../artifacts/schedule-scroll-controls
         const heading = await week.locator('section').first().getByRole('button').first().boundingBox();
         assert.ok(Math.abs(heading.y - collapsed.y) <= 2, 'Day/date headings must stay pinned');
       }
+      // The controls finish hiding a moment after the scroll; wait for that.
+      for (let i = 0; i < 20 && await page.getByRole('combobox', { name: 'Filter weekly schedule' }).count(); i++) await page.waitForTimeout(100);
       assert.equal(await page.getByRole('combobox', { name: 'Filter weekly schedule' }).count(), 0, 'Hidden controls must be removed from accessibility navigation');
       await page.screenshot({ path: path.join(output, `collapsed-${width}-${theme}.png`) });
       await wheel(week, 180, 0); await page.waitForTimeout(150);

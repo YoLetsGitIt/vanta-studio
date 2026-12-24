@@ -113,3 +113,18 @@ test('more than three side by side: two bookings show and the rest fold into a "
   const e = lone.shown.find(item => item.entry.bookingId === 'e');
   assert.deepEqual(e && [e.lane, e.lanes], [2, 3]);
 });
+
+// A narrow column: two at once show the first at full width and "+1" in its corner.
+{
+  const { layoutDayLanes, capDayLanes } = await import('../lib/scheduleWeek.mjs');
+  const at = (h, m = 0) => new Date(2026, 11, 28, h, m);
+  const b = (id, s, e) => ({ id, displayStart: s, displayEnd: e, entry: { bookingId: id } });
+  const { shown, overflow } = capDayLanes(layoutDayLanes([b('zoe', at(11), at(13)), b('rec', at(12), at(14)), b('solo', at(15), at(16))]), 1);
+  const assert = (await import('node:assert/strict')).default;
+  assert.deepEqual(shown.map(s => [s.id, s.lanes]).sort(), [['solo', 1], ['zoe', 1]]);
+  assert.equal(overflow.length, 1);
+  assert.equal(overflow[0].corner, true);
+  assert.deepEqual(overflow[0].bookings.map(x => x.id), ['rec']);
+  assert.deepEqual(overflow[0].all.map(x => x.id), ['zoe', 'rec']);
+  console.log('narrow column: one shown, +1 in the corner ok');
+}

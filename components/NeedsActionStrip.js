@@ -20,7 +20,7 @@ export default function NeedsActionStrip() {
       <span className={styles.dot} aria-hidden="true" />
       <Link href={PATH} className={styles.lead}>Needs action</Link>
       {sections.map(s => (
-        <Link key={s.key} href={`${PATH}?show=${s.key}`} className={styles.part}>{s.summary(s.items.length)}</Link>
+        <Link key={s.key} href={`${PATH}?show=${s.key}`} className={styles.part}>{s.summary(s.items)}</Link>
       ))}
       <Link href={PATH} className={styles.all}>See all</Link>
     </nav>

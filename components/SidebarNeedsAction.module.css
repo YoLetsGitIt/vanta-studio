@@ -39,3 +39,16 @@ h3.groupHead { margin: 0; padding: 0.3rem 0.4rem 0.15rem; cursor: default; text-
 .titleLink:hover { text-decoration: underline; text-underline-offset: 3px; }
 .more { display: inline-block; align-self: flex-start; margin: 0 0 0.1rem 0.4rem; padding: 0.2rem 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 0.7rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .more:hover { color: var(--text); }
+
+/* One row: "Needs action" and the count. */
+.row {
+  display: flex; align-items: center; gap: 0.5rem; min-height: 36px; padding: 0.35rem 0.5rem; border-radius: var(--radius-sm);
+  color: var(--text); text-decoration: none; font-size: var(--font-size-sm); font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) { .row:hover { background: var(--bg-chip); } }
+.label { flex: 1; min-width: 0; }
+.totalCalm {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--bg-chip); color: var(--text);
+  font-size: 0.68rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums;
+}
+.clear { font-size: var(--font-size-xs); font-weight: 500; color: var(--text-muted); }

@@ -47,12 +47,17 @@ let entries = [
     const week = page.getByRole('region', { name: 'Weekly schedule' });
     const filter = page.getByRole('combobox', { name: 'Filter weekly schedule' });
     const card = id => week.locator(`[data-booking-id="${id}"]`);
-    await page.goto(`${base}/dashboard/schedule.html`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: 'Week', exact: true }).click();
+    await page.goto(`${base}/dashboard/schedule.html?view=week`, { waitUntil: 'networkidle' });
     await week.waitFor();
     assert.equal(await week.locator('section').count(), 7);
-    assert.equal(await week.locator('[data-booking-id]').count(), 14, 'All appointments and the overnight continuation must render');
-    assert.equal(await card('Monday client 6').count(), 1, 'Week must not use the month chip limit');
+    // A computer's seven day columns are too narrow for two readable bookings side by side:
+    // the first shows and the rest fold into "+N" in its corner. Every booking is still there.
+    const chips = week.locator('[aria-haspopup="dialog"]');
+    await chips.first().waitFor();
+    const folded = (await chips.allInnerTexts()).reduce((n, text) => n + Number(text.match(/\+(\d+)/)?.[1] ?? 0), 0);
+    assert.equal(await week.locator('[data-booking-id]').count() + folded, 14, 'All appointments and the overnight continuation must render');
+    const shownOrFolded = async id => (await card(id).count()) + (await chips.filter({ has: page.locator(`xpath=self::*[contains(@aria-label, "${id}")]`) }).count());
+    assert.equal(await shownOrFolded('Monday client 6'), 1, 'Week must not use the month chip limit');
     assert.equal(await card('Early Tuesday').count(), 1);
     assert.equal(await card('Late Tuesday').count(), 1);
     assert.equal(await card('Overnight Wednesday').count(), 2);
@@ -61,9 +66,17 @@ let entries = [
     // Time grid: blocks sit at their time, and simultaneous bookings share the column.
     const box = async id => (await card(id).first().boundingBox());
     assert.ok((await box('Early Tuesday')).y < (await box('Late Tuesday')).y, 'Earlier bookings must sit higher');
-    const lanes = await Promise.all(['Monday client 1', 'Monday client 2', 'Monday client 3'].map(box));
-    assert.equal(new Set(lanes.map(b => Math.round(b.x))).size, 3, 'Three 10am bookings must sit side by side');
-    assert.ok(Math.abs(lanes[0].y - lanes[1].y) < 2, 'Simultaneous bookings must share a row');
+    // Three at 10am: Monday client 1 at full width, "+2" in its corner listing all three.
+    const first = await box('Monday client 1');
+    const corner = chips.filter({ has: page.locator('xpath=self::*[contains(@aria-label, "Monday client 2") and contains(@aria-label, "Monday client 3")]') });
+    assert.equal(await corner.count(), 1, 'The other two 10am bookings fold into one +2');
+    assert.match(await corner.innerText(), /\+2/);
+    const badge = await corner.boundingBox();
+    assert.ok(badge.x >= first.x + first.width - 2 && Math.abs(badge.y - first.y) < 12, 'The +2 sits beside the booking it overlaps, clear of its name');
+    await corner.click();
+    const list = page.getByRole('dialog', { name: /All 3 bookings at this time/ });
+    await list.getByText('Monday client 3').waitFor();
+    await page.keyboard.press('Escape');
     assert.equal(await week.locator('[data-booking-id]').count() > 0, true); // (the weekly total line was removed)
     await filter.selectOption('artist-1');
     assert.equal(await week.locator('[data-booking-id]').count(), 2);
@@ -74,16 +87,14 @@ let entries = [
     await card('Monday client 1').click();
     await page.getByRole('complementary', { name: 'Monday client 1 booking details' }).waitFor();
     await page.getByRole('button', { name: 'Close booking details' }).click();
-    const nextSchedule = page.waitForResponse(response => {
-      const url = new URL(response.url());
-      return url.pathname === '/studio/me/schedule' && url.searchParams.get('start') === '2026-11-01';
-    });
+    // Next week comes from the server or, when the sidebar month already loaded it, from memory.
+    // (Scrolling the week hides the toolbar; scroll back up to it.)
+    await page.mouse.move(700, 400); await page.mouse.wheel(0, -2000);
     await page.getByRole('button', { name: 'Next week', exact: true }).click();
-    await nextSchedule;
     await card('Next week client').waitFor();
     assert.equal(await week.locator('[data-booking-id]').count(), 1);
     await page.getByRole('button', { name: 'Previous week', exact: true }).click();
-    await card('Monday client 6').waitFor();
+    await card('Monday client 1').waitFor();
     await filter.waitFor();
     entries.push(entry('Fresh booking', '2026-10-30T16:00:00+11:00'));
     await page.evaluate(() => window.dispatchEvent(new Event('booking-created')));

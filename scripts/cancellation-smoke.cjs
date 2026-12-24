@@ -97,8 +97,8 @@ async function routes(context, calls) {
 
         if (width === 1440) {
           // ── Needs action lists both ──
-          await page.goto(`${base}/dashboard/schedule`, { waitUntil: 'domcontentloaded' });
-          const needs = page.locator('section[aria-labelledby="needs-action-title"]').first();
+          await page.goto(`${base}/dashboard/needs-action`, { waitUntil: 'domcontentloaded' });
+          const needs = page.locator('main');
           await needs.getByText('“Could we do the Saturday after?”').waitFor();
           await needs.getByText('Refund to send').first().waitFor();
           await needs.getByText(/\$80 deposit/).waitFor();

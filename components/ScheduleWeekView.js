@@ -132,6 +132,18 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
   const offset = (day, at) => ((at.getTime() - day.date.getTime()) / 60000 - startHour * 60) / span * 100;
   const now = new Date();
 
+  // How many bookings fit side by side and stay readable: a day column under about
+  // 230px wide (a computer showing seven days) shows one, with "+1" in its corner.
+  const [columnWidth, setColumnWidth] = useState(0);
+  useEffect(() => {
+    const column = scrollRef.current?.querySelector('section');
+    if (!column || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(([entry]) => setColumnWidth(entry.contentRect.width));
+    observer.observe(column);
+    return () => observer.disconnect();
+  }, [loading, startKey]);
+  const maxLanes = small ? 2 : columnWidth && columnWidth < 230 ? 1 : columnWidth && columnWidth < 330 ? 2 : 3;
+
   useEffect(() => {
     const scroller = scrollRef.current, column = scroller?.querySelector('section > div');
     if (!scroller || !column) return;
@@ -199,7 +211,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
             </div>
           </div>
           {days.map((day, dayIndex) => {
-            const laid = capDayLanes(layoutDayLanes(day.bookings), small ? 2 : 3);
+            const laid = capDayLanes(layoutDayLanes(day.bookings), maxLanes);
             // Too many at once to show here: the heading points to Day view (a column per artist).
             const busy = laid.overflow.length > 0;
             return (
@@ -248,8 +260,10 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                       key={key} chip={chip} open={openMore === key}
                       onToggle={() => setOpenMore(current => (current === key ? null : key))}
                       onClose={() => setOpenMore(null)}
-                      style={{ top: `${offset(day, chip.displayStart)}%`, height: `${minutes / span * 100}%`, left: `calc((100% - var(--add-strip)) * ${chip.lane / chip.lanes} + 2px)`, width: `calc((100% - var(--add-strip)) / ${chip.lanes} - 4px)` }}
-                      alignEnd={dayIndex >= 5} short={minutes < 45}
+                      style={chip.corner
+                        ? { top: `calc(${offset(day, chip.displayStart)}% + 2px)`, right: '1px', width: 'calc(var(--add-strip) - 2px)' }
+                        : { top: `${offset(day, chip.displayStart)}%`, height: `${minutes / span * 100}%`, left: `calc((100% - var(--add-strip)) * ${chip.lane / chip.lanes} + 2px)`, width: `calc((100% - var(--add-strip)) / ${chip.lanes} - 4px)` }}
+                      alignEnd={dayIndex >= 5} short={chip.corner || minutes < 45} corner={chip.corner}
                       label={`${chip.bookings.length} more bookings, ${chip.bookings.some(b => b.entry.walkIn) ? `from ${time(chip.displayStart)}` : `${time(chip.displayStart)} – ${time(chip.displayEnd)}`}: ${names}. Show all bookings at this time`}
                       artistById={artistById} time={time}
                       onOpen={entry => { setOpenMore(null); onOpenDetail(entry); }}
@@ -269,7 +283,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                   const walkIn = entry.walkIn; // its length isn't known yet
                   // Over, and nobody has recorded what the client paid.
                   const unpaid = recordsPayments && scheduleEntryNeedsPayment(entry, nowTick);
-                  const label = [walkIn ? `${walkIn.since ?? 'Since'} ${time(booking.displayStart)}, ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`, entry.clientName, source.typed && source.tag, lens === 'artist' ? artist : station, statusKey && t(statusKey), unpaid && 'Payment not recorded', booking.continuesFrom && t('sched_continued'), booking.continuesInto && t('sched_continues_tomorrow')].filter(Boolean).join(', ');
+                  const label = [walkIn ? `${walkIn.since ?? 'Since'} ${time(booking.displayStart)}, ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`, entry.clientName, source.typed && source.tag, lens === 'artist' ? artist : station, statusKey && t(statusKey), unpaid && 'Payment to record', booking.continuesFrom && t('sched_continued'), booking.continuesInto && t('sched_continues_tomorrow')].filter(Boolean).join(', ');
                   return (
                     <button
                       key={entry.bookingId} type="button" data-booking-id={entry.bookingId} aria-label={label} title={label}
@@ -286,7 +300,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                       {source.typed && <span className={styles.typeName}>{source.tag}</span>}
                       <span className={styles.resource}>{lens === 'artist' ? artist : station}</span>
                       {statusKey && <span className={pending ? styles.pendingTag : styles.status}>{t(statusKey)}</span>}
-                      {unpaid && <span className={styles.unpaidTag}>Record payment</span>}
+                      {unpaid && <span className={styles.unpaidTag}>Payment to record</span>}
                     </button>
                   );
                 })}
@@ -325,7 +339,7 @@ function moreTime({ entry: { walkIn }, displayStart, displayEnd }, time) {
 
 // "+N": bookings that don't fit side by side. Shows the artists' photos; opens a list
 // of every booking at that time (the ones showing too), with a link to the day (Day view has a column per artist).
-function MoreChip({ chip, open, onToggle, onClose, style, alignEnd, short, label, artistById, time, onOpen, onOpenDay, dayName }) {
+function MoreChip({ chip, open, onToggle, onClose, style, alignEnd, short, corner = false, label, artistById, time, onOpen, onOpenDay, dayName }) {
   const chipRef = useRef(null), listRef = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
@@ -348,7 +362,7 @@ function MoreChip({ chip, open, onToggle, onClose, style, alignEnd, short, label
   const faces = [...new Map(chip.bookings.map(b => [String(b.entry.artistId ?? b.entry.artistName ?? b.entry.bookingId), b])).values()].slice(0, 3);
   return (
     <>
-      <button ref={chipRef} type="button" className={`${styles.more} ${short ? styles.moreShort : ''}`} style={style}
+      <button ref={chipRef} type="button" className={`${styles.more} ${short ? styles.moreShort : ''} ${corner ? styles.moreCorner : ''}`} style={style}
         aria-label={label} title={label} aria-expanded={open} aria-haspopup="dialog" onClick={onToggle}>
         <span className={styles.moreCount}>+{chip.bookings.length}</span>
         <span className={styles.faces} aria-hidden="true">
