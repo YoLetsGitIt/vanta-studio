@@ -108,6 +108,12 @@ const subject = out('git log -1 --format=%s');
 step('Pushing to GitHub (main)');
 run('git push -q origin HEAD:main');
 
+// Publish only what GitHub's tests passed (.github/workflows/tests.yml runs on every
+// push to main): unit tests, the build and the browser tests.
+step('Waiting for the tests on GitHub');
+try { run(`node scripts/wait-for-ci.mjs tests.yml ${out('git rev-parse HEAD')}`); }
+catch { fail('Not published: the tests didn’t pass (main is pushed; the live site is unchanged).'); }
+
 step('Publishing to studio.vanta.tattoo');
 run(`npx gh-pages -d out -t -a -m ${JSON.stringify(`Deploy ${sha}: ${subject}`)}`);
 

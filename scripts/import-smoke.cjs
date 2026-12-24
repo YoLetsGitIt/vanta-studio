@@ -11,7 +11,7 @@ const fixture = name => ({ name: `${name}.csv`, mimeType: 'text/csv', buffer: re
   const browser = await chromium.launch({ headless: true, ...(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {}) });
   mkdirSync(screenshots, { recursive: true });
   try {
-    for (const width of [1440, 390]) {
+    for (const width of [1440, 1024, 390]) {
       // The operator is in another timezone; the studio's Melbourne timezone must win.
       const context = await browser.newContext({ viewport: { width, height: 1000 }, timezoneId: 'America/New_York' });
       await setup(context);
@@ -28,6 +28,16 @@ const fixture = name => ({ name: `${name}.csv`, mimeType: 'text/csv', buffer: re
       page.on('pageerror', error => errors.push(error.message));
       await page.clock.setFixedTime(new Date('2026-10-28T00:00:00Z'));
       await page.goto(`${base}/dashboard/import.html`, { waitUntil: 'networkidle' });
+      if (width < 700) {
+        // Importing needs a computer: phones get a note instead of a cramped importer.
+        await page.getByRole('heading', { name: /is on your computer$/ }).waitFor();
+        assert.equal(await page.locator('input[type=file]').count(), 0);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+        assert.deepEqual(errors, []);
+        console.log(`PASS ${width}px: phones are told to import on a computer.`);
+        await context.close();
+        continue;
+      }
       await page.locator('input[type=file]').setInputFiles({ name: 'broken.csv', mimeType: 'text/csv', buffer: Buffer.from('Name,Name\nAlex,Alex') });
       await page.getByRole('alert').getByText(/column names must be unique/).waitFor();
       await page.locator('input[type=file]').setInputFiles(fixture('acuity-appointments'));

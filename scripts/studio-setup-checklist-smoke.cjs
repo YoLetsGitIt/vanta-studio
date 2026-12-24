@@ -24,7 +24,7 @@ const output = process.env.STUDIO_QA_OUTPUT || path.resolve(__dirname, '../../ar
             const change = route.request().postDataJSON(); writes.push(change);
             if (change.step) state.steps[change.step] = change.status;
             else state.collapsed = change.collapsed;
-          } else if (failRead) { failRead = false; return route.fulfill({ status: 503, json: { error: 'Unavailable' } }); }
+          } else if (failRead) { return route.fulfill({ status: 503, json: { error: 'Unavailable' } }); }
           return route.fulfill({ json: state });
         });
         const page = await context.newPage();
@@ -33,7 +33,7 @@ const output = process.env.STUDIO_QA_OUTPUT || path.resolve(__dirname, '../../ar
         return { context, page };
       }
       let { context, page } = await newContext();
-      const home = () => page.goto(`${base}/dashboard/home?setup=1`, { waitUntil: 'networkidle' });
+      const home = () => page.goto(`${base}/dashboard/setup`, { waitUntil: 'networkidle' });
       const checklist = () => page.getByRole('region', { name: 'Studio setup', exact: true });
       const progress = async count => {
         await page.getByRole('status').filter({ hasText: `${count} of 6 done` }).waitFor();
@@ -45,6 +45,7 @@ const output = process.env.STUDIO_QA_OUTPUT || path.resolve(__dirname, '../../ar
       await home();
       await checklist().getByRole('alert').waitFor();
       assert.equal(await checklist().getByRole('link', { name: 'Import data', exact: true }).count(), 0);
+      failRead = false; // the page may load progress more than once; it stays unavailable until Try again
       await checklist().getByRole('button', { name: 'Try again' }).click();
       await progress(0);
       assert.equal(await checklist().getByRole('button', { name: /^Complete / }).count(), 6);
@@ -61,13 +62,14 @@ const output = process.env.STUDIO_QA_OUTPUT || path.resolve(__dirname, '../../ar
 
       // Each action must open its actual existing screen without raw static-export data.
       for (const [name, destination] of [
-        ['Review studio', '/dashboard/settings?tab=studio'], ['Set hours and stations', '/dashboard/settings?tab=studio'],
-        ['Add artists', '/dashboard/artists?onboarding=1'], ['Set up bookings', '/dashboard/settings?tab=requests'],
-        ['Set up payments', '/dashboard/settings?tab=payments'], ['Open importer', '/dashboard/import'],
+        // Most steps open guided setup at that step.
+        ['Add your address', '/dashboard/settings?tab=studio'], ['Set opening hours', '/dashboard/setup/start?step=hours'],
+        ['Invite artists', '/dashboard/setup/start?step=artists'], ['Set up bookings', '/dashboard/setup/start?step=bookings'],
+        ['Connect Stripe', '/dashboard/setup/start?step=payments'], ['Open importer', '/dashboard/import'],
       ]) {
         await checklist().getByRole('link', { name }).click();
         await page.waitForURL(`${base}${destination}`);
-        await page.locator('.studio-dashboard-main h1').waitFor();
+        await page.getByRole('heading').first().waitFor(); // guided setup has its own layout
         assert.ok(!(await page.locator('body').innerText()).startsWith('1:'), 'Action must open an HTML document');
         await home(); await progress(0);
       }
@@ -82,10 +84,10 @@ const output = process.env.STUDIO_QA_OUTPUT || path.resolve(__dirname, '../../ar
       assert.equal(await completion('Studio details').locator('svg').count(), 0, 'Pending step has an empty checkbox');
       await completion('Studio details').click(); await progress(1);
       failWrite = true;
-      await completion('Hours & stations').click();
+      await completion('Opening hours').click();
       await checklist().getByRole('alert').waitFor();
-      assert.equal(await completion('Hours & stations').getAttribute('aria-pressed'), 'false', 'Failed save must not appear completed');
-      await completion('Hours & stations').click(); await progress(2);
+      assert.equal(await completion('Opening hours').getAttribute('aria-pressed'), 'false', 'Failed save must not appear completed');
+      await completion('Opening hours').click(); await progress(2);
       assert.equal(await checklist().getByRole('button', { name: 'Not needed', exact: true }).count(), 0);
       assert.equal(await checklist().getByRole('button', { name: 'Undo skip', exact: true }).count(), 0);
       await completion('Payments').click(); await progress(3);
@@ -125,13 +127,13 @@ const output = process.env.STUDIO_QA_OUTPUT || path.resolve(__dirname, '../../ar
       await page.goto(`${base}/dashboard/settings?tab=account`, { waitUntil: 'networkidle' });
       await shortcuts.waitFor();
       await shortcuts.getByText('Setup and imports', { exact: true }).click();
-      assert.equal(await shortcuts.getByRole('link', { name: 'Setup checklist', exact: true }).getAttribute('href'), '/dashboard/home?setup=1#studio-setup');
+      assert.equal(await shortcuts.getByRole('link', { name: 'Setup checklist', exact: true }).getAttribute('href'), '/dashboard/setup');
       await page.screenshot({ path: path.join(output, `settings-shortcuts-${width}.png`), fullPage: true });
       await shortcuts.getByRole('link', { name: 'Setup checklist' }).click();
-      await page.waitForURL(`${base}/dashboard/home?setup=1#studio-setup`); await progress(5);
+      await page.waitForURL(`${base}/dashboard/setup`); await progress(5);
       await checklist().getByRole('link', { name: 'Open importer' }).click();
       await page.waitForURL(`${base}/dashboard/import`);
-      await page.locator('.studio-dashboard-main h1').waitFor();
+      await page.getByRole('heading').first().waitFor();
       await fits();
       assert.deepEqual(errors, []);
       results.push({ width, passed: true, savedUpdates: writes.length, checks: ['Compact checklist with no duplicate descriptions or Complete labels', '44px touch target', 'dark and light themes', 'Small checkbox and saved checkmark', 'keyboard complete and undo', 'read retry', 'all six action destinations', 'no inferred completion', 'failed save recovery', 'optional completion and undo; skip actions removed', 'progress and collapse persistence', 'fresh context restoration', 'reopen completed step', 'settings shortcuts restricted to Account tab', 'direct Account tab navigation', 'import navigation', 'no overflow or runtime errors'] });

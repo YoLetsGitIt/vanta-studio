@@ -6,6 +6,7 @@ import MarkDepositReceivedButton, { depositMethodLabel } from '@/components/Mark
 import BookTimeModal from '@/components/BookTimeModal';
 import OfferTimesModal from '@/components/OfferTimesModal';
 import AssignArtistModal from '@/components/AssignArtistModal';
+import ChangeArtistModal from '@/components/ChangeArtistModal';
 import SendQuoteModal from '@/components/SendQuoteModal';
 import EditBookingModal from '@/components/EditBookingModal';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
@@ -120,6 +121,7 @@ export default function BookingDetailPanel({
   const [stationError, setStationError] = useState('');
   const [bookTimeOpen, setBookTimeOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
+  const [changeArtistOpen, setChangeArtistOpen] = useState(false); // a finished session's real artist
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   // Phones: whether More details is open, for this booking only.
@@ -974,6 +976,11 @@ export default function BookingDetailPanel({
           }[depositState];
           const price = showCompleted && finalPrice != null ? finalPrice : quote;
           const priceLabel = showCompleted && finalPrice != null ? t('bdp_final_price') : t('bdp_quoted');
+          // "Sold aftercare?" from Mark as Complete (not part of the price): the dollars, None
+          // for not sold, nothing shown when it wasn't recorded.
+          const aftercareSold = !isCompleted ? null
+            : booking?.aftercare_sold === true && Number(booking?.aftercare_sold_amount) > 0 ? money(Number(booking.aftercare_sold_amount))
+            : booking?.aftercare_sold === false ? t('bdp_aftercare_none') : null;
           const canEditQuote = ['confirmed', 'requires_confirmation', 'awaiting_payment'].includes(rawStatus) && !isCompleted && !showCompleted;
           // Left to pay at the appointment, once a deposit is in.
           const balance = !isCompleted && !ended && paid && quote != null && depositAmount != null && quote > depositAmount ? quote - depositAmount : null;
@@ -1035,6 +1042,7 @@ export default function BookingDetailPanel({
                     {price != null ? <strong>{money(price)}</strong> : <span className="studio-bdp-muted">Not set</span>}
                   </Row>
                 )}
+                {aftercareSold != null && <Row label={t('bdp_aftercare_sold')}><strong>{aftercareSold}</strong></Row>}
                 {hasDeposit && (
                   <Row label="Deposit" className={`studio-bdp-tone--${pill?.tone ?? 'plain'}`}
                     sub={depositState === 'claimed' && clientSaysPaid ? (
@@ -1118,6 +1126,12 @@ export default function BookingDetailPanel({
                     <div className="studio-summary-row" style={p.summaryRow}>
                       <span style={p.factLabel}>{t('bdp_quoted')}</span>
                       <span style={p.summaryMuted}>{money(quote)}</span>
+                    </div>
+                  )}
+                  {aftercareSold != null && (
+                    <div className="studio-summary-row" style={p.summaryRow}>
+                      <span style={p.factLabel}>{t('bdp_aftercare_sold')}</span>
+                      <span style={{ ...p.factValue, fontWeight: 600 }}>{aftercareSold}</span>
                     </div>
                   )}
                   <div className={`studio-summary-row${hasDeposit ? '' : ' studio-pay-none'}`} style={p.summaryRow}>
@@ -1583,6 +1597,10 @@ export default function BookingDetailPanel({
         <EditBookingModal booking={booking} artists={bookTimeArtists} onClose={() => setEditOpen(false)}
           onSaved={async ({ emailed, first }) => { showFeedback(emailed ? `Booking updated. ${first} has been emailed the new time` : 'Booking updated', 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
       )}
+      {changeArtistOpen && booking && (
+        <ChangeArtistModal booking={booking} onClose={() => setChangeArtistOpen(false)}
+          onChanged={async name => { showFeedback(`Recorded ${name} as the artist. Their earnings are updated`, 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
+      )}
       {assignOpen && booking && (
         <AssignArtistModal booking={booking} artists={bookTimeArtists} onClose={() => setAssignOpen(false)}
           onAssigned={async name => { showFeedback(`Sent to ${name} to send times`, 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
@@ -1609,6 +1627,8 @@ export default function BookingDetailPanel({
           canConfirm && onReassign && { label: t('reassign'), run: onReassign },
           canReject && onReject && { label: t('reject'), run: onReject, danger: true },
           (isFutureConfirmed || canComplete) && onCancel && { label: 'Cancel booking', run: onCancel, danger: true },
+          // Finished, but recorded against the wrong artist: who really did it.
+          isCompleted && Boolean(booking?.outcome) && { label: 'Change artist', run: () => setChangeArtistOpen(true) },
         ].filter(Boolean);
         const [main, ...alternatives] = steps;
         const more = [...alternatives, ...others];

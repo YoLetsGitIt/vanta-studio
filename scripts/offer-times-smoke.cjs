@@ -11,7 +11,7 @@ const windows = [{ day_of_week: 1, start_time: '09:30', end_time: '17:00' }, { d
 const pending = { id: 'req-1', requester_name: 'Minseo Park', requester_email: 'minseo@example.test', status: 'pending', source: 'studio', body_location: 'Arm', created_at: new Date().toISOString(), artist_id: '00000000-0000-0000-0000-000000000000', availability_windows: windows };
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for (const [width, withDeposit] of [[390, true], [1280, false]]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: width < 800, hasTouch: width < 800 });

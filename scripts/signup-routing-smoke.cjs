@@ -4,7 +4,7 @@ const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright')
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:4173';
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });

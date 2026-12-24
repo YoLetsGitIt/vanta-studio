@@ -3,7 +3,7 @@
 import Dialog from '@/components/ui/Dialog';
 
 import { useState, useEffect, useRef, useMemo, useId } from 'react';
-import { getStudioRevenueStats, getPayoutSummaries, createPayout, deletePayout, getArtistPayoutHistory, getArtistEarningsBreakdown, getReimbursements, reviewReimbursement, getMyStudioAccount, recordStudioBookingPayment } from '@/lib/api';
+import { getStudioRevenueStats, getPayoutSummaries, createPayout, deletePayout, getArtistPayoutHistory, getArtistEarningsBreakdown, getPayoutPreview, getReimbursements, reviewReimbursement, getMyStudioAccount, recordStudioBookingPayment } from '@/lib/api';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
 import { SkeletonBar } from '@/components/ui/DetailParts';
 import ArtistPerformanceModal from '@/components/ArtistPerformanceModal';
@@ -367,6 +367,16 @@ function FinancialContent({ s, weeklyChart, daily, startDate, endDate, isLight }
                   Every deposit clients paid in this period, on the day they paid it. Most are for appointments still to come, so they’re not in Sales until the session is done.
                 </span>
               </div>
+              {s?.aftercare_sales > 0 && <>
+                <div className="studio-revenue-summary-divider" style={st.summaryDivider} aria-hidden="true" />
+                <div style={st.summaryCol}>
+                  <span style={st.summaryLabel}>Aftercare sold</span>
+                  <span style={st.summaryValue}>{fmt(s.aftercare_sales)}</span>
+                  <span style={st.summaryHint}>
+                    Sold with {s.aftercare_sessions} {s.aftercare_sessions === 1 ? 'session' : 'sessions'}, as recorded when they were marked complete. Not included in Sales.
+                  </span>
+                </div>
+              </>}
             </div>
           );
         })()}
@@ -665,6 +675,7 @@ function PayoutsSection({ payouts, ready, onPay, onHistory }) {
 function PerformanceSection({ payouts, stats, loading, onOpen }) {
   const { t } = useLanguage();
   const byArtist = new Map((stats?.by_artist ?? []).map(a => [a.artist_id, a]));
+  const aftercare = (stats?.by_artist ?? []).some(a => a.aftercare_sales > 0);
   const owedTo = new Map(payouts.map(p => [p.artist_id, p.outstanding]));
   const seen = new Set(byArtist.keys());
   const rows = [
@@ -694,6 +705,7 @@ function PerformanceSection({ payouts, stats, loading, onOpen }) {
                   <th style={{ ...st.th, ...st.num }} className={css.wider}>Deposits</th>
                   <th style={{ ...st.th, ...st.num }} className={css.wider} title={t('revenue_hours_note')}>{t('revenue_hours')}</th>
                   <th style={{ ...st.th, ...st.num }} className={css.wider}>{t('revenue_sales_hr')}</th>
+                  {aftercare && <th style={{ ...st.th, ...st.num }} className={css.wider}>Aftercare</th>}
                   <th style={st.th}><span style={st.srOnly}>Actions</span></th>
                 </tr>
               </thead>
@@ -707,6 +719,7 @@ function PerformanceSection({ payouts, stats, loading, onOpen }) {
                     <td style={num} className={css.wider}>{cell(r, 40, a => fmtWhole(a.deposits_collected))}</td>
                     <td style={num} className={css.wider}>{cell(r, 32, a => fmtHours(a.estimated_hours))}</td>
                     <td style={num} className={css.wider}>{cell(r, 40, a => (a.sales_per_hour > 0 ? fmtWhole(a.sales_per_hour) : '—'))}</td>
+                    {aftercare && <td style={num} className={css.wider}>{cell(r, 40, a => (a.aftercare_sales > 0 ? fmtWhole(a.aftercare_sales) : '—'))}</td>}
                     <td style={{ ...st.tdActions, ...middle }}>
                       <button type="button" className={css.quiet} onClick={e => { e.stopPropagation(); open(r); }} aria-label={`Performance for ${r.name}`} style={st.quietBtn}>View</button>
                     </td>
@@ -751,7 +764,47 @@ function PayoutPanel({ artist, initialView = 'history', requirement, onClose, on
   }, [openBookingId]);
   const toggleBooking = e => setOpenBooking(b => (b?.id === e.booking_id ? null : { id: e.booking_id, summary: e, full: null, loading: true }));
   const [reviewOpen] = useState(artist.incomplete_recordings > 0);
-  const locked = artist.incomplete_recordings > 0;
+
+  // Which session dates this payout is for: everything owed, or a range of days.
+  const [rangeKey, setRangeKey] = useState('all'); // 'all' | 'last-week' | 'last-month' | 'dates'
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const byDates = rangeKey !== 'all';
+  const badDates = byDates && from && to && from > to;
+  const period = byDates && from && to && !badDates ? { from, to } : null;
+  const [preview, setPreview] = useState(null); // what the chosen dates cover
+  const [previewTick, setPreviewTick] = useState(0);
+  const [includeOther, setIncludeOther] = useState(null); // null = default for the sign
+  useEffect(() => {
+    if (!period) return undefined;
+    let live = true;
+    getPayoutPreview(artist.artist_id, period.from, period.to)
+      .then(d => live && setPreview(d))
+      .catch(e => live && setPreview({ from: period.from, to: period.to, error: e.message }));
+    return () => { live = false; };
+  }, [artist.artist_id, period?.from, period?.to, previewTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A payment recorded beside the list can unlock these dates.
+  useEffect(() => {
+    const refresh = () => setPreviewTick(n => n + 1);
+    window.addEventListener(ATTENTION_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(ATTENTION_CHANGED_EVENT, refresh);
+  }, []);
+  const ready = Boolean(period && preview && !preview.error && preview.from === period.from && preview.to === period.to);
+  const other = ready ? preview.other_owed || 0 : 0;
+  const showOther = ready && Math.abs(other) >= 0.01;
+  // Reimbursements are added by default; money paid earlier is only taken off if asked.
+  const otherOn = includeOther ?? other > 0;
+  const datesTotal = ready ? Math.min(artist.outstanding, Math.max(0, preview.sessions_total + (showOther && otherOn ? other : 0))) : 0;
+  const locked = byDates ? ready && preview.missing_recordings > 0 : artist.incomplete_recordings > 0;
+  function chooseRange(key) {
+    setRangeKey(key);
+    setIncludeOther(null);
+    if (key !== 'all') {
+      const [f, l] = payoutRangeDates(key, from, to);
+      setFrom(f);
+      setTo(l);
+    }
+  }
 
   function loadHistory() {
     getArtistPayoutHistory(artist.artist_id)
@@ -761,15 +814,15 @@ function PayoutPanel({ artist, initialView = 'history', requirement, onClose, on
 
   useEffect(() => { loadHistory(); }, [artist.artist_id]);
 
-  const amount = mode === 'full' ? artist.outstanding : parseFloat(custom || '0');
-  const valid  = amount > 0 && amount <= artist.outstanding + 0.001;
+  const amount = mode === 'full' ? (byDates ? datesTotal : artist.outstanding) : parseFloat(custom || '0');
+  const valid  = amount > 0 && amount <= artist.outstanding + 0.001 && (!byDates || ready);
 
   async function handlePay() {
     if (!valid || locked) return;
     setSaving(true);
     setError('');
     try {
-      await createPayout(artist.artist_id, amount, note || null, method);
+      await createPayout(artist.artist_id, Math.round(amount * 100) / 100, note || null, method, byDates ? period : undefined);
       onPaid();
     } catch (e) {
       setError(e.message);
@@ -807,8 +860,15 @@ function PayoutPanel({ artist, initialView = 'history', requirement, onClose, on
               <p style={st.panelStatNote}>Studio bookings {fmt(artist.earned_studio)} · Artist’s own {fmt(artist.earned_personal)}</p>
             )}
           </div>}
-          {paying && reviewOpen && (
-            <MissingPayments artist={artist} requirement={requirement} onRecorded={onRecorded} activeId={openBookingId} onOpenBooking={toggleBooking} />
+          {paying && artist.outstanding > 0 && (
+            <PayoutRange rangeKey={rangeKey} onRange={chooseRange} from={from} to={to}
+              onFrom={v => { setFrom(v); setRangeKey('dates'); }} onTo={v => { setTo(v); setRangeKey('dates'); }}
+              badDates={badDates} period={period} preview={ready ? preview : period && preview?.error && preview.from === period.from && preview.to === period.to ? preview : null}
+              showOther={showOther} other={other} otherOn={otherOn} onOther={setIncludeOther} disabled={saving} />
+          )}
+          {paying && (reviewOpen || (ready && preview.missing_recordings > 0)) && (
+            <MissingPayments artist={artist} requirement={requirement} onRecorded={() => { setPreviewTick(n => n + 1); onRecorded?.(); }} activeId={openBookingId} onOpenBooking={toggleBooking}
+              onlyIds={byDates ? (ready ? new Set(preview.sessions.map(x => x.booking_id)) : new Set()) : null} />
           )}
           {paying && artist.outstanding > 0 && <>
             {/* Nothing to fill in until the payout is unlocked. */}
@@ -832,7 +892,7 @@ function PayoutPanel({ artist, initialView = 'history', requirement, onClose, on
             </div>
 
             {mode === 'full' ? (
-              <div style={st.fullAmt}>{fmt(artist.outstanding)}</div>
+              <div style={st.fullAmt}>{byDates && !ready ? '—' : fmt(byDates ? datesTotal : artist.outstanding)}</div>
             ) : (
               <div style={st.customRow}>
                 <span style={st.currencySign}>$</span>
@@ -879,11 +939,11 @@ function PayoutPanel({ artist, initialView = 'history', requirement, onClose, on
               aria-describedby={locked ? 'payout-locked-note' : undefined}
               style={{ ...st.confirmBtn, opacity: (!valid || saving || locked) ? 0.45 : 1, cursor: locked ? 'not-allowed' : st.confirmBtn.cursor }}
             >
-              {saving ? 'Recording…' : locked ? 'Payout locked' : `Record payout of ${fmt(amount)}`}
+              {saving ? 'Recording…' : locked ? 'Payout locked' : byDates && ready && !(amount > 0) ? t('payout_nothing') : `Record payout of ${fmt(amount)}`}
             </button>
             {locked && (
               <p id="payout-locked-note" style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-                Unlocks once every booking above is recorded.
+                {byDates ? t('payout_locked_dates') : 'Unlocks once every booking above is recorded.'}
               </p>
             )}
           </>}
@@ -926,6 +986,104 @@ function PayoutPanel({ artist, initialView = 'history', requirement, onClose, on
   );
 }
 
+// The first and last day (YYYY-MM-DD) for a quick choice of payout dates. Weeks run
+// Monday to Sunday. 'dates' keeps what's set, else this month so far.
+function payoutRangeDates(key, from, to) {
+  const today = new Date();
+  const day = (y, m, d) => toISODate(new Date(y, m, d));
+  if (key === 'last-week') {
+    const sinceMonday = (today.getDay() + 6) % 7;
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - sinceMonday - 7);
+    return [toISODate(monday), day(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)];
+  }
+  if (key === 'last-month') {
+    return [day(today.getFullYear(), today.getMonth() - 1, 1), day(today.getFullYear(), today.getMonth(), 0)];
+  }
+  if (from && to) return [from, to];
+  return [day(today.getFullYear(), today.getMonth(), 1), toISODate(today)];
+}
+
+const PAYOUT_RANGES = [
+  ['all', 'payout_range_all'],
+  ['last-week', 'payout_range_last_week'],
+  ['last-month', 'payout_range_last_month'],
+  ['dates', 'payout_range_dates'],
+];
+
+// "Pay for": everything owed or a range of session dates, and what those dates add up to.
+function PayoutRange({ rangeKey, onRange, from, to, onFrom, onTo, badDates, period, preview, showOther, other, otherOn, onOther, disabled }) {
+  const { t } = useLanguage();
+  const headingId = useId();
+  const sessionDate = iso => (iso ? new Date(iso).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }) : 'No date');
+  const sessions = preview?.sessions ?? [];
+  return (
+    <div style={st.rangeBox}>
+      <p id={headingId} style={st.historyHeading}>{t('payout_for')}</p>
+      <div role="group" aria-labelledby={headingId} style={st.rangeChips}>
+        {PAYOUT_RANGES.map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={rangeKey === key} disabled={disabled} onClick={() => onRange(key)}
+            style={{ ...st.modeBtn, ...st.rangeChip, ...(rangeKey === key ? st.modeBtnActive : {}) }}>
+            {t(label)}
+          </button>
+        ))}
+      </div>
+      {rangeKey !== 'all' && (
+        <div style={st.rangeDates}>
+          <label style={st.rangeLabel}>
+            {t('payout_from')}
+            <input type="date" value={from} max={to || undefined} disabled={disabled} onChange={e => onFrom(e.target.value)} style={st.noteInput} />
+          </label>
+          <label style={st.rangeLabel}>
+            {t('payout_to')}
+            <input type="date" value={to} min={from || undefined} disabled={disabled} onChange={e => onTo(e.target.value)} style={st.noteInput} />
+          </label>
+        </div>
+      )}
+      {badDates && <p role="alert" style={{ ...st.historyLine, color: 'var(--color-danger)' }}>{t('payout_bad_dates')}</p>}
+      {period && !preview && <p style={st.historyLine} aria-live="polite">{t('payout_loading')}</p>}
+      {preview?.error && <p role="alert" style={{ ...st.historyLine, color: 'var(--color-danger)' }}>{preview.error}</p>}
+      {preview && !preview.error && (
+        <div style={st.rangeList}>
+          {sessions.length === 0 ? (
+            <p style={{ ...st.historyLine, padding: '0.7rem 0.9rem' }}>{t('payout_no_sessions')}</p>
+          ) : (
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+              {sessions.map(x => (
+                <li key={x.booking_id} style={st.rangeRow}>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: 'block', color: 'var(--text)', fontWeight: 600, overflowWrap: 'anywhere' }}>{x.client_name || 'Client'}</span>
+                    <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.75rem' }}>
+                      {sessionDate(x.chosen_time)}
+                      {x.forfeited && ` · ${t('payout_kept_deposit')}`}
+                      {x.needs_recording && <span style={{ color: 'var(--color-warning)' }}> · {t('payout_not_recorded')}</span>}
+                    </span>
+                  </span>
+                  <span style={st.rangeAmount}>{fmt(x.artist_cut)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {showOther && (
+            <label style={{ ...st.rangeRow, cursor: 'pointer' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+                <input type="checkbox" checked={otherOn} disabled={disabled} onChange={e => onOther(e.target.checked)} />
+                <span style={{ color: 'var(--text-dim)' }}>{t(other > 0 ? 'payout_other_plus' : 'payout_other_minus')}</span>
+              </span>
+              <span style={{ ...st.rangeAmount, opacity: otherOn ? 1 : 0.5 }}>{other > 0 ? '+ ' : '− '}{fmt(Math.abs(other))}</span>
+            </label>
+          )}
+          {sessions.length > 0 && (
+            <div style={{ ...st.rangeRow, fontWeight: 650, color: 'var(--text)' }}>
+              <span>{sessions.length === 1 ? t('payout_session_one') : t('payout_sessions', { count: sessions.length })}</span>
+              <span style={st.rangeAmount}>{fmt(preview.sessions_total)}</span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Placeholder for a number that's loading, right-aligned like the number it replaces.
 function LoadingCell({ w }) {
   return <span style={{ display: 'inline-block', verticalAlign: 'middle', width: w }}><SkeletonBar w="100%" h={12} /></span>;
@@ -942,6 +1100,7 @@ function PanelStat({ label, value }) {
 
 // One past payout: its date and amount. Opens to show how it was paid and the bookings it covered.
 function PayoutHistoryRow({ payout: p, open, deleting, onToggle, onDelete }) {
+  const { t } = useLanguage();
   const panelId = useId();
   const bookings = p.bookings ?? [];
   const shortDate = iso => (iso ? new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -950,7 +1109,12 @@ function PayoutHistoryRow({ payout: p, open, deleting, onToggle, onDelete }) {
   return (
     <div className={css.historyItem}>
       <button type="button" className={css.historyRow} aria-expanded={open} aria-controls={panelId} onClick={onToggle} style={st.historyRow}>
-        <span>{shortDate(p.paid_at)}</span>
+        <span style={{ minWidth: 0 }}>
+          {shortDate(p.paid_at)}
+          {p.period_from && p.period_to && (
+            <span style={st.historyPeriod}>{t('payout_period', { from: dayMonth(p.period_from + 'T12:00:00'), to: dayMonth(p.period_to + 'T12:00:00') })}</span>
+          )}
+        </span>
         <span style={st.historyAmount}>{fmt(p.amount)}</span>
         <span aria-hidden="true" className={css.chevron} data-open={open || undefined}>›</span>
       </button>
@@ -981,7 +1145,7 @@ function PayoutHistoryRow({ payout: p, open, deleting, onToggle, onDelete }) {
 
 // Bookings missing the payment recording the studio requires, shown inside the payout
 // panel so the studio can record them before paying the artist out.
-function MissingPayments({ artist, requirement, onRecorded, activeId, onOpenBooking }) {
+function MissingPayments({ artist, requirement, onRecorded, activeId, onOpenBooking, onlyIds = null }) {
   const [entries, setEntries] = useState(null); // null = loading
   const [error, setError] = useState('');
   const [recording, setRecording] = useState(null); // entry being recorded
@@ -1006,7 +1170,9 @@ function MissingPayments({ artist, requirement, onRecorded, activeId, onOpenBook
   const needsStudio = e => !free(e) && requirement !== 'artist_only' && !has(e, 'studio') && !either(e);
   const needsArtist = e => !free(e) && (requirement === 'artist_only' || requirement === 'both') && !has(e, 'artist');
   // Older backends don't send needs_recording; fall back to the rule without the date cut-off.
-  const missing = (entries ?? []).filter(e => (e.needs_recording ?? (needsStudio(e) || needsArtist(e))));
+  const missing = (entries ?? []).filter(e => (e.needs_recording ?? (needsStudio(e) || needsArtist(e))))
+    // Paying for chosen dates: only the bookings on those dates matter.
+    .filter(e => !onlyIds || onlyIds.has(e.booking_id));
 
   async function save(splits) {
     setSaving(true);
@@ -1347,6 +1513,15 @@ const st = {
     fontSize: '1rem', cursor: 'pointer', padding: '0.1rem 0.25rem', lineHeight: 1,
   },
   panelBody: { display: 'flex', flexDirection: 'column', gap: '1.25rem' },
+  rangeBox: { display: 'flex', flexDirection: 'column', gap: '0.6rem' },
+  rangeChips: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.4rem' },
+  rangeChip: { minHeight: 36 },
+  rangeDates: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.5rem' },
+  rangeLabel: { display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.75rem', color: 'var(--text-muted)', minWidth: 0 },
+  rangeList: { border: '1px solid var(--border-faint)', borderRadius: 12, overflow: 'hidden' },
+  rangeRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', padding: '0.6rem 0.9rem', borderTop: '1px solid var(--border-faint)', fontSize: '0.82rem', marginTop: -1 },
+  rangeAmount: { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: 'var(--text)' },
+  historyPeriod: { display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' },
   modeRow: { display: 'flex', gap: '0.5rem' },
   modeBtn: {
     flex: 1, padding: '0.5rem', borderRadius: 8,

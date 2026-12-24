@@ -1517,7 +1517,7 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
 
 // ── Page shell ────────────────────────────────────────────────────────────────
 
-const LANG_LOCALE = { en: 'en-AU', 'zh-Hans': 'zh-CN', ko: 'ko-KR' };
+const LANG_LOCALE = { en: 'en-AU', 'zh-Hans': 'zh-CN', ko: 'ko-KR', ja: 'ja-JP' };
 
 export default function SchedulePage() {
   const { t, lang } = useLanguage();

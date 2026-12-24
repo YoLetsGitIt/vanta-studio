@@ -10,12 +10,12 @@ const expected = {
   walkins: ['Walk-in link'],
   consent: [],
   messages: ['Emails'],
-  payments: ['Deposit payments'],
+  payments: ['Deposits', 'Cancelling and moving', 'Commission', 'Recording payments'],
   account: ['New booking notifications'],
 };
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await setup(desktop);
@@ -47,13 +47,13 @@ const expected = {
     await list.waitFor();
     assert.equal(await list.getByRole("button").count(), 8);
     assert.equal(await p.locator('.studio-settings-page section').count(), 0, 'Only the list shows until a section is chosen');
-    await list.getByRole('button', { name: /^Client messages/ }).click();
-    await p.getByRole('heading', { name: 'Client messages', level: 1 }).waitFor();
+    await list.getByRole('button', { name: /^Communication/ }).click();
+    await p.getByRole('heading', { name: 'Communication', level: 1 }).waitFor();
     assert(/tab=messages/.test(p.url()));
     await p.getByRole('button', { name: /Settings$/ }).click();
     await list.waitFor();
     assert(!/tab=/.test(p.url()));
-    await p.goForward(); await p.getByRole('heading', { name: 'Client messages', level: 1 }).waitFor();
+    await p.goForward(); await p.getByRole('heading', { name: 'Communication', level: 1 }).waitFor();
     console.log('PASS phone settings list, sections and Back');
     await phone.close();
   } finally { await browser.close(); }

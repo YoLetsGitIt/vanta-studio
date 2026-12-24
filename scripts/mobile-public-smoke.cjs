@@ -22,7 +22,7 @@ async function check(page, name){
  await page.screenshot({path:`${output}/${name}.png`,animations:'disabled'});
 }
 (async()=>{
- const browser=await engine.launch();
+ const browser=await engine.launch({...(process.env.STUDIO_CHROMIUM_EXECUTABLE && process.env.STUDIO_BROWSER !== 'webkit' ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {})});
  try{
   for(const [width,height] of [[320,640],[390,844],[844,390]]){
    const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
@@ -49,6 +49,10 @@ async function check(page, name){
    await page.getByLabel('Appointment type',{exact:true}).selectOption('piercing');
    await check(page,`piercing-booking-${width}`);
    await page.goto(`${base}/consent?s=local`,{waitUntil:'networkidle'});
+   // Guest first; the account form opens from "Create account". Check both screens.
+   await page.getByRole('button',{name:'Continue as guest',exact:true}).waitFor();
+   await check(page,`consent-gate-${width}`);
+   await page.getByRole('button',{name:'Create account',exact:true}).click();
    await page.getByRole('button',{name:'Create account & continue',exact:true}).waitFor();
    await check(page,`consent-auth-${width}`);
    await context.addInitScript(()=>{

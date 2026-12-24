@@ -47,7 +47,7 @@ function useSmallColumns() {
   return small;
 }
 
-const LOCALES = { en: 'en-AU', 'zh-Hans': 'zh-CN', ko: 'ko-KR' };
+const LOCALES = { en: 'en-AU', 'zh-Hans': 'zh-CN', ko: 'ko-KR', ja: 'ja-JP' };
 const resourceId = (entry, lens) => (lens === 'artist' ? (hasArtist(entry.artistId) ? entry.artistId : null) : entry.stationId) || '__unassigned__';
 
 export default function ScheduleWeekView({ date, lens, refreshKey, selectedBookingId, onOpenDetail, onDayClick }) {

@@ -17,7 +17,7 @@ async function checkVideo(page,dialog){
  const overflow=await dialog.evaluate(el=>el.scrollWidth>el.clientWidth+2);assert(!overflow,'Dialog overflows horizontally');
  const bounds=await video.boundingBox();assert(bounds.width>220,'Video too narrow');
 }
-(async()=>{const browser=await chromium.launch();try{
+(async()=>{const browser=await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});try{
  for(const width of (process.env.DEMO_TEST_SIGNUP_ONLY ? [] : process.env.DEMO_TEST_WIDTH ? [Number(process.env.DEMO_TEST_WIDTH)] : [1440,390])){
   const context=await browser.newContext({viewport:{width,height:width===390?844:1000},reducedMotion:'reduce'});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));

@@ -16,10 +16,10 @@ const template = { id: 'tmpl-1', name: 'Walk-in consent', requires_signature: fa
 ] };
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for (const width of [390, 1280]) {
-      const context = await browser.newContext({ viewport: { width, height: 900 } });
+      const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'en-AU', timezoneId: 'Australia/Melbourne' }); // an Australian studio's iPad: phone numbers default to +61 (from the time zone)
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       const posts = []; let busy = width === 390;
       await context.route('**/*', route => {
@@ -61,7 +61,7 @@ const template = { id: 'tmpl-1', name: 'Walk-in consent', requires_signature: fa
       await page.getByPlaceholder('Last name', { exact: true }).fill('Client');
       await fillDob(page, '1994-05-06');
       await page.getByPlaceholder('you@example.com').fill('walkin@example.test');
-      await page.getByPlaceholder('555 0100').fill('400111222');
+      await page.locator('input[type="tel"]').first().fill('400111222');
       await page.getByRole('button', { name: 'Forearm', exact: true }).click();
       await page.getByRole('button', { name: 'Yes', exact: true }).click();
       // The artist is required and comes before the consent form.
@@ -92,7 +92,7 @@ const template = { id: 'tmpl-1', name: 'Walk-in consent', requires_signature: fa
       await page.getByLabel('Suburb or city', { exact: false }).fill('Carlton');
       await page.getByLabel('Postcode', { exact: false }).fill('3053');
       assert.equal(await page.locator('#booking-blocker').isVisible(), true, 'Still needed before agreeing to the consent form');
-      await page.getByText('Please confirm you have read and agreed to "Walk-in consent".').waitFor();
+      await page.getByText('Please confirm you have read and agreed to “Walk-in consent”.').waitFor();
       await page.getByText('I have read and agreed', { exact: false }).first().click();
       assert.equal(await page.locator('#booking-blocker').isVisible(), false, 'Ready once everything required is filled in');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

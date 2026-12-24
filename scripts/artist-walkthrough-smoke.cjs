@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
 const {chromium}=require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 const base=process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';const shots=process.env.STUDIO_SHOTS || require('os').tmpdir()+'/vanta-artist-shots';require('fs').mkdirSync(shots,{recursive:true});
 (async()=>{
- const browser=await chromium.launch();
+ const browser=await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
  for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
   const page=await browser.newPage({viewport});const w=viewport.width;
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});

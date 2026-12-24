@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require(process.env.VANTA_PLAYWRIGHT_PATH || 'playwright');
 const base = process.env.VANTA_STUDIO_TEST_URL || 'http://127.0.0.1:3019';
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, ...(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {}) });
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     await context.addInitScript(() => {
@@ -85,7 +85,7 @@ const base = process.env.VANTA_STUDIO_TEST_URL || 'http://127.0.0.1:3019';
           const done=modal.getByRole('button',{name:'Done',exact:true});
           await done.focus(); await page.keyboard.press('Tab');
           assert.equal(await modal.getByRole('button',{name:'Close example'}).evaluate(el=>document.activeElement===el),true);
-          await modal.screenshot({animations:'disabled',path:`/private/tmp/vanta-example-${index}-${theme}-${width}.png`});
+          await modal.screenshot({animations:'disabled',path:`${require('node:os').tmpdir()}/vanta-example-${index}-${theme}-${width}.png`});
           await done.click();
           assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
         }

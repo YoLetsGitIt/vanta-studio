@@ -60,7 +60,7 @@ async function openForm(page) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, ...(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {}) });
   try {
     // Off (and missing from an older backend's config): no availability section.
     {
@@ -149,7 +149,7 @@ async function openForm(page) {
       await drag('Tuesday', 4, 17);
 
       // The hint explains press-and-drag; the earliest date goes out with the booking.
-      await page.getByText(/Press and drag down a day/).waitFor();
+      await page.getByText(/Drag down a day/).first().waitFor();
       const earliest = new Date(Date.now() + 14 * 864e5).toLocaleDateString('en-CA');
       await page.getByLabel('Earliest date you can come in').fill(earliest);
 

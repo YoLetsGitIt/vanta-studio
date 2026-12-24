@@ -4,7 +4,7 @@ const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright')
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3007';
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, ...(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {}) });
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
@@ -28,7 +28,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3007';
       const email = page.getByLabel('Email', { exact: true });
       assert.equal(await email.getAttribute('aria-invalid'), 'true');
       assert.ok(await email.getAttribute('aria-describedby'));
-      await page.screenshot({ path: `/private/tmp/studio-design-${theme}.png`, fullPage: true });
+      await page.screenshot({ path: require('node:path').join(require('node:os').tmpdir(), `studio-design-${theme}.png`), fullPage: true });
     }
     assert.equal(await page.getByRole('button', { name: 'Unavailable', exact: true }).isDisabled(), true);
     assert.equal(await page.getByRole('button', { name: 'Saving…', exact: true }).isDisabled(), true);
@@ -94,7 +94,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3007';
     const bounds = await dialog.boundingBox();
     assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 360);
     assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 640);
-    await page.screenshot({ path: '/private/tmp/studio-design-mobile-dialog.png', fullPage: true });
+    await page.screenshot({ path: require('node:path').join(require('node:os').tmpdir(), 'studio-design-mobile-dialog.png'), fullPage: true });
     await page.keyboard.press('Escape');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -106,7 +106,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3007';
     await page.getByLabel('Email', { exact: false }).fill('example@example.com');
     await page.getByLabel('Password', { exact: false }).fill('example-only');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-    await page.screenshot({ path: '/private/tmp/studio-signin-light-mobile.png', fullPage: true });
+    await page.screenshot({ path: require('node:path').join(require('node:os').tmpdir(), 'studio-signin-light-mobile.png'), fullPage: true });
     await page.getByRole('button', { name: 'Create account', exact: true }).click();
     const feature = page.getByRole('button', { name: /^Learn more about / }).first();
     await feature.focus();
@@ -143,7 +143,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3007';
     await page.keyboard.press('Enter');
     await chooser;
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await page.screenshot({ path: '/private/tmp/studio-public-booking-mobile.png', fullPage: true });
+    await page.screenshot({ path: require('node:path').join(require('node:os').tmpdir(), 'studio-public-booking-mobile.png'), fullPage: true });
     assert.deepEqual(errors, []);
     await context.close();
     const blocked = await browser.newContext();

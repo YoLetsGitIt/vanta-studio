@@ -54,7 +54,7 @@ async function capture(page,name,locator){
   else await page.screenshot({path:path.join(output,`${name}.png`),animations:'disabled'});
   console.log('Captured',name);
 }
-async function main(){fs.mkdirSync(output,{recursive:true});const browser=await chromium.launch();try{
+async function main(){fs.mkdirSync(output,{recursive:true});const browser=await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});try{
   {
     const context=await contextFor(browser);const page=await context.newPage();await page.setViewportSize({width:460,height:680});
     await page.goto(`${base}/studio-booking.html?s=demo-studio`,{waitUntil:'networkidle'});

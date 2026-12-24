@@ -10,7 +10,7 @@ const { chromium } = require(process.env.VANTA_PLAYWRIGHT_PATH || 'playwright');
 const studioBase = process.env.VANTA_STUDIO_TEST_URL || 'http://127.0.0.1:3029';
 const publicBase = process.env.VANTA_PUBLIC_TEST_URL || 'http://127.0.0.1:3030';
 const artistId = '11111111-1111-4111-8111-111111111111';
-const user = { id: '22222222-2222-4222-8222-222222222222', email: 'client@example.test', role: 'authenticated', aud: 'authenticated', user_metadata: { full_name: 'Local Client' } };
+const user = { id: '22222222-2222-4222-8222-222222222222', email: 'client@example.test', role: 'authenticated', aud: 'authenticated', user_metadata: { full_name: 'Local Client', studio_whats_new_seen: '9999-12-31' } };
 const auth = { access_token: 'local-test-token', refresh_token: 'local-refresh-token', expires_at: 2000000000, expires_in: 3600, token_type: 'bearer', user };
 const studio = { id: 'test-studio', name: 'Local Piercing Studio', timezone: 'Australia/Melbourne', subscription_status: 'active', artists: [{ artistId, artist_id: artistId, name: 'Local Professional' }] };
 
@@ -50,7 +50,7 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, ...(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {}) });
   try {
     for (const width of [390, 1280]) {
       const {context,writes} = await mockContext(browser,width);

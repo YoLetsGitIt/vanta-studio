@@ -13,7 +13,7 @@ const stations = artists.map((_, i) => ({ id: `station-${i}`, name: `Station ${i
 
 async function setup(context) {
   await context.addInitScript(() => {
-    const user = { id: '22222222-2222-4222-8222-222222222222', email: 'studio@example.test' };
+    const user = { id: '22222222-2222-4222-8222-222222222222', email: 'studio@example.test', user_metadata: { studio_whats_new_seen: '9999-12-31' } };
     localStorage.setItem('sb-aznxvdnpvbcofaqxgmtu-auth-token', JSON.stringify({ access_token: 'test-access-token', refresh_token: 'test-refresh-token', expires_at: 2000000000, user }));
     localStorage.setItem(`vanta-studio-tour:${user.id}`, 'complete');
     localStorage.setItem(`vanta-studio-artist-guide:${user.id}`, 'complete');
@@ -26,6 +26,7 @@ async function setup(context) {
     const path = url.pathname;
     let json = { hours: [], stations: [], templates: [], fields: {}, connected: false, notes: [], submissions: [], consents: {}, payouts: [], reimbursements: [] };
     if (path === '/studio/me') json = { status: 'approved', studio_id: 'test-studio', studio: { name: 'Northside Tattoo Studio', timezone: 'Australia/Melbourne', subscription_status: 'active', payment_recording_requirement: 'studio_only' } };
+    else if (path === '/studio/me/marketing/mailboxes') json = { connections: [], providers: { gmail: true } };
     else if (path === '/studio/me/artists') json = { artists: url.searchParams.get('status') === 'approved' ? artists : [] };
     else if (path === '/studio/me/dashboard-attention') json = { bookings: [{ ...booking, id: 'pending-1', status: 'pending' }, { ...booking, id: 'confirmation-1', status: 'requires_confirmation' }], pending_artists: [], pending_reimbursements: [] };
     else if (path === '/studio/me/schedule') json = { entries };
@@ -67,7 +68,7 @@ async function contained(page, label) {
 
 (async () => {
   const engine = process.env.STUDIO_BROWSER === 'webkit' ? webkit : chromium;
-  const browser = await engine.launch({ headless: true });
+  const browser = await engine.launch({ headless: true, ...(process.env.STUDIO_CHROMIUM_EXECUTABLE && process.env.STUDIO_BROWSER !== 'webkit' ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {}) });
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await setup(context);
@@ -103,7 +104,7 @@ async function contained(page, label) {
           await page.keyboard.press('Escape');
           await page.getByRole('button', { name: 'New booking', exact: true }).click();
           await closeAppointment(page);
-          await page.screenshot({ path: `/private/tmp/studio-landscape-home-${width}.png` });
+          await page.screenshot({ path: `${require('node:os').tmpdir()}/studio-landscape-home-${width}.png` });
         }
         if (route === 'settings') {
           // Phones show a list of sections; open each one directly.
@@ -156,17 +157,18 @@ async function contained(page, label) {
             assert.ok(bounds.y >= main.y - 1 && bounds.y + bounds.height <= main.y + main.height + 1, 'Calendar stays inside content viewport');
             if (focusedCalendar) {
               const heading = await page.locator('.studio-calendar-column-heading').first().boundingBox();
-              assert.ok(bounds.height - heading.height >= height * 0.75, `Time grid occupies at least 75% of landscape height: ${bounds.height - heading.height}/${height}`);
+              // The toolbar and the Needs action strip sit above the grid.
+              assert.ok(bounds.height - heading.height >= height * 0.6, `Time grid occupies at least 60% of landscape height: ${bounds.height - heading.height}/${height}`);
             } else {
               const nav = await page.locator('.studio-mobile-nav').boundingBox();
               assert.ok(bounds.y + bounds.height <= nav.y + 1, 'Calendar stays above bottom navigation');
             }
           }
-          if (height < width && mobile) await page.screenshot({ path: `/private/tmp/studio-landscape-schedule-${width}.png` });
+          if (height < width && mobile) await page.screenshot({ path: `${require('node:os').tmpdir()}/studio-landscape-schedule-${width}.png` });
           // (Month view is hidden for now.)
         }
         if (height < width && mobile && ['appointments', 'clients', 'home'].includes(route)) {
-          await page.screenshot({ path: `/private/tmp/studio-landscape-${route}-${width}.png` });
+          await page.screenshot({ path: `${require('node:os').tmpdir()}/studio-landscape-${route}-${width}.png` });
         }
         if (route === 'appointments') {
           await page.locator('.studio-booking-row').first().click();
@@ -187,7 +189,7 @@ async function contained(page, label) {
           assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width + 1);
           await page.getByRole('button', { name: 'Close client details' }).click();
         }
-        if (width <= 390) await page.screenshot({ path: `/private/tmp/studio-mobile-${route}.png` });
+        if (width <= 390) await page.screenshot({ path: `${require('node:os').tmpdir()}/studio-mobile-${route}.png` });
       }
       console.log(`Layout and detail checks passed at ${width}x${height}`);
     }
@@ -205,6 +207,8 @@ async function contained(page, label) {
     assert.ok(menuBounds.y >= 0 && menuBounds.y + menuBounds.height <= 391);
     await page.keyboard.press('Escape');
     assert.equal(await menu.count(), 0);
+    // Landscape phones hide the top bar (New booking is in the schedule toolbar there).
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('.studio-mobile-header').getByRole('button', { name: 'New booking', exact: true }).click();
     const form = page.getByRole('dialog', { name: 'New booking', exact: true });
     await form.waitFor();

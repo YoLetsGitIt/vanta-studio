@@ -9,7 +9,7 @@ const template = { id: 'tmpl-1', name: 'Tattoo consent', updated_at: '2026-01-01
 // Signed with no booking, so it carries no client_email from a booking join.
 const sub = { id: 'sub-1', template_id: 'tmpl-1', template_name: 'Tattoo consent', signer_name: 'Alexandra Montgomery-Williams', submitted_at: '2026-11-03T05:00:00Z', answers: { f_well: 'Yes', f_meds: 'None', __agreed__: 'true' }, client_signature_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' };
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
     for (const width of [390, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 1000 }, isMobile: width < 800, hasTouch: width < 800 });

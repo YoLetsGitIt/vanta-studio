@@ -4,7 +4,7 @@
 // what it was (the artist's appointment types there, or Custom), how long it took, the final
 // price, the deposit already paid and what's left, how it was paid (split across methods if
 // need be), and a photo of the finished work. Confirm stays off until it's ready, with the
-// reason shown above it.
+// reason shown above it. Then "Sold aftercare?" (no unless they say so) and how much.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
@@ -19,6 +19,8 @@ const METHODS = [
   { value: 'afterpay', label: 'Afterpay' },
 ];
 const STEP = 15;
+const MAX_AFTERCARE = 10000; // as the backend: catches a typo
+const AFTERCARE_ANSWERS = [['sold', 'Sold'], ['not_sold', 'Not sold'], ['not_recorded', 'Not recorded']];
 const MIN_LENGTH = 15;
 const MAX_LENGTH = 720;
 const clampLength = m => Math.min(MAX_LENGTH, Math.max(MIN_LENGTH, m));
@@ -88,7 +90,13 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
   const [photo, setPhoto] = useState(null); // { blob, url, path? }
   const [photoBusy, setPhotoBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // "Sold aftercare?": 'sold', 'not_sold' or 'not_recorded'. Nothing is assumed: it starts on
+  // what was recorded before (the artist may have answered already), else Not recorded.
+  const soldBefore = booking?.aftercare_sold === true && Number(booking?.aftercare_sold_amount) > 0 ? Number(booking.aftercare_sold_amount) : null;
+  const [aftercare, setAftercare] = useState(soldBefore != null ? 'sold' : booking?.aftercare_sold === false ? 'not_sold' : 'not_recorded');
+  const [aftercareAmount, setAftercareAmount] = useState(soldBefore != null ? priceText(soldBefore) : '');
   const [error, setError] = useState('');
+  const aftercareRef = useRef(null);
   const fileRef = useRef(null);
 
   const presetId = choice && choice !== 'custom' ? choice : null;
@@ -168,6 +176,11 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
     if (needsChoice) return loading ? 'Loading appointment types…' : 'Choose what it was.';
     const price = Number(finalPrice);
     if (finalPrice.trim() === '' || !Number.isFinite(price) || price < 0) return 'Enter the final price.';
+    if (aftercare === 'sold') {
+      const sold = Number(aftercareAmount);
+      if (!(sold > 0)) return 'Enter how much aftercare was sold.';
+      if (sold > MAX_AFTERCARE) return `Aftercare sold must be ${formatMoney(MAX_AFTERCARE)} or less.`;
+    }
     if (isFree) return null;
     if (splits.length === 1) return splits[0].method ? null : 'Choose how the client paid.';
     const started = splits.filter(s => s.method || s.amount);
@@ -207,6 +220,8 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
       setUploading(false);
     }
     if (path) finish.work_photos = [path];
+    finish.aftercare = aftercare;
+    if (aftercare === 'sold') finish.aftercare_sold_amount = Number(aftercareAmount);
     if (isFree) { onConfirm(0, [], length, finish); return; }
     const paid = splits.length === 1
       ? [{ method: splits[0].method, amount: total }]
@@ -328,6 +343,25 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
               </button>
             </section>
           )}
+
+          <section className={styles.section}>
+            <h3 className={styles.label} id="finish-aftercare">Sold aftercare?</h3>
+            <div className={styles.segmented} role="group" aria-labelledby="finish-aftercare">
+              {AFTERCARE_ANSWERS.map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={aftercare === value}
+                  onClick={() => { setAftercare(value); setError(''); if (value === 'sold') requestAnimationFrame(() => aftercareRef.current?.focus()); }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {aftercare === 'sold' && (
+              <div className={styles.money}>
+                <span aria-hidden="true">$</span>
+                <input ref={aftercareRef} aria-label="Aftercare sold, in dollars" inputMode="decimal" placeholder="0.00"
+                  value={aftercareAmount} onChange={e => { setAftercareAmount(e.target.value); setError(''); }} />
+              </div>
+            )}
+          </section>
 
           <section className={styles.section}>
             <h3 className={styles.label}>Photo (optional)</h3>

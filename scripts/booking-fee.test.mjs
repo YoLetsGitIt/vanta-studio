@@ -25,5 +25,5 @@ test('the fee is never described as a card or payment fee', () => {
   for (const text of [BOOKING_FEE_NOTE, payWays(true), payWays(false)]) {
     assert.doesNotMatch(text, /surcharge|processing|card fee|payment fee|transaction/i);
   }
-  assert.match(BOOKING_FEE_NOTE, /same however you pay/);
+  assert.match(BOOKING_FEE_NOTE, /^The platform fee /);
 });

@@ -8,7 +8,7 @@ const nameValue = async page => `${await page.getByPlaceholder('First name', { e
 const fs = require('node:fs');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3056';
-const output = process.env.STUDIO_REVIEW_OUTPUT || '/private/tmp/vanta-studio-booking-auth-review';
+const output = process.env.STUDIO_REVIEW_OUTPUT || require('node:path').join(require('node:os').tmpdir(), 'vanta-studio-booking-auth-review');
 const storageKey = 'sb-aznxvdnpvbcofaqxgmtu-auth-token';
 const user = { id: '22222222-2222-4222-8222-222222222222', email: 'client@example.test', aud: 'authenticated', role: 'authenticated', user_metadata: { full_name: 'Jamie Client', dob: '1990-01-01', phone: '+61400123456' } };
 const session = { access_token: 'local-access-token', refresh_token: 'local-refresh-token', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user };
@@ -244,7 +244,7 @@ async function signIn(page) {
       if (details.missing.includes('Date of birth')) await fillDob(page, '1990-01-01');
       if (details.missing.includes('Phone')) {
         await page.getByRole('combobox', { name: 'Phone country code' }).selectOption('AU');
-        await page.getByPlaceholder('555 0100').fill('400123456');
+        await page.locator('input[type="tel"]').first().fill('400123456');
       }
       if (details.missing.length) {
         await page.screenshot({ path: `${output}/${details.label.toLowerCase().replaceAll(' ', '-')}.png`, fullPage: true });
@@ -292,7 +292,7 @@ async function signIn(page) {
       await fillName(page, 'Guest Client');
       await fillDob(page, '1992-03-04');
       await page.getByRole('combobox', { name: 'Phone country code' }).selectOption('AU');
-      await page.getByPlaceholder('555 0100').fill('400999888');
+      await page.locator('input[type="tel"]').first().fill('400999888');
       await page.getByRole('button', { name: 'Forearm', exact: true }).click();
       await page.locator('textarea').first().fill('Fine line swallow');
       await email.fill('not-an-email');
