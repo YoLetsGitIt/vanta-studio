@@ -13,6 +13,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await setup(context);
+      // A booking still to come (the fixture's is 11am today, which may have passed): the
+      // consent link is offered before the session, not after it.
+      await context.route('**/studio/me/bookings/booking-1', r => r.fulfill({ json: { ...booking, chosen_time: new Date(Date.now() + 2 * 86400e3).toISOString() } }));
       await context.route('**/studio/me/clients/consent-link', r => r.fulfill({ status: 201, json: { token: 'tok', expires_at: '2099-01-01T00:00:00Z', url: 'https://vanta.tattoo/consent?token=tok', emailed } }));
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
