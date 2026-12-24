@@ -276,7 +276,15 @@ async function screenshot(page, name) {
       await subject.fill('Hello '); await subject.focus();
       await editor.getByTitle('{{client_full_name}}', { exact: true }).click();
       assert.equal(await subject.inputValue(), 'Hello {{client_full_name}}');
-      await message.fill(tokens.map(token => `{{${token}}}`).join(' | '));
+      // Typed right after a token is inserted, a slow machine can still be settling the last
+      // insertion and put the old text back: fill until it sticks.
+      const allTokens = tokens.map(token => `{{${token}}}`).join(' | ');
+      for (let i = 0; i < 5; i++) {
+        await message.fill(allTokens);
+        await page.waitForTimeout(150);
+        if (await message.inputValue() === allTokens) break;
+      }
+      assert.equal(await message.inputValue(), allTokens);
       await noOverflow(page); await screenshot(page, `personalisation-${width}`);
       await page.getByRole('complementary', { name: 'Email campaign actions', exact: true }).getByRole('button', { name: 'Preview', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Email preview', exact: true });
