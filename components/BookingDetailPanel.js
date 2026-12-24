@@ -279,20 +279,24 @@ export default function BookingDetailPanel({
   // request straight into a time, without the artist.
   const canBookTime       = bookingManagement === 'studio' && Boolean(bookTimeArtists) && ['pending', 'awaiting_payment', 'requires_confirmation'].includes(status) && !booking?.deposit_paid_at && !booking?.deposit_confirmed_at;
 
-  // When the client gave weekly availability, the studio offers up to three times instead of
-  // sending a "choose a time" link.
+  // The studio answers a request in one reply: price, length and up to three times (with
+  // or without the client's availability). Other bookings without availability get the
+  // "choose a time" link.
   const hasAvailabilityWindows = Array.isArray(booking?.availability_windows) && booking.availability_windows.length > 0;
   // A deep link can render before either the summary or full booking has loaded.
   // Two missing IDs must not count as a match for an offer or receipt.
   const currentOffer      = bookingId && offer?.booking === bookingId ? offer.data : null;
   // Also replaces an unanswered "choose a time" link (awaiting payment, no time yet).
-  const canOfferTimes     = bookingManagement === 'studio' && Boolean(bookTimeArtists) && hasAvailabilityWindows
+  const canOfferTimes     = bookingManagement === 'studio' && Boolean(bookTimeArtists)
+    && (hasAvailabilityWindows || (isStudioRequest && Boolean(booking?.requester_email)))
     && (status === 'pending' || (status === 'awaiting_payment' && !chosenTime));
   const canAssignArtist   = artistSendsTimes && status === 'pending' && !hasArtist(artistId) && Boolean(bookTimeArtists);
   const waitingOnArtist   = artistSendsTimes && status === 'pending' && hasArtist(artistId);
   // No weekly availability yet: the client is (or will be) asked for it by email.
   const availabilityRequest = booking?.availability_request ?? null;
   const waitingOnAvailability = status === 'pending' && isStudioRequest && !hasAvailabilityWindows && Boolean(availabilityRequest?.requested_at) && !availabilityRequest?.received_at;
+  // None of the offered times suited, and the client said when they're free instead.
+  const offerTurnedDown = status === 'pending' && Boolean(availabilityRequest?.after_offer) && Boolean(availabilityRequest?.received_at);
   const canSendQuote      = bookingManagement === 'studio' && isStudioRequest && status === 'pending' && !hasAvailabilityWindows && Boolean(booking?.requester_email);
   const clientFirst       = (booking?.requester_name ?? entry?.clientName ?? 'The client').split(' ')[0];
   // Cancellations and reschedules: an open request for a new time, and a deposit the
@@ -1616,8 +1620,12 @@ export default function BookingDetailPanel({
           canConfirm && onConfirm && { label: t('bdp_confirm'), run: onConfirm, variant: 'success', icon: CHECK_ICON, why: `${first} chose a time. Confirm it to book them in.` },
           canComplete && onComplete && { label: t('bdp_mark_complete'), run: onComplete, variant: 'success', icon: CHECK_ICON, why: chosenTime && new Date(chosenTime) > new Date() ? `It’s today. When ${first === 'The client' ? 'the session' : `${first}’s session`} is done, mark it complete.` : 'The session time has passed. Record the price, how they paid and a photo.' },
           canAssignArtist && { label: 'Assign artist', run: () => setAssignOpen(true), why: 'Choose who’ll do it. The artist sends the client times.' },
-          canOfferTimes && { label: currentOffer ? 'Edit times' : 'Offer times', run: () => setOfferOpen(true), why: currentOffer ? `Times sent. Waiting for ${first} to pick one.` : `${first} said when they’re free. Offer a few times to choose from.` },
-          canSendQuote && { label: waitingOnAvailability ? 'Change quote' : 'Send quote', run: () => setQuoteOpen(true), why: waitingOnAvailability ? `Quote sent. Waiting for ${first} to say when they’re free.` : `Send ${first} a quote and ask when they’re free.` },
+          canOfferTimes && { label: currentOffer ? 'Edit times' : 'Offer times', run: () => setOfferOpen(true), why: currentOffer ? `Times sent. Waiting for ${first} to pick one.`
+            : offerTurnedDown ? `None of the times suited ${first}. They’ve said when they’re free, so send new times.`
+            : waitingOnAvailability ? `Waiting for ${first} to say when they’re free. You can send times now instead.`
+            : hasAvailabilityWindows ? `${first} said when they’re free. Send a price and a few times in one reply.`
+            : `Send ${first} a price and a few times in one reply. They pick one to book it.` },
+          canSendQuote && { label: waitingOnAvailability ? 'Change quote' : 'Ask when they’re free', run: () => setQuoteOpen(true), why: waitingOnAvailability ? `Quote sent. Waiting for ${first} to say when they’re free.` : `Send ${first} a quote and ask when they’re free.` },
           canBookTime && { label: 'Book a time', run: () => setBookTimeOpen(true), why: `Pick a time for ${first} yourself.` },
           canSendLink && onSendLink && !canOfferTimes && { label: status === 'awaiting_payment' ? t('bdp_resend_link') : t('bdp_send_link'), run: onSendLink, why: status === 'awaiting_payment' ? `Waiting for ${first} to pick a time and pay.` : `Send ${first} a link to pick a time.` },
         ].filter(Boolean);

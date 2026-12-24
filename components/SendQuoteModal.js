@@ -39,11 +39,11 @@ export default function SendQuoteModal({ booking, onClose, onSent }) {
   }
 
   return (
-    <Dialog title="Send a quote" maxWidth={460} onClose={onClose}
+    <Dialog title="Ask when they’re free" maxWidth={460} onClose={onClose}
       description={`${first} will get the quote and session length by email, with a link to send the days and times that suit them. You’ll offer times once it arrives.`}
       footer={<>
         <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
-        <Button onClick={send} loading={saving} loadingLabel="Sending…">Send quote</Button>
+        <Button onClick={send} loading={saving} loadingLabel="Sending…">Send</Button>
       </>}>
       <form onSubmit={send} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <TypeChips pricing={pricing} />

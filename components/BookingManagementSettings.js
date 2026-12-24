@@ -7,9 +7,10 @@ import { useState } from 'react';
 import { saveBookingManagement, useBookingManagement } from '@/lib/bookingManagement';
 import styles from './BookingManagementSettings.module.css';
 
-// How a booking request becomes a booking, for each mode. It depends on whether the
-// booking form requires weekly availability: if it does, clients include it with
-// their request; if not, they send it after the studio or artist replies.
+// How a booking request becomes a booking, for each mode. When the studio confirms, it
+// replies once with times, a quote and the length (from the artist's open times, and the
+// client's availability if the form asked for it). Artists confirm: without availability
+// on the request, the client sends it after the artist is assigned.
 const SENDS_TIMES = 'Sends times, a quote and the session length';
 const PAYS = 'Picks a time and pays the deposit';
 function flowFor(mode, availabilityRequired) {
@@ -28,10 +29,8 @@ function flowFor(mode, availabilityRequired) {
   }
   return [
     request,
-    ...(availabilityRequired
-      ? [{ who: 'Studio', does: SENDS_TIMES, key: true }]
-      : [{ who: 'Studio', does: 'Sends a quote and the session length' }, availability, { who: 'Studio', does: 'Sends times', key: true }]),
-    { who: 'Client', does: PAYS },
+    { who: 'Studio', does: `${SENDS_TIMES} in one reply`, key: true },
+    { who: 'Client', does: PAYS, note: 'If none suit, they say when they’re free and you send new times' },
     { who: 'Booked', does: 'The artist is told once it’s booked', done: true },
   ];
 }
@@ -60,6 +59,7 @@ function Flow({ steps, label }) {
           <span className={styles.does}>
             {step.does}
             {step.skip && <span className={styles.skip}>{step.skip}</span>}
+            {step.note && <span className={styles.note}>{step.note}</span>}
           </span>
         </li>
       ))}
@@ -89,8 +89,8 @@ export default function BookingManagementSettings({ styles: s, availabilityRequi
       </p>
       <p className={styles.formNote}>
         {availabilityRequired
-          ? 'Your booking form asks for weekly availability, so clients include it with their request.'
-          : 'Your booking form doesn’t require weekly availability, so clients send it after you reply.'}
+          ? 'Your booking form asks for weekly availability, so times are suggested where the client and artist are both free.'
+          : 'Your booking form doesn’t require weekly availability. When the studio confirms, times are suggested from the artist’s open times; artists ask the client after they’re assigned.'}
         {' '}You can change this in Booking form.
       </p>
       {mode === null ? <div style={s.loadingDot} /> : (

@@ -36,6 +36,16 @@ export function useTypePricing({ booking, artistId, duration, setDuration, setQu
   const price = type && artistId ? priceFor(type, rates, duration) : null;
   useEffect(() => { if (follow && price != null) setQuote(String(price)); }, [follow, price]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Fill in from a type (without the tap-again-to-unpick of the chips): opening a reply to
+  // a request that already has a type.
+  function apply(next) {
+    setTypeId(next.id);
+    setDuration?.(next.duration_minutes);
+    setFollow(Boolean(next.price_basis));
+    if (!next.price_basis && next.price != null) setQuote(String(next.price));
+    if (next.deposit > 0 && depositsReady && setDeposit) { setDeposit(true); setDepositAmount?.(String(next.deposit)); }
+  }
+
   function pick(next) {
     if (next.id === typeId) { setTypeId(null); setFollow(false); return; }
     setTypeId(next.id);
@@ -53,7 +63,7 @@ export function useTypePricing({ booking, artistId, duration, setDuration, setQu
     : `${artistName}’s ${basis.label.toLowerCase()}.`;
 
   return {
-    types: offered, typeId, pick, hint,
+    types: offered, typeId, pick, apply, hint, byId,
     priceOf: t => (artistId ? priceFor(t, rates, t.duration_minutes) : null),
     quoteTyped: () => setFollow(false),
     // After sending: give the booking the chosen type if it changed.
