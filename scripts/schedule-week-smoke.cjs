@@ -95,6 +95,8 @@ let entries = [
     assert.equal(await week.locator('[data-booking-id]').count(), 1);
     await page.getByRole('button', { name: 'Previous week', exact: true }).click();
     await card('Monday client 1').waitFor();
+    // Changing week scrolls the grid to the morning, which can hide the toolbar: scroll up to it.
+    await page.mouse.move(700, 400); await page.mouse.wheel(0, -2000);
     await filter.waitFor();
     entries.push(entry('Fresh booking', '2026-10-30T16:00:00+11:00'));
     await page.evaluate(() => window.dispatchEvent(new Event('booking-created')));
