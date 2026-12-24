@@ -44,11 +44,11 @@ const clients=[client('alice','Alice Recent',3,5,7,100),client('bob','Bob Lapsed
    await search.fill('BOB@EXAMPLE.TEST');await expectNames(['Bob Lapsed']);
    await search.fill('unmatched');await page.getByText('No clients match.',{exact:false}).waitFor();assert.equal(await page.getByRole('checkbox',{name:/^Select all/}).isDisabled(),true);
    await search.fill('');await group.selectOption('custom');
-   await page.getByRole('combobox',{name:'Upcoming appointment',exact:true}).selectOption('within');
+   await page.getByRole('combobox',{name:'Upcoming booking',exact:true}).selectOption('within');
    await page.getByRole('spinbutton',{name:'In the next (days)',exact:true}).fill('10');await expectNames(['Alice Recent','Evan Middle']);
    await page.getByRole('spinbutton',{name:'In the next (days)',exact:true}).fill('30');await expectNames(['Alice Recent','Evan Middle','Fatima New']);
-   await page.getByRole('combobox',{name:'Upcoming appointment',exact:true}).selectOption('any_time');await expectNames(['Alice Recent','Dana Recent','Evan Middle','Fatima New']);
-   await page.getByRole('combobox',{name:'Upcoming appointment',exact:true}).selectOption('any');
+   await page.getByRole('combobox',{name:'Upcoming booking',exact:true}).selectOption('any_time');await expectNames(['Alice Recent','Dana Recent','Evan Middle','Fatima New']);
+   await page.getByRole('combobox',{name:'Upcoming booking',exact:true}).selectOption('any');
    await page.getByRole('combobox',{name:'Added to your clients',exact:true}).selectOption('within');
    await page.getByRole('spinbutton',{name:'Added in the last (days)',exact:true}).fill('7');await expectNames(['Casey New','Fatima New']);
    await page.getByRole('combobox',{name:'Added to your clients',exact:true}).selectOption('any');
@@ -58,7 +58,7 @@ const clients=[client('alice','Alice Recent',3,5,7,100),client('bob','Bob Lapsed
    await page.getByRole('combobox',{name:'Sessions completed here',exact:true}).selectOption('repeat');
    await page.getByRole('combobox',{name:'Last visit',exact:true}).selectOption('before');
    await page.getByRole('spinbutton',{name:'More than (days) ago',exact:true}).fill('90');
-   await page.getByRole('combobox',{name:'Upcoming appointment',exact:true}).selectOption('none');await expectNames(['Bob Lapsed']);
+   await page.getByRole('combobox',{name:'Upcoming booking',exact:true}).selectOption('none');await expectNames(['Bob Lapsed']);
    await page.getByRole('button',{name:'Save as a group',exact:true}).click();
    await page.getByRole('textbox',{name:'Name this group',exact:true}).fill('Isolated lapsed regulars');
    await page.getByRole('button',{name:'Save',exact:true}).click();

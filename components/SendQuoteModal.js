@@ -28,7 +28,7 @@ export default function SendQuoteModal({ booking, onClose, onSent }) {
   async function send(e) {
     e?.preventDefault();
     const amount = Number(quote);
-    if (!(amount > 0)) { setError('Enter the quote.'); return; }
+    if (!(amount > 0)) { setError('Enter the price.'); return; }
     setSaving(true); setError('');
     try {
       await requestAvailability(booking.id, { estimatedQuote: amount, durationMinutes: Number(duration) });
@@ -39,15 +39,15 @@ export default function SendQuoteModal({ booking, onClose, onSent }) {
   }
 
   return (
-    <Dialog title="Send a quote" maxWidth={460} onClose={onClose}
-      description={`${first} will get the quote and session length by email, with a link to send the days and times that suit them. You’ll offer times once it arrives.`}
+    <Dialog title="Ask when they’re free" maxWidth={460} onClose={onClose}
+      description={`${first} will get the price and session length by email, with a link to send the days and times that suit them. You’ll offer times once it arrives.`}
       footer={<>
         <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
-        <Button onClick={send} loading={saving} loadingLabel="Sending…">Send quote</Button>
+        <Button onClick={send} loading={saving} loadingLabel="Sending…">Send</Button>
       </>}>
       <form onSubmit={send} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <TypeChips pricing={pricing} />
-        <Field label="Quote" required hint={pricing.hint || undefined}>
+        <Field label="Price" required hint={pricing.hint || undefined}>
           <Input inputMode="decimal" value={quote} onChange={e => { setQuote(e.target.value); setError(''); pricing.quoteTyped(); }} placeholder="$0" autoFocus />
         </Field>
         <Field label="Session length" required>

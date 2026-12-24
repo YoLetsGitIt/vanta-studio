@@ -21,11 +21,12 @@ import BookingsPhoneList, { usePhoneLayout } from '@/components/BookingsPhoneLis
 import { piercingLabel } from '@/lib/appointmentTypes';
 
 const STATUS_FILTERS = [
+  // One word per thing: Request, To confirm, Waiting on client, Upcoming, Past.
   { value: 'pending',                              tKey: 'status_pending',            tone: 'warning' },
-  { value: 'awaiting_payment',                     tKey: 'status_awaiting_payment',   tone: 'danger' },
   { value: 'requires_confirmation',                tKey: 'status_needs_confirmation', tone: 'info' },
-  { value: 'confirmed',                            tKey: 'status_confirmed',          tone: 'success' },
-  { value: 'completed,cancelled,deposit_expired',  tKey: 'status_completed',          tone: 'neutral' },
+  { value: 'awaiting_payment',                     tKey: 'status_awaiting_payment',   tone: 'danger' },
+  { value: 'confirmed',                            tKey: 'status_tab_upcoming',       tone: 'success' },
+  { value: 'completed,cancelled,deposit_expired',  tKey: 'status_tab_past',           tone: 'neutral' },
 ];
 
 const COMPLETED_TAB = 'completed,cancelled,deposit_expired';
@@ -40,8 +41,8 @@ const CONFIRMED_TAB = 'confirmed';
 const COMPLETED_SUB_FILTERS = [
   { value: 'all',             label: 'All',             status: COMPLETED_TAB,      outcome: '' },
   { value: 'completed',       label: 'Completed',       status: 'completed',        outcome: 'completed' },
-  { value: 'no_show',         label: 'No Show',         status: 'completed',        outcome: 'no_show' },
-  { value: 'deposit_expired', label: 'Deposit Expired', status: 'deposit_expired',  outcome: '' },
+  { value: 'no_show',         label: 'No show',         status: 'completed',        outcome: 'no_show' },
+  { value: 'deposit_expired', label: 'Deposit expired', status: 'deposit_expired',  outcome: '' },
   { value: 'cancelled',       label: 'Cancelled',       status: 'cancelled',        outcome: '' },
 ];
 

@@ -70,6 +70,7 @@ function Inner() {
         <div style={s.successIcon} aria-hidden="true">✓</div>
         <h2 style={s.title}>{first ? tr('Thanks, {name}!', { name: first }) : tr('Thanks!')}</h2>
         <p style={s.sub}>{tr('{studio} has your availability. You’ll get an email with times to choose from.', { studio: info.studio_name })}</p>
+        {info.after_offer && <p style={s.sub}>{tr('You can ignore the times you were sent before.')}</p>}
       </div>
     );
   }
@@ -87,9 +88,13 @@ function Inner() {
     <div style={s.card}>
       {header}
       <p style={s.intro}>
-        {first
-          ? tr('Hi {name}, which days and times usually suit you? {studio} will send you times to choose from.', { name: first, studio: info.studio_name })
-          : tr('Hi, which days and times usually suit you? {studio} will send you times to choose from.', { studio: info.studio_name })}
+        {info.after_offer
+          ? (first
+            ? tr('None of those times work, {name}? Tell us which days and times usually suit you and {studio} will send new times.', { name: first, studio: info.studio_name })
+            : tr('None of those times work? Tell us which days and times usually suit you and {studio} will send new times.', { studio: info.studio_name }))
+          : first
+            ? tr('Hi {name}, which days and times usually suit you? {studio} will send you times to choose from.', { name: first, studio: info.studio_name })
+            : tr('Hi, which days and times usually suit you? {studio} will send you times to choose from.', { studio: info.studio_name })}
       </p>
       {(info.estimated_quote || info.duration_minutes) && (
         <dl style={s.quote}>

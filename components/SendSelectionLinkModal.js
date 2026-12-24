@@ -59,7 +59,7 @@ export default function SendSelectionLinkModal({ booking, artists = [], stripeCo
   return (
     <Dialog
       title={booking?.status === 'awaiting_payment' ? 'Resend selection link' : 'Send selection link'}
-      description="Choose the appointment details included in the client's secure selection link."
+      description="Choose the booking details included in the client's secure selection link."
       onClose={onClose}
       dismissDisabled={saving}
       maxWidth={460}
@@ -92,7 +92,7 @@ export default function SendSelectionLinkModal({ booking, artists = [], stripeCo
             ))}
           </Select>
         </Field>
-        <Field label="Quote" hint={pricing.hint || undefined}>
+        <Field label="Price" hint={pricing.hint || undefined}>
           <Input type="number" inputMode="decimal" min="0" step="0.01" value={quote} onChange={e => { setQuote(e.target.value); pricing.quoteTyped(); }} placeholder="e.g. 350" />
         </Field>
         <Field label="Link expires">

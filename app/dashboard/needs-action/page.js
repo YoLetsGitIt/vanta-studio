@@ -9,7 +9,10 @@ import Link from 'next/link';
 import { openBookingPanel, ATTENTION_CHANGED_EVENT } from '@/components/GlobalBookingPanel';
 import Dialog from '@/components/ui/Dialog';
 import { bookingActions } from '@/lib/bookingActions';
-import { showFeedback } from '@/lib/feedback';
+import { showError, showFeedback } from '@/lib/feedback';
+import { approveRescheduleRequest, approveStudioArtist, markRefundSent } from '@/lib/api';
+import { forgetBookings } from '@/lib/bookingCache';
+import { invalidatePrefix } from '@/lib/cache';
 import { oldSessions, OLD_SESSION_DAYS } from '@/lib/needsActionAge.mjs';
 import { useNeedsAction, SECTIONS } from '@/lib/needsAction';
 import { usePaymentRecording } from '@/lib/usePaymentRecording';
@@ -81,25 +84,59 @@ export default function NeedsActionPage() {
   );
 }
 
+// The job's own button, done in one tap: open the booking on its next step (Offer
+// times, Confirm), on Mark as Complete (Record), or do it right here (Approve, Mark
+// received, Mark sent). Opening to look is the name or the row.
+async function runInline(item) {
+  const first = (item.title || 'the client').split(' ')[0];
+  switch (item.action.type) {
+    case 'approveReschedule': await approveRescheduleRequest(item.id); return `Moved. ${first} has been emailed the new time`;
+    case 'approveArtist': await approveStudioArtist(item.id); return `${item.title} has joined your studio`;
+    case 'refundSent': await markRefundSent(item.id); return `Refund to ${first} recorded as sent`;
+    case 'depositReceived': await bookingActions.markDepositReceived(item.id, item.action.method); return `Deposit from ${first} marked received`;
+    default: return null;
+  }
+}
+const INLINE = new Set(['approveReschedule', 'approveArtist', 'refundSent', 'depositReceived']);
+
 function Row({ item }) {
+  const [busy, setBusy] = useState(false);
   const open = () => openBookingPanel(item.id, item.booking);
+  const kinds = [item.kind, ...(item.also ?? []).map(a => a.kind)];
   const body = (
     <>
       <span className={st.name}>{item.title}</span>
-      <span className={st.detail}><span className={st.kind}>{item.kind}</span>{item.detail ? ` · ${item.detail}` : ''}</span>
+      <span className={st.detail}><span className={st.kind}>{kinds.join(' · ')}</span>{item.detail ? ` · ${item.detail}` : ''}</span>
     </>
   );
+  const { action } = item;
+  async function act() {
+    if (action.type === 'record') return openBookingPanel(item.id, item.booking, { finish: true });
+    if (action.type === 'next') return openBookingPanel(item.id, item.booking, { next: true });
+    if (!INLINE.has(action.type)) return item.booking ? open() : window.location.assign(item.href);
+    setBusy(true);
+    try {
+      const done = await runInline(item);
+      forgetBookings(); invalidatePrefix('bookings:'); invalidatePrefix('dashboard:');
+      window.dispatchEvent(new Event('booking-created'));
+      window.dispatchEvent(new Event(ATTENTION_CHANGED_EVENT));
+      if (done) showFeedback(done, 'success');
+    } catch (e) { showError(e); setBusy(false); }
+  }
+  const primary = action.type !== 'open';
   return (
     <li className={st.row}>
       {item.booking
         ? <button type="button" className={st.main} data-booking-id={item.id} onClick={open}>{body}</button>
         : <Link href={item.href} className={st.main}>{body}</Link>}
       {item.age && <span className={`${st.age} ${st[item.tone] ?? ''}`} title={`Waiting ${item.age}`}>{item.age}</span>}
-      {item.record
-        ? <button type="button" className="studio-button studio-button--sm" onClick={() => openBookingPanel(item.id, item.booking, { finish: true })}>Record</button>
-        : item.booking
-          ? <button type="button" className="studio-button studio-button--secondary studio-button--sm" onClick={open}>Open</button>
-          : <Link href={item.href} className="studio-button studio-button--secondary studio-button--sm">Open</Link>}
+      {action.type === 'open' && !item.booking
+        ? <Link href={item.href} className="studio-button studio-button--secondary studio-button--sm">{action.label}</Link>
+        : (
+          <button type="button" className={`studio-button studio-button--sm${primary ? '' : ' studio-button--secondary'}`} onClick={act} disabled={busy}>
+            {busy ? 'Saving…' : action.label}
+          </button>
+        )}
     </li>
   );
 }

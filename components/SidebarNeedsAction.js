@@ -35,7 +35,7 @@ export default function SidebarNeedsAction({ paymentRecording, onNavigate }) {
             {items.slice(0, SHOWN).map(item => (
               <li key={item.key}>
                 {item.booking ? (
-                  <button type="button" className={styles.item} data-booking-id={item.id} onClick={() => { onNavigate?.(); openBookingPanel(item.id, item.booking); }}>
+                  <button type="button" className={styles.item} data-booking-id={item.id} onClick={() => { onNavigate?.(); openBookingPanel(item.id, item.booking, { finish: item.action?.type === 'record' }); }}>
                     <ItemBody item={item} />
                   </button>
                 ) : (
@@ -63,7 +63,7 @@ function ItemBody({ item }) {
         <span className={styles.itemTitle}>{item.title}</span>
         {item.age && <span className={`${styles.age} ${styles[item.tone]}`} title={waited} aria-label={waited}>{item.age}</span>}
       </span>
-      <span className={styles.itemSub}>{item.kind}{item.detail ? ` · ${item.detail}` : ''}</span>
+      <span className={styles.itemSub}>{[item.kind, ...(item.also ?? []).map(a => a.kind)].join(' · ')}{item.detail ? ` · ${item.detail}` : ''}</span>
     </>
   );
 }

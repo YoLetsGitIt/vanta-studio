@@ -364,7 +364,7 @@ function FinancialContent({ s, weeklyChart, daily, startDate, endDate, isLight }
                 <span style={{ ...st.summaryLabel, display: 'flex', alignItems: 'center', gap: '0.5rem' }}><span aria-hidden="true" style={{ ...st.summaryDot, background: 'var(--color-info)' }} />{t('revenue_deposits')}</span>
                 <span style={st.summaryValue}>{fmt(s?.deposits_collected)}</span>
                 <span style={st.summaryHint}>
-                  Every deposit clients paid in this period, on the day they paid it. Most are for appointments still to come, so they’re not in Sales until the session is done.
+                  Every deposit clients paid in this period, on the day they paid it. Most are for bookings still to come, so they’re not in Sales until the session is done.
                 </span>
               </div>
               {s?.aftercare_sales > 0 && <>

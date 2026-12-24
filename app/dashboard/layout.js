@@ -12,6 +12,7 @@ import { initTheme } from '@/lib/theme';
 import { useLanguage, LanguageProvider } from '@/lib/i18n';
 import NewAppointmentPanel from '@/components/NewAppointmentPanel';
 import FeedbackHost from '@/components/FeedbackHost';
+import UpdateNotice from '@/components/UpdateNotice';
 import Dialog from '@/components/ui/Dialog';
 import { registerServiceWorker } from '@/lib/push';
 import { useHideHeaderOnScroll } from '@/lib/useHideHeaderOnScroll';
@@ -55,12 +56,12 @@ const TOUR_STEPS = [
   ...NAV.map(({ href, tKey }, index) => ({
     title: ['Studio schedule', 'Your artists', 'Client records', 'Bookings', 'Marketing', 'Analytics', 'Financials'][index],
     body: [
-      'See every artist, station, and appointment in one calendar—without double-booking a chair. The sidebar shows the month and everything that needs action.',
+      'See every artist, station, and booking in one calendar—without double-booking a chair. The sidebar shows the month and everything that needs action.',
       'Approve artists, manage availability, review their performance, and record payouts.',
       'Keep client details, consent status, preferences, and booking history together.',
-      'Review incoming requests, confirm appointments, and keep deposits and follow-ups on track.',
+      'Review incoming requests, confirm bookings, and keep deposits and follow-ups on track.',
       'Email clients who have agreed to hear from you: fill cancelled slots, send offers, and run campaigns.',
-      'Understand appointment performance, returning clients, and studio growth at a glance.',
+      'Understand booking performance, returning clients, and studio growth at a glance.',
       'Track revenue, payments, and how earnings are split across your studio.',
     ][index],
     target: 'nav', targetIndex: index, href, tKey,
@@ -136,6 +137,7 @@ export default function DashboardLayout({ children }) {
   return (
     <LanguageProvider>
       <FeedbackHost />
+      <UpdateNotice />
       <DashboardShell>{children}</DashboardShell>
     </LanguageProvider>
   );

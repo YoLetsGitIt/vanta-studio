@@ -29,9 +29,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       assert.equal(await needs.locator('[data-booking-id="running"], [data-booking-id="waiting"]').count(), 0);
       assert.match(await needs.locator('[data-booking-id="stopped"]').innerText(), /Robin Stopped/);
       if (process.env.STUDIO_QA_OUTPUT) await page.screenshot({ path: `${process.env.STUDIO_QA_OUTPUT}/walkins-to-finish.png` });
+      // One tap from the sidebar: a walk-in to finish opens straight on Mark as Complete.
       await needs.locator('[data-booking-id="stopped"]').click();
-      await page.getByText('Finished? Add the time').first().waitFor();
-      await page.getByRole('button', { name: /mark.*complete/i }).first().click();
+      await page.getByRole('dialog').last().getByLabel('Session length').waitFor();
       assert.equal(await page.getByRole('dialog').last().getByLabel('Session length').inputValue(), '360');
       // The Needs action page: Record opens straight on Mark as Complete.
       await page.goto(`${base}/dashboard/needs-action?show=finish`, { waitUntil: 'networkidle' });

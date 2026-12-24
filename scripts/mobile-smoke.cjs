@@ -43,9 +43,9 @@ async function setup(context) {
 }
 
 async function closeAppointment(page) {
-  await page.getByRole('button', { name: 'Close new appointment' }).click();
+  await page.getByRole('button', { name: 'Close new booking' }).click();
   await page.waitForFunction(() => document.querySelector('.studio-appointment-panel')?.getAttribute('aria-hidden') === 'true' || document.querySelector('dialog[open][role="alertdialog"]'));
-  const discard = page.getByRole('button', { name: 'Discard appointment', exact: true });
+  const discard = page.getByRole('button', { name: 'Discard booking', exact: true });
   if (await discard.isVisible()) await discard.click();
   await page.getByRole('dialog', { name: 'New booking', exact: true }).waitFor({ state: 'hidden' });
 }
@@ -221,7 +221,7 @@ async function contained(page, label) {
       assert.equal(await form.evaluate(el => el.scrollWidth > el.clientWidth), false);
       const inputs = form.locator('input:visible');
       if (await inputs.count()) await inputs.first().focus();
-      const submit = form.getByRole('button', { name: 'Create Appointment', exact: true });
+      const submit = form.getByRole('button', { name: 'Create booking', exact: true });
       await submit.scrollIntoViewIfNeeded();
       const submitBounds = await submit.boundingBox();
       assert.ok(submitBounds.y >= 0 && submitBounds.y + submitBounds.height <= size.height + 1, 'Submit stays reachable in short viewports');

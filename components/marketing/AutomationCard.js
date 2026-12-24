@@ -19,8 +19,8 @@ const META = {
   slot_opened: {
     title: 'Fill a cancelled slot',
     tone: 'badgeBlue',
-    summary: (a, when) => `Emails up to ${a.audience.max_recipients} opted-in clients ${when} when a confirmed appointment is cancelled.`,
-    candidates: 'Recently cancelled appointments',
+    summary: (a, when) => `Emails up to ${a.audience.max_recipients} opted-in clients ${when} when a confirmed booking is cancelled.`,
+    candidates: 'Recently cancelled bookings',
     action: 'Email clients about this slot',
   },
   session_completed: {

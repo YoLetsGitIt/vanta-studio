@@ -233,8 +233,8 @@ export default function OfferWeekView({ weekStart, onWeekChange, clientWindows =
 
       <div style={w.legend} aria-hidden="true">
         <span style={w.key}><i style={{ ...w.swatch, ...w.artist, position: 'static' }} />Artist free</span>
-        <span style={w.key}><i style={{ ...w.swatch, ...w.client, position: 'static' }} />Client free</span>
-        <span style={w.key}><i style={{ ...w.swatch, ...w.both, position: 'static' }} />Both free</span>
+        {clientWindows.length > 0 && <span style={w.key}><i style={{ ...w.swatch, ...w.client, position: 'static' }} />Client free</span>}
+        {clientWindows.length > 0 && <span style={w.key}><i style={{ ...w.swatch, ...w.both, position: 'static' }} />Both free</span>}
         <span style={w.key}><i style={{ ...w.swatch, ...w.booked, position: 'static' }} />Booked</span>
         <span style={w.key}><i style={{ ...w.swatch, ...w.busy, position: 'static' }} />Busy</span>
         <span style={w.key}><i style={{ ...w.swatch, ...w.option, position: 'static' }} />Your options</span>

@@ -1,6 +1,6 @@
 'use client';
 
-// Picking an appointment type in Book a time, Offer times, Send link and Send quote:
+// Picking a booking type in Book a time, Offer times, Send link and Send quote:
 // it fills in the length and deposit, and prices the booking from the artist's rate
 // (hourly × length, or the half- or full-day rate). The price follows the artist and
 // length until it's typed over. Once sent, the booking keeps the type.
@@ -25,7 +25,8 @@ export function useTypePricing({ booking, artistId, duration, setDuration, setQu
   const [follow, setFollow] = useState(false); // the price follows the rate
   useEffect(() => { setTypeId(booking?.appointment_type_id ?? null); setFollow(false); }, [booking?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Only the artist's types; switching to one who doesn't offer the picked type unpicks it.
-  const offered = offeredBy(active, artistId, bookingKind(booking));
+  // A request with no session type yet is a tattoo request (piercings are always marked).
+  const offered = offeredBy(active, artistId, bookingKind(booking) ?? (booking?.id ? 'tattoo' : null));
   useEffect(() => {
     if (typeId && typeId !== initialId && !offered.some(t => t.id === typeId)) { setTypeId(null); setFollow(false); }
   }, [artistId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -35,6 +36,16 @@ export function useTypePricing({ booking, artistId, duration, setDuration, setQu
   const rates = artistId ? byArtist[artistId] : null;
   const price = type && artistId ? priceFor(type, rates, duration) : null;
   useEffect(() => { if (follow && price != null) setQuote(String(price)); }, [follow, price]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Fill in from a type (without the tap-again-to-unpick of the chips): opening a reply to
+  // a request that already has a type.
+  function apply(next) {
+    setTypeId(next.id);
+    setDuration?.(next.duration_minutes);
+    setFollow(Boolean(next.price_basis));
+    if (!next.price_basis && next.price != null) setQuote(String(next.price));
+    if (next.deposit > 0 && depositsReady && setDeposit) { setDeposit(true); setDepositAmount?.(String(next.deposit)); }
+  }
 
   function pick(next) {
     if (next.id === typeId) { setTypeId(null); setFollow(false); return; }
@@ -48,12 +59,12 @@ export function useTypePricing({ booking, artistId, duration, setDuration, setQu
   const artistName = rates?.artist_name || 'This artist';
   const hint = !basis || !follow ? null
     : !artistId ? `Priced from the artist’s ${basis.label.toLowerCase()} once you choose an artist.`
-    : price == null ? `${artistName} has no ${basis.label.toLowerCase()} set. Add it in Settings → Appointment types, or enter a price.`
+    : price == null ? `${artistName} has no ${basis.label.toLowerCase()} set. Add it in Settings → Booking types, or enter a price.`
     : basis.value === 'hourly' ? `${artistName}’s hourly rate, ${money(rates.hourly_rate)} × ${formatTypeLength(duration)}.`
     : `${artistName}’s ${basis.label.toLowerCase()}.`;
 
   return {
-    types: offered, typeId, pick, hint,
+    types: offered, typeId, pick, apply, hint, byId,
     priceOf: t => (artistId ? priceFor(t, rates, t.duration_minutes) : null),
     quoteTyped: () => setFollow(false),
     // After sending: give the booking the chosen type if it changed.
@@ -70,7 +81,7 @@ export function TypeChips({ pricing }) {
     <div className={styles.box}>
       <div className={styles.head}>
         <span id="type-pricing-label" className={styles.title}>Quick fill</span>
-        <span id="type-pricing-hint" className={styles.boxHint}>Optional · fills in length, quote and deposit</span>
+        <span id="type-pricing-hint" className={styles.boxHint}>Optional · fills in length, price and deposit</span>
       </div>
       <div className={styles.types} role="radiogroup" aria-labelledby="type-pricing-label" aria-describedby="type-pricing-hint">
         {pricing.types.map(type => {

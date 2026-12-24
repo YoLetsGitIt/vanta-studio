@@ -22,8 +22,8 @@ test('Acuity quotes use Price even when Amount Paid is earlier; end times supply
   assert.equal(rows[0].payload.duration_minutes, 90);
   assert.equal(rows[0].payload.price, 450);
   assert.equal(rows[0].payload.artist_id, 'sam-id');
-  assert.equal(rows[1].excludedReason, 'Appointment is cancelled');
-  assert.equal(rows[2].excludedReason, 'Past appointment');
+  assert.equal(rows[1].excludedReason, 'Booking is cancelled');
+  assert.equal(rows[2].excludedReason, 'Past booking');
   assert.equal(rows[3].excludedReason, 'Duplicate in this file');
   assert.match(rows[4].errors.join(), /date\/time/);
   assert.equal(prepareImport({ ...data, upcomingOnly: false }).filter(row => !row.errors.length && !row.excludedReason).length, 3);

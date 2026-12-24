@@ -11,7 +11,7 @@ import SendQuoteModal from '@/components/SendQuoteModal';
 import EditBookingModal from '@/components/EditBookingModal';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
 import { useBookingManagement } from '@/lib/bookingManagement';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import PhotoViewerModal from '@/components/PhotoViewerModal';
 import FirstTip from '@/components/FirstTip';
@@ -110,6 +110,7 @@ export default function BookingDetailPanel({
   bookTimeArtists, // optional: studio artists — shows "Book a time" on requests
   depositsReady = false, // the studio can collect deposits (Stripe, PayID or bank)
   onBooked,     // optional fn(bookingId) — after "Book a time"
+  autoNext = null, // a token: run the next step once the booking has loaded (Needs action buttons)
   embedded = false, // sits inside another surface: fills it, with no backdrop
   onLeave,      // optional fn() — when embedded, close the surface too before going to another page
 }) {
@@ -170,7 +171,7 @@ export default function BookingDetailPanel({
   const [clientProfile, setClientProfile] = useState(null);
   const [stationName,   setStationName]   = useState(null);
   const [studioArtists, setStudioArtists] = useState(null);
-  // The studio's appointment type for this booking (its colour on the schedule).
+  // The studio's booking type for this booking (its colour on the schedule).
   const { active: activeTypes, byId: typesById } = useAppointmentTypes();
   const [typeOverride, setTypeOverride] = useState(null); // { booking, id }
   const [quoteOverride, setQuoteOverride] = useState(null); // { booking, value }: repriced by a type
@@ -279,20 +280,24 @@ export default function BookingDetailPanel({
   // request straight into a time, without the artist.
   const canBookTime       = bookingManagement === 'studio' && Boolean(bookTimeArtists) && ['pending', 'awaiting_payment', 'requires_confirmation'].includes(status) && !booking?.deposit_paid_at && !booking?.deposit_confirmed_at;
 
-  // When the client gave weekly availability, the studio offers up to three times instead of
-  // sending a "choose a time" link.
+  // The studio answers a request in one reply: price, length and up to three times (with
+  // or without the client's availability). Other bookings without availability get the
+  // "choose a time" link.
   const hasAvailabilityWindows = Array.isArray(booking?.availability_windows) && booking.availability_windows.length > 0;
   // A deep link can render before either the summary or full booking has loaded.
   // Two missing IDs must not count as a match for an offer or receipt.
   const currentOffer      = bookingId && offer?.booking === bookingId ? offer.data : null;
   // Also replaces an unanswered "choose a time" link (awaiting payment, no time yet).
-  const canOfferTimes     = bookingManagement === 'studio' && Boolean(bookTimeArtists) && hasAvailabilityWindows
+  const canOfferTimes     = bookingManagement === 'studio' && Boolean(bookTimeArtists)
+    && (hasAvailabilityWindows || (isStudioRequest && Boolean(booking?.requester_email)))
     && (status === 'pending' || (status === 'awaiting_payment' && !chosenTime));
   const canAssignArtist   = artistSendsTimes && status === 'pending' && !hasArtist(artistId) && Boolean(bookTimeArtists);
   const waitingOnArtist   = artistSendsTimes && status === 'pending' && hasArtist(artistId);
   // No weekly availability yet: the client is (or will be) asked for it by email.
   const availabilityRequest = booking?.availability_request ?? null;
   const waitingOnAvailability = status === 'pending' && isStudioRequest && !hasAvailabilityWindows && Boolean(availabilityRequest?.requested_at) && !availabilityRequest?.received_at;
+  // None of the offered times suited, and the client said when they're free instead.
+  const offerTurnedDown = status === 'pending' && Boolean(availabilityRequest?.after_offer) && Boolean(availabilityRequest?.received_at);
   const canSendQuote      = bookingManagement === 'studio' && isStudioRequest && status === 'pending' && !hasAvailabilityWindows && Boolean(booking?.requester_email);
   const clientFirst       = (booking?.requester_name ?? entry?.clientName ?? 'The client').split(' ')[0];
   // Cancellations and reschedules: an open request for a new time, and a deposit the
@@ -612,6 +617,18 @@ export default function BookingDetailPanel({
 
   const panelStyle = embedded ? { ...p.panel, position: 'relative', top: 'auto', right: 'auto', bottom: 'auto', width: '100%', height: '100%', borderLeft: 0, boxShadow: 'none', zIndex: 'auto', background: 'var(--bg-modal)' } : p.panel;
 
+  // Needs action's one-tap buttons: run the next step once it's known (the booking and the
+  // studio's booking mode loaded), once per tap.
+  const mainStep = useRef(null);
+  const ranNext = useRef(null);
+  useEffect(() => {
+    if (!autoNext || ranNext.current === autoNext || !booking?.id || bookingManagement === null) return;
+    const step = mainStep.current;
+    if (!step || step.booking !== booking.id) return;
+    ranNext.current = autoNext;
+    step.run();
+  });
+
   // While the full booking is fetching, show only the header + a loading state —
   // keep the detail sections hidden rather than rendering them from partial data.
   if (loading) {
@@ -636,9 +653,9 @@ export default function BookingDetailPanel({
   }
 
   const moreOpen = more.booking === bookingId && more.open;
-  // The studio's appointment type, in its schedule colour, beside the status; change it here.
+  // The studio's booking type, in its schedule colour, beside the status; change it here.
   const typeChip = bookingId && booking && (activeTypes.length > 0 || appointmentTypeId) ? (() => {
-              // The studio's appointment type, in its schedule colour; change it here.
+              // The studio's booking type, in its schedule colour; change it here.
               const current = appointmentTypeId ? typesById[appointmentTypeId] : null;
               // The booking's artist's types; its current one stays listed even if it's no
               // longer one of theirs (removed, or the booking moved to another artist).
@@ -649,7 +666,7 @@ export default function BookingDetailPanel({
                   <span aria-hidden="true" style={{ ...p.typeDot, background: current?.color ?? 'transparent', border: current ? 'none' : '1.5px dashed var(--text-muted)' }} />
                   <span>{typeSaving ? 'Saving…' : current?.name ?? 'Add type'}</span>
                   <span aria-hidden="true" style={{ fontSize: '0.7rem', opacity: 0.7 }}>▾</span>
-                  <select aria-label="Appointment type" value={appointmentTypeId ?? ''} disabled={typeSaving} onChange={e => changeAppointmentType(e.target.value || null)} style={p.typeSelect}>
+                  <select aria-label="Booking type" value={appointmentTypeId ?? ''} disabled={typeSaving} onChange={e => changeAppointmentType(e.target.value || null)} style={p.typeSelect}>
                     <option value="">No type</option>
                     {options.map(type => <option key={type.id} value={type.id}>{type.name} ({formatTypeLength(type.duration_minutes)}){type.archived ? ' (removed)' : ''}</option>)}
                   </select>
@@ -689,7 +706,7 @@ export default function BookingDetailPanel({
     clientSaysPaid?.recorded_at && { at: clientSaysPaid.recorded_at, label: `${firstName} says they paid the deposit` },
     depositPaidAt && { at: depositPaidAt, label: `Deposit paid${depositPaidVia ? ` by ${depositPaidVia}` : ''}` },
     !walkIn && confirmedAt && { at: confirmedAt, label: 'Booking confirmed' },
-    !walkIn && chosenTime && !ended && { at: chosenTime, label: 'Appointment' },
+    !walkIn && chosenTime && !ended && { at: chosenTime, label: 'Session' },
     booking?.artist_outcome_recorded_at && { at: booking.artist_outcome_recorded_at, label: 'Artist recorded the session' },
     outcomeAt && { at: outcomeAt, label: isNoShow ? 'Marked as no show' : 'Marked complete' },
     ended && updatedAt && { at: updatedAt, label: statusLabel(rawStatus) },
@@ -698,7 +715,7 @@ export default function BookingDetailPanel({
     .sort((a, b) => (a.first ? -1 : b.first ? 1 : toMinute(a.at) - toMinute(b.at)));
   if (wasConfirmed && !confirmedAt && !walkIn) {
     // Undated: goes just before the appointment, or at the end.
-    const at = timeline.findIndex(item => item.label === 'Appointment');
+    const at = timeline.findIndex(item => item.label === 'Session');
     timeline.splice(at < 0 ? timeline.length : at, 0, { at: null, label: 'Booking confirmed' });
   }
   const now = Date.now();
@@ -710,6 +727,42 @@ export default function BookingDetailPanel({
     (onLeave ?? onClose)?.();
     router.push(`/dashboard/clients?client=${encodeURIComponent(key)}`);
   }
+
+  // The tattoo the client asked for: what the studio prices and picks times for.
+  const requestStage = ['pending', 'awaiting_payment'].includes(status) && !chosenTime;
+  // On phones the summary's Session row already shows size, placement and colour.
+  const phoneShowsDetails = isPhone;
+  const tattooSection = (
+    <>
+        {/* The old session_type size bucket isn't shown (see the phone summary's Session row). */}
+        {((!phoneShowsDetails && (placement || size || color)) || design || refImages.length > 0 || earliestDate || availability.length > 0) && (
+          <Section title={booking?.session_type === 'piercing' ? 'Piercing' : 'Tattoo'}>
+            {placement && !phoneShowsDetails && <Fact label={t('bdp_placement')}>{placement}</Fact>}
+            {size && !phoneShowsDetails && <Fact label={t('bdp_size')}>{size}</Fact>}
+            {color && !phoneShowsDetails && <Fact label={t('bdp_style')}>{color.replace(/^Color\b/, 'Colour')}</Fact>}
+            {design      && <Fact label={t('bdp_design')} block>{design}</Fact>}
+            {earliestDate && <Fact label="Earliest date">{earliestDate}</Fact>}
+            {availability.length > 0 && (
+              <Fact label="Weekly availability" block>
+                {availability.map(a => <span key={a.day} style={{ display: 'block' }}><span style={{ fontWeight: 600 }}>{a.day}</span> · {a.times}</span>)}
+              </Fact>
+            )}
+            {refImages.length > 0 && (
+              <div>
+                <span style={p.factLabel}>{t('bdp_ref_photos')}</span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
+                  {refImages.map(img => (
+                    <a key={img.id} href={img.signed_url} target="_blank" rel="noopener noreferrer" style={p.thumb}>
+                      <img src={img.signed_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </Section>
+        )}
+    </>
+  );
 
   return (
     <>
@@ -783,7 +836,7 @@ export default function BookingDetailPanel({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0 }}>
                   <span style={p.heroDate}>
                     {start.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: start.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}
-                    {!ended && <span style={p.heroRelative}>{relativeDay(start)}</span>}
+                    {!ended && relativeDay(start) && <span style={start < new Date() ? { ...p.heroRelative, ...p.heroRelativePast } : p.heroRelative}>{relativeDay(start)}</span>}
                   </span>
                   <span className="studio-bdp-hero-time" style={p.heroTime}>{open ? `${open.since ?? 'Since'} ${clock(start)}` : clock(start)}{end ? ` – ${clock(end)}` : ''}</span>
                   {open && <span style={p.hint}>{open.label}<span className="studio-bdp-explain">{open.kind === 'finalise' ? '' : open.kind === 'waiting' ? '. It starts by itself when the artist is free.' : open.kind === 'running' ? '. Its length is recorded when it’s finished.' : '.'}</span></span>}
@@ -815,7 +868,7 @@ export default function BookingDetailPanel({
           })() : null)}
           {waitingOnAvailability ? (
             <span role="status" style={p.hint}>
-              {bookingManagement === 'studio' ? 'Quote sent' : 'Asked for availability'} {new Date(availabilityRequest.requested_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}. Waiting for {clientFirst} to send their availability{waitingOnArtist ? `, then ${artistName || 'the artist'} sends times` : ''}.{' '}
+              {bookingManagement === 'studio' ? 'Price sent' : 'Asked for availability'} {new Date(availabilityRequest.requested_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}. Waiting for {clientFirst} to send their availability{waitingOnArtist ? `, then ${artistName || 'the artist'} sends times` : ''}.{' '}
               <button type="button" className="studio-link-button" disabled={resending} onClick={async () => {
                 setResending(true);
                 try { await requestAvailability(bookingId); showFeedback(`Sent ${clientFirst} the link again`, 'success'); }
@@ -823,7 +876,7 @@ export default function BookingDetailPanel({
               }}>{resending ? 'Sending…' : 'Resend'}</button>
             </span>
           ) : waitingOnArtist && (
-            <span role="status" style={p.hint}>Waiting for {artistName || 'the artist'} to send times, a quote and the session length.</span>
+            <span role="status" style={p.hint}>Waiting for {artistName || 'the artist'} to send times, a price and the session length.</span>
           )}
           {offeredTimes ? (heroMeta && <span style={p.heroMeta}>{heroMeta}</span>) : (
             <div style={p.heroPeople}>
@@ -946,6 +999,7 @@ export default function BookingDetailPanel({
           )}
         </div>
 
+        {isPhone && requestStage && tattooSection}
         {/* ── Payment and consent ── */}
         {(() => {
           const money = n => `$${Number(n).toLocaleString('en-AU', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -994,7 +1048,7 @@ export default function BookingDetailPanel({
             unconfirmed: `Paid ${[paidHow, paidOn && `on ${paidOn}`].filter(Boolean).join(' ')}. Check it’s arrived.`,
             link: `${firstNm} has been sent a link to pay${selectionTokenExpiresAt ? `. It expires ${new Date(selectionTokenExpiresAt).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}.`,
             expired: `${firstNm} didn’t pay before the payment link expired.`,
-            overdue: 'The appointment has passed and the deposit wasn’t recorded.',
+            overdue: 'The booking time has passed and the deposit wasn’t recorded.',
             claimed: clientSaysPaid ? `${firstNm} says they paid by ${clientSaysPaid.method === 'payid' ? 'PayID' : 'bank transfer'} on ${new Date(clientSaysPaid.recorded_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}.` : null,
             neverPaid: isNoShow ? `${firstNm} didn’t show and hadn’t paid the deposit.` : ended ? 'The booking ended before the deposit was paid.' : 'The deposit wasn’t recorded before the session was completed.',
           }[depositState];
@@ -1010,7 +1064,7 @@ export default function BookingDetailPanel({
             // What the session is, always on the first screen: Tattoo or Piercing, then size,
             // placement and colour when the booking has them. session_type's old size buckets
             // (small, medium, large, touch_up) are a stored default, not the studio's choice:
-            // the appointment type beside the status says what kind of session it is.
+            // the booking type beside the status says what kind of session it is.
             const piercing = String(sessionType ?? booking?.session_type ?? '').toLowerCase() === 'piercing';
             const kind = piercing ? 'Piercing' : 'Tattoo';
             const tattooDetails = [size, placement, color && color.replace(/^Color\b/, 'Colour')].filter(Boolean).join(' · ');
@@ -1066,7 +1120,7 @@ export default function BookingDetailPanel({
                 ) : sorted.length > 0 && !needsForm ? (
                   <div className="studio-bdp-row studio-bdp-row--consent">
                     <span className="studio-bdp-row-label">Consent</span>
-                    <ConsentSubmissionCard sub={sorted[0]} templates={consentTemplates} compact />
+                    <ConsentSubmissionCard sub={sorted[0]} templates={consentTemplates} compact clientName={clientName} />
                   </div>
                 ) : (
                   // One line, like the deposit: the state, then Send link when there's an email.
@@ -1083,7 +1137,7 @@ export default function BookingDetailPanel({
                   </Row>
                 ))}
                 {allergies && <Row label={t('bdp_allergies')} className="studio-bdp-row--warning">{allergies}</Row>}
-                {/* The appointment type (pick or change it here) with what the session is under it. */}
+                {/* The booking type (pick or change it here) with what the session is under it. */}
                 {typeChip ? (
                   // One line like the other rows: "Tattoo · ● Touch-up ⌄" (tap the type to change
                   // it); size, placement and colour under it when the booking has them.
@@ -1113,7 +1167,7 @@ export default function BookingDetailPanel({
                       onSave={async value => {
                         await setBookingQuote(bookingId, value);
                         setQuoteOverride({ booking: bookingId, value });
-                        showFeedback('Quoted price updated', 'success');
+                        showFeedback('Price updated', 'success');
                         forgetBookings();
                       }} />
                   ) : (
@@ -1142,7 +1196,7 @@ export default function BookingDetailPanel({
                   </div>
                   {balance != null && (
                     <div style={{ ...p.summaryRow, ...p.payBalance }}>
-                      <span style={p.factLabel}>Left to pay at the appointment</span>
+                      <span style={p.factLabel}>Left to pay on the day</span>
                       <span style={{ ...p.factValue, fontWeight: 700 }}>{money(balance)}</span>
                     </div>
                   )}
@@ -1359,37 +1413,9 @@ export default function BookingDetailPanel({
           </Section>
         )}
 
-        <div className={isPhone ? 'studio-bdp-extra' : undefined} style={isPhone ? undefined : { display: 'contents' }}>
-        {/* ── Tattoo ── */}
-        {/* The old session_type size bucket isn't shown (see the phone summary's Session row). */}
-        {(placement || size || color || design || refImages.length > 0 || earliestDate || availability.length > 0) && (
-          <Section title={booking?.session_type === 'piercing' ? 'Piercing' : 'Tattoo'}>
-            {placement   && <Fact label={t('bdp_placement')}>{placement}</Fact>}
-            {size        && <Fact label={t('bdp_size')}>{size}</Fact>}
-            {color       && <Fact label={t('bdp_style')}>{color.replace(/^Color\b/, 'Colour')}</Fact>}
-            {design      && <Fact label={t('bdp_design')} block>{design}</Fact>}
-            {earliestDate && <Fact label="Earliest date">{earliestDate}</Fact>}
-            {availability.length > 0 && (
-              <Fact label="Weekly availability" block>
-                {availability.map(a => <span key={a.day} style={{ display: 'block' }}><span style={{ fontWeight: 600 }}>{a.day}</span> · {a.times}</span>)}
-              </Fact>
-            )}
-            {refImages.length > 0 && (
-              <div>
-                <span style={p.factLabel}>{t('bdp_ref_photos')}</span>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
-                  {refImages.map(img => (
-                    <a key={img.id} href={img.signed_url} target="_blank" rel="noopener noreferrer" style={p.thumb}>
-                      <img src={img.signed_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-          </Section>
-        )}
-
-        </div>
+        {/* ── Tattoo ── On phones it's on the first screen: for a request, above the price
+            (it's what the studio replies to); once booked, under the summary. */}
+        {!(isPhone && requestStage) && tattooSection}
 
         {/* ── Station picker ── */}
         {stationStep && (
@@ -1526,7 +1552,7 @@ export default function BookingDetailPanel({
               return (
                 <div key={bk.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', minWidth: 0 }}>
-                    <span style={p.itemTitle}>{parts.join(' · ') || 'Appointment'}</span>
+                    <span style={p.itemTitle}>{parts.join(' · ') || 'Booking'}</span>
                     <span style={p.hint}>{date}</span>
                   </div>
                   <Pill colors={bsc}>{statusLabel(bk.status)}</Pill>
@@ -1546,8 +1572,8 @@ export default function BookingDetailPanel({
         </div>
         {/* Phones only: notes, timeline, marketing and other bookings wait behind this. */}
         <button type="button" className="studio-bdp-more" aria-expanded={moreOpen} onClick={() => setMore(m => ({ booking: bookingId, open: !(m.booking === bookingId && m.open) }))}>
-          {moreOpen ? 'Fewer details' : 'More details'}
-          <span aria-hidden="true">{moreOpen ? '▴' : '▾'}</span>
+          <span>{moreOpen ? 'Fewer details' : 'More details'}</span>
+          <span aria-hidden="true" className="studio-bdp-more-chevron">›</span>
         </button>
       </div>
 
@@ -1567,7 +1593,7 @@ export default function BookingDetailPanel({
       )}
       {quoteOpen && booking && (
         <SendQuoteModal booking={booking} onClose={() => setQuoteOpen(false)}
-          onSent={async () => { showFeedback(`Quote sent. ${clientFirst} has been asked for their availability`, 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
+          onSent={async () => { showFeedback(`Price sent. ${clientFirst} has been asked for their availability`, 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
       )}
       {recordOpen && bookingId && (() => {
         const studioSplits = (paymentSplits ?? []).filter(x => x.recorded_by === 'studio');
@@ -1616,10 +1642,16 @@ export default function BookingDetailPanel({
           canConfirm && onConfirm && { label: t('bdp_confirm'), run: onConfirm, variant: 'success', icon: CHECK_ICON, why: `${first} chose a time. Confirm it to book them in.` },
           canComplete && onComplete && { label: t('bdp_mark_complete'), run: onComplete, variant: 'success', icon: CHECK_ICON, why: chosenTime && new Date(chosenTime) > new Date() ? `It’s today. When ${first === 'The client' ? 'the session' : `${first}’s session`} is done, mark it complete.` : 'The session time has passed. Record the price, how they paid and a photo.' },
           canAssignArtist && { label: 'Assign artist', run: () => setAssignOpen(true), why: 'Choose who’ll do it. The artist sends the client times.' },
-          canOfferTimes && { label: currentOffer ? 'Edit times' : 'Offer times', run: () => setOfferOpen(true), why: currentOffer ? `Times sent. Waiting for ${first} to pick one.` : `${first} said when they’re free. Offer a few times to choose from.` },
-          canSendQuote && { label: waitingOnAvailability ? 'Change quote' : 'Send quote', run: () => setQuoteOpen(true), why: waitingOnAvailability ? `Quote sent. Waiting for ${first} to say when they’re free.` : `Send ${first} a quote and ask when they’re free.` },
+          canOfferTimes && { label: currentOffer ? 'Edit times' : 'Offer times', run: () => setOfferOpen(true), why: currentOffer ? `Times sent. Waiting for ${first} to pick one.`
+            : offerTurnedDown ? `None of the times suited ${first}. They’ve said when they’re free, so send new times.`
+            : waitingOnAvailability ? `Waiting for ${first} to say when they’re free. You can send times now instead.`
+            : hasAvailabilityWindows ? `${first} said when they’re free. Send a price and a few times in one reply.`
+            : `Send ${first} a price and a few times in one reply. They pick one to book it.` },
+          canSendQuote && { label: waitingOnAvailability ? 'Change price' : 'Ask when they’re free', run: () => setQuoteOpen(true), why: waitingOnAvailability ? `Price sent. Waiting for ${first} to say when they’re free.` : `Send ${first} a price and ask when they’re free.` },
+          // Waiting on the client to pick and pay: resending their link comes before booking it yourself.
+          status === 'awaiting_payment' && canSendLink && onSendLink && !canOfferTimes && { label: t('bdp_resend_link'), run: onSendLink, why: `Waiting for ${first} to pick a time and pay.` },
           canBookTime && { label: 'Book a time', run: () => setBookTimeOpen(true), why: `Pick a time for ${first} yourself.` },
-          canSendLink && onSendLink && !canOfferTimes && { label: status === 'awaiting_payment' ? t('bdp_resend_link') : t('bdp_send_link'), run: onSendLink, why: status === 'awaiting_payment' ? `Waiting for ${first} to pick a time and pay.` : `Send ${first} a link to pick a time.` },
+          status !== 'awaiting_payment' && canSendLink && onSendLink && !canOfferTimes && { label: status === 'awaiting_payment' ? t('bdp_resend_link') : t('bdp_send_link'), run: onSendLink, why: status === 'awaiting_payment' ? `Waiting for ${first} to pick a time and pay.` : `Send ${first} a link to pick a time.` },
         ].filter(Boolean);
         const others = [
           depositOwed && { label: 'Cancel deposit', run: () => cancelDeposit(bookingId, () => setCancelledDepositId(bookingId)) },
@@ -1631,8 +1663,9 @@ export default function BookingDetailPanel({
           isCompleted && Boolean(booking?.outcome) && { label: 'Change artist', run: () => setChangeArtistOpen(true) },
         ].filter(Boolean);
         const [main, ...alternatives] = steps;
+        mainStep.current = main && bookingId ? { booking: bookingId, run: main.run } : null;
         const more = [...alternatives, ...others];
-        const why = main?.why ?? (isFutureConfirmed ? 'Booked. Nothing to do until the day.' : null);
+        const why = main?.why ?? (rescheduleRequest ? `${first} asked to move this booking. Answer it above.` : isFutureConfirmed ? 'Booked. Nothing to do until the day.' : null);
         if (stationStep || (!main && !more.length)) return null;
         return (<>
       {why && <p className="studio-bdp-next" role="status">{why}</p>}
@@ -1698,9 +1731,9 @@ function EditableQuote({ label, value, money, disabled, onSave }) {
       <div className="studio-summary-row" style={p.summaryRow}>
         <span style={p.factLabel}>{label}</span>
         <span style={p.quoteAmount}>
-          <span style={value != null ? { ...p.factValue, ...p.factStrong, whiteSpace: 'nowrap', overflowWrap: 'normal' } : p.summaryMuted}>{value != null ? money(value) : 'Not set'}</span>
+          <span className={value != null ? undefined : 'studio-quote-unset'} style={value != null ? { ...p.factValue, ...p.factStrong, whiteSpace: 'nowrap', overflowWrap: 'normal' } : p.summaryMuted}>{value != null ? money(value) : 'Not set'}</span>
           <button type="button" className="studio-quote-edit" style={p.quoteEdit} disabled={disabled} aria-label={value != null ? `Edit ${label.toLowerCase()}` : `Add ${label.toLowerCase()}`}
-            onClick={() => setDraft(value != null ? String(value) : '')}>{value != null ? 'Edit' : 'Add'}</button>
+            onClick={() => setDraft(value != null ? String(value) : '')}>{value != null ? 'Edit' : <>Add<span className="studio-quote-what"> {label.toLowerCase()}</span></>}</button>
         </span>
       </div>
     );
@@ -1837,6 +1870,7 @@ const p = {
   heroArtistAvatar: { width: 28, height: 28, borderRadius: '50%', flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', fontWeight: 700, background: 'var(--color-info-surface)', border: '1px solid var(--color-info-border)', color: 'var(--color-info)' },
   heroStation: { fontSize: '0.8rem', color: 'var(--text-muted)' },
   heroRelative: { fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-info)', background: 'var(--color-info-surface)', padding: '0.05rem 0.45rem', borderRadius: 99 },
+  heroRelativePast: { color: 'var(--text-muted)', background: 'var(--bg-chip)' },
   payRows: { display: 'flex', flexDirection: 'column', gap: '0.55rem' },
   payClaim: { margin: 0, paddingTop: '0.7rem', borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.15rem', lineHeight: 1.4 },
   payClaimTitle: { color: 'var(--text)', fontSize: '0.92rem', fontWeight: 600 },

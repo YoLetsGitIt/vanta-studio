@@ -53,7 +53,7 @@ export default function PracticeCoach() {
     },
     paid: {
       title: 'Deposit paid. Now consent',
-      body: `The booking now shows the deposit as paid. Before their appointment, ${first} signs your consent form from their email. Pretend they’ve signed it, then open the booking to see it.`,
+      body: `The booking now shows the deposit as paid. Before their booking, ${first} signs your consent form from their email. Pretend they’ve signed it, then open the booking to see it.`,
       actions: [[`Pretend ${first} signed`, () => updatePractice(s => ({ ...s, stage: 'signed', signedAt: new Date().toISOString() }))], ['Look at the booking', open]],
     },
     signed: {

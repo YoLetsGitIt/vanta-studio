@@ -81,7 +81,21 @@ const pending = { id: 'req-1', requester_name: 'Minseo Park', requester_email: '
         extraDay = `${thu.getFullYear()}-${String(thu.getMonth() + 1).padStart(2, '0')}-${String(thu.getDate()).padStart(2, '0')}`; }
       chosenArtist = await dialog.getByLabel('Artist').locator('option').nth(1).getAttribute('value');
       await dialog.getByLabel('Artist').selectOption({ index: 1 });
+      const prefilledTime = await dialog.getByLabel('Option 1 start time').inputValue();
       await dialog.getByLabel('Duration').selectOption('120');
+      // With the artist chosen, three times are suggested from their open times, on days
+      // the client is free (Mon and Wed), and say so.
+      await dialog.getByLabel('Option 3 date').waitFor();
+      await dialog.getByText(/next open times for 2 hours, in Minseo’s availability where it fits/).waitFor();
+      for (const n of [1, 2, 3]) {
+        const d = await dialog.getByLabel(`Option ${n} date`).inputValue();
+        assert.ok([1, 3].includes(new Date(`${d}T00:00:00`).getDay()), `Suggestion ${n} on a day both are free`);
+      }
+      // The rest of this test works from one option, the client's first free day.
+      await dialog.getByRole('button', { name: 'Remove option 3' }).click();
+      await dialog.getByRole('button', { name: 'Remove option 2' }).click();
+      await dialog.getByLabel('Option 1 date').fill(firstDate);
+      await dialog.getByLabel('Option 1 start time').fill(prefilledTime);
 
       // The chosen artist's hours and bookings sit beside the client's availability.
       const artistPanel = dialog.getByRole('region', { name: "Artist's availability" });
@@ -160,7 +174,7 @@ const pending = { id: 'req-1', requester_name: 'Minseo Park', requester_email: '
       await dialog.getByRole('button', { name: 'Remove option 2' }).click();
       assert.equal(await dialog.getByLabel('Option 3 date').count(), 0);
 
-      await dialog.getByLabel('Quote').fill('400');
+      await dialog.getByLabel('Price', { exact: true }).fill('400');
       if (withDeposit) {
         await dialog.getByText('Require a deposit to lock it in').click();
         await dialog.getByLabel('Deposit amount').fill('80');
@@ -201,6 +215,24 @@ const pending = { id: 'req-1', requester_name: 'Minseo Park', requester_email: '
       await page.reload({ waitUntil: 'networkidle' });
       await page.getByRole('button', { name: 'Offer times', exact: true }).waitFor();
       assert.equal(await page.locator('.studio-bdp-actions').getByRole('button', { name: /link/i }).count(), 0, 'No resend link once availability is known');
+      // No availability on the request (a custom piece): still one reply. "Offer times" is
+      // the next step, with the artist's next open times suggested; asking first is under More.
+      offer = null; current = { ...pending, availability_windows: [], artist_id: chosenArtist };
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.getByText('Send Minseo a price and a few times in one reply. They pick one to book it.').waitFor();
+      await page.getByRole('button', { name: 'Offer times', exact: true }).click();
+      const reply = page.getByRole('dialog', { name: 'Offer times' });
+      await reply.getByLabel('Option 3 date').waitFor();
+      await reply.getByText(/next open times for 1 hour\. Change any of them on the calendar\./).waitFor();
+      for (const n of [1, 2, 3]) {
+        const d = await reply.getByLabel(`Option ${n} date`).inputValue();
+        assert.ok([1, 3, 4].includes(new Date(`${d}T00:00:00`).getDay()), `Suggestion ${n} in the artist's hours`);
+      }
+      assert.equal(await reply.getByText('Client free', { exact: true }).count(), 0, 'No client key without their availability');
+      if (shots) await reply.screenshot({ path: `${shots}/offer-no-availability-${width}.png` });
+      await reply.getByRole('button', { name: 'Cancel' }).click();
+      await page.locator('.studio-bdp-tuck').click();
+      await page.getByRole('menuitem', { name: 'Ask when they’re free' }).waitFor();
       console.log(`PASS offer times ${withDeposit ? 'with deposit' : 'without deposit'} at ${width}px`);
       await context.close();
     }

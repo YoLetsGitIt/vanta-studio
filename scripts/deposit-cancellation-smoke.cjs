@@ -43,7 +43,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
    await page.getByRole('alertdialog').getByRole('button',{name:'Cancel deposit',exact:true}).click();
    await page.getByText('Payment already received',{exact:true}).waitFor();assert.equal(await cancelOffered(),1,'still offered after a failure');
    fail=false;await startCancel();await page.getByRole('alertdialog').getByRole('button',{name:'Cancel deposit',exact:true}).click();
-   await page.getByText('Deposit cancelled. The appointment is still booked.',{exact:true}).waitFor();assert.equal(await cancelOffered(),0);
+   await page.getByText('Deposit cancelled. The booking stays in place.',{exact:true}).waitFor();assert.equal(await cancelOffered(),0);
    assert.deepEqual(errors,[]);console.log('PASS',width,'cancel dismissed, unpaid deposit cancelled, failure retained, details updated');
    await context.close();
   }

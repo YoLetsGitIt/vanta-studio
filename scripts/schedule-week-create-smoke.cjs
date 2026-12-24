@@ -27,7 +27,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3060';
    await week.waitFor();
    const filter=page.getByLabel('Filter weekly schedule');
    const panel=page.getByRole('dialog',{name:'New booking',exact:true});
-   async function close(){await panel.getByRole('button',{name:'Close new appointment'}).click(); const discard=page.getByRole('button',{name:'Discard appointment',exact:true});if(await discard.isVisible())await discard.click();await panel.waitFor({state:'hidden'});}
+   async function close(){await panel.getByRole('button',{name:'Close new booking'}).click(); const discard=page.getByRole('button',{name:'Discard booking',exact:true});if(await discard.isVisible())await discard.click();await panel.waitFor({state:'hidden'});}
    async function openSlot(date,minutes){const slot=week.locator(`[data-booking-slot="${date}-${minutes}"]`);if(width<1000)await slot.tap();else await slot.click();await panel.waitFor();await panel.locator('#new-appointment-artist option[value="artist-0"]').waitFor({state:'attached'});}
    async function checkSlot(date,hour,minutes){await page.waitForFunction(d=>document.querySelector('#new-appointment-date')?.value===d,date);assert.equal(await panel.locator('#new-appointment-date').inputValue(),date);assert.equal(await panel.getByLabel('Start time hour',{exact:true}).inputValue(),hour);assert.equal(await panel.getByLabel('Start time minutes',{exact:true}).inputValue(),minutes);}
    // Existing cards still open details, never a creation panel.
@@ -58,9 +58,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3060';
    await panel.getByRole('radio',{name:'Tattoo',exact:true}).click();
    await panel.locator('#new-appointment-duration').selectOption('60');
    // Payment opens once the schedule is done; a price is required.
-   await panel.getByLabel('Estimated price').fill('300');
+   await panel.getByLabel('Price', { exact: true }).fill('300');
    if(process.env.STUDIO_QA_OUTPUT)await page.screenshot({path:`${process.env.STUDIO_QA_OUTPUT}/prefilled-${width}.png`});
-   await panel.getByRole('button',{name:'Create Appointment',exact:true}).click();
+   await panel.getByRole('button',{name:'Create booking',exact:true}).click();
    await panel.waitFor({state:'hidden'});
    await week.locator('[data-booking-id="created"]').waitFor();
    assert.equal(created.chosen_time,'2026-11-12T03:30:00.000Z');

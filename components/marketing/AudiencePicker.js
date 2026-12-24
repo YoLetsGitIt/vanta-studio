@@ -68,7 +68,7 @@ function tag(c, now) {
 function history(c, mt) {
   const parts = [];
   if (c.completed_count > 0) parts.push(`${mt('Sessions')}: ${c.completed_count}${c.last_visit ? ` · ${mt('Last visit')}: ${fmtDate(c.last_visit)}` : ''}`);
-  if (c.next_appointment) parts.push(`${mt('Upcoming appointment')}: ${fmtDate(c.next_appointment)}`);
+  if (c.next_appointment) parts.push(`${mt('Upcoming booking')}: ${fmtDate(c.next_appointment)}`);
   return parts.join(' · ') || c.email;
 }
 
@@ -188,7 +188,7 @@ export default function AudiencePicker({ clients, error, onRetry, selected, onCh
               </Select>
             </Field>
             {filters.last !== 'any' && <DaysField label={filters.last === 'within' ? mt("Within the last (days)") : mt("More than (days) ago")} value={filters.lastDays} onChange={v => set({ lastDays: v })} />}
-            <Field label={mt("Upcoming appointment")}>
+            <Field label={mt("Upcoming booking")}>
               <Select value={filters.upcoming} onChange={e => set({ upcoming: e.target.value })}>
                 <option value="any">{mt("Doesn’t matter")}</option>
                 <option value="none">{mt("Nothing booked")}</option>

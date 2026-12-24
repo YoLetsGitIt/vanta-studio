@@ -1,9 +1,11 @@
 'use client';
 
-// "Offer times": for a request that already has the client's weekly availability, the
-// studio picks up to three times. The client is emailed a link to choose one; choosing
-// books it (or asks for the deposit first, and paying confirms it).
-import { useEffect, useState } from 'react';
+// "Offer times": the studio's one reply to a request. It sets the price and length and
+// picks up to three times (suggested from the artist's next open times, in the client's
+// availability when they gave it). The client is emailed a link to choose one; choosing
+// books it (or asks for the deposit first, and paying confirms it). If none suit, the
+// client says when they're free and the request comes back for new times.
+import { useEffect, useRef, useState } from 'react';
 import { bookingActions } from '@/lib/bookingActions';
 import { hasArtist } from '@/lib/format';
 import { getStudioArtists, checkOfferTimes, getArtistWorkSchedule, getStudioScheduleRange, getArtistBusy } from '@/lib/api';
@@ -15,6 +17,7 @@ import Field, { Input, Select } from '@/components/ui/Field';
 import OfferWeekView, { mondayOf } from '@/components/OfferWeekView';
 import { artistHoursOn, overlapSpans } from '@/lib/artist-days.mjs';
 import { TypeChips, lengthLabel, useTypePricing, withLength } from '@/components/TypePricing';
+import { suggestOpenTimes } from '@/lib/suggestTimes.mjs';
 
 const pad = n => String(n).padStart(2, '0');
 const DURATIONS = [30, 60, 90, 120, 180, 240, 300, 360, 480];
@@ -57,9 +60,14 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
   const [artistId, setArtistId] = useState('');
   const [rows, setRows] = useState(() => {
     if (offer?.times?.length) return offer.times.map(t => { const d = new Date(t); return { date: toDate(d), time: toTime(d) }; });
+    // Until an artist is chosen: the client's next free day, if they gave availability.
     const suggested = suggestTimes(windows, 1);
     return suggested.length ? suggested : [{ date: '', time: '11:00' }];
   });
+  // Until the studio changes a time, the options follow the artist's open times (and move
+  // with the artist and length). An existing offer is the studio's own choice.
+  const touched = useRef(Boolean(offer?.times?.length));
+  const [suggested, setSuggested] = useState(false);
   // Week shown in the calendar: the week of the first option, or this week.
   const [weekStart, setWeekStart] = useState(() => mondayOf(rows[0]?.date ? new Date(`${rows[0].date}T00:00:00`) : new Date()));
   const [duration, setDuration] = useState(60);
@@ -139,6 +147,31 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
     return () => { active = false; };
   }, [artistId, booking?.id, weekStart.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The artist's busy times over the next six weeks, for suggesting open times. null = loading.
+  const [rangeBusy, setRangeBusy] = useState(null);
+  useEffect(() => {
+    if (!artistId || touched.current) { setRangeBusy(null); return undefined; }
+    let active = true;
+    setRangeBusy(null);
+    const from = new Date(), to = new Date(); to.setDate(to.getDate() + 43);
+    getArtistBusy(artistId, from.toISOString(), to.toISOString(), booking?.id)
+      .then(d => { if (active) setRangeBusy((d.busy ?? []).map(b => ({ start: b.start, end: b.end }))); })
+      .catch(() => { if (active) setRangeBusy([]); }); // the live check below still catches clashes
+    return () => { active = false; };
+  }, [artistId, booking?.id]);
+  const earliestDate = booking?.earliest_date ? String(booking.earliest_date).slice(0, 10) : '';
+  const openTimes = artistId && artistHours !== null && rangeBusy !== null
+    ? suggestOpenTimes({ hoursFor: artistHoursFor, duration, busy: rangeBusy, clientWindows: windows, earliestDate, count: MAX_TIMES })
+    : [];
+  const openKey = openTimes.map(s => `${s.date}T${s.time}`).join(',');
+  useEffect(() => {
+    if (touched.current || !openTimes.length) return;
+    setRows(openTimes.map(({ date, time }) => ({ date, time })));
+    setWeekStart(mondayOf(new Date(`${openTimes[0].date}T00:00:00`)));
+    setSuggested(true);
+  }, [openKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const touch = () => { touched.current = true; setSuggested(false); };
+
   // The first date from today when the artist (here) and the client are both free, for
   // jumping to it when the week shown has none. Looks six months ahead.
   const findShared = from => {
@@ -156,26 +189,30 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
   const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   const setRow = (i, patch) => {
+    touch();
     setRows(list => list.map((row, j) => (j === i ? { ...row, ...patch } : row)));
     // Show the week of a date typed into an option.
     if (patch.date) setWeekStart(mondayOf(new Date(`${patch.date}T00:00:00`)));
   };
   function addRow() {
+    touch();
     setRows(list => {
       if (list.length >= MAX_TIMES) return list;
       const taken = new Set(list.map(r => r.date));
-      const next = suggestTimes(windows, 10).find(s => !taken.has(s.date));
+      const next = [...openTimes, ...suggestTimes(windows, 10)].find(s => !taken.has(s.date));
       return [...list, next ?? { date: '', time: list.at(-1)?.time || '11:00' }];
     });
   }
 
   // Removing the last option leaves an empty one to fill in (there's always at least one).
   function removeRow(i) {
+    touch();
     setRows(list => (list.length > 1 ? list.filter((_, j) => j !== i) : [{ date: '', time: list[0]?.time || '11:00' }]));
   }
 
   // Tapping the calendar fills the first option without a date, or adds one (up to three).
   function pickFromWeek(date, time) {
+    touch();
     setRows(list => {
       const empty = list.findIndex(r => !r.date);
       if (empty >= 0) return list.map((r, j) => (j === empty ? { date, time } : r));
@@ -184,6 +221,15 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
   }
 
   const pricing = useTypePricing({ booking, artistId, duration, setDuration, setQuote, setDeposit, setDepositAmount, depositsReady });
+  // A request made for an appointment type: start from its length, price and deposit.
+  const typeApplied = useRef(false);
+  useEffect(() => {
+    if (typeApplied.current || offer || booking?.estimated_quote || booking?.proposed_duration_minutes) return;
+    const type = booking?.appointment_type_id ? pricing.byId[booking.appointment_type_id] : null;
+    if (!type) return;
+    typeApplied.current = true;
+    pricing.apply(type);
+  }, [pricing.byId, booking?.appointment_type_id]); // eslint-disable-line react-hooks/exhaustive-deps
   const quoteNum = quote ? Number(quote) : null;
   const depositNum = deposit && depositAmount ? Number(depositAmount) : null;
   const depositInvalid = deposit && (!depositNum || depositNum <= 0 || (quoteNum > 0 && depositNum > quoteNum));
@@ -222,7 +268,7 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
     : slots.some((_, i) => duplicate(i)) ? 'Two options are the same time.'
     : slots.some((_, i) => past(i)) ? 'One of the times has already passed.'
     : slots.some((_, i) => taken(i)) ? 'The artist isn’t free at one of these times. Change it before sending.'
-    : depositInvalid ? (quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the quote.' : 'Enter the deposit amount.')
+    : depositInvalid ? (quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the price.' : 'Enter the deposit amount.')
     : '';
   const ready = !blocker;
 
@@ -257,7 +303,7 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
   return (
     <Dialog
       title={offer ? 'Change offered times' : 'Offer times'}
-      description={`Pick up to three times. ${clientName} gets an email to choose one${deposit ? ', then pays the deposit to confirm' : ', which confirms the booking'}.`}
+      description={`Set the length and price, and pick up to three times. ${clientName} gets one email and picks a time${deposit ? ', then pays the deposit to confirm' : ', which books it'}. If none suit, they can tell you when they’re free.`}
       onClose={onClose}
       dismissDisabled={saving}
       maxWidth={680}
@@ -328,6 +374,13 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
           )}
         </div>
         <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+          {suggested && (
+            <p role="status" style={o.suggested}>
+              {windows.length
+                ? `${artistName || 'The artist'}’s next open times for ${lengthLabel(duration).toLowerCase()}, in ${clientName === 'the client' ? 'the client’s' : `${clientName.split(' ')[0]}’s`} availability where it fits. Change any of them on the calendar.`
+                : `${artistName || 'The artist'}’s next open times for ${lengthLabel(duration).toLowerCase()}. Change any of them on the calendar.`}
+            </p>
+          )}
           {rows.map((row, i) => {
             const outside = !withinAvailability(windows, row.date, row.time, duration);
             const live = artistFree[keys[i]];
@@ -364,8 +417,8 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
           )}
         </div>
 
-        <Field label="Quote" hint={pricing.hint || 'Shown to the client as an estimate.'}>
-          <Input type="number" inputMode="decimal" min="0" step="0.01" value={quote} onChange={e => { setQuote(e.target.value); pricing.quoteTyped(); }} placeholder="e.g. 350" aria-label="Quote" />
+        <Field label="Price" hint={pricing.hint || 'Shown to the client as an estimate.'}>
+          <Input type="number" inputMode="decimal" min="0" step="0.01" value={quote} onChange={e => { setQuote(e.target.value); pricing.quoteTyped(); }} placeholder="e.g. 350" aria-label="Price" />
         </Field>
         {depositsReady ? (
           <>
@@ -374,7 +427,7 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
               Require a deposit to lock it in
             </label>
             {deposit && (
-              <Field label="Deposit amount ($)" hint={depositInvalid && quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the quote.' : 'After choosing a time the client pays this to confirm.'}>
+              <Field label="Deposit amount ($)" hint={depositInvalid && quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the price.' : 'After choosing a time the client pays this to confirm.'}>
                 <Input type="number" inputMode="decimal" min="0" step="0.01" value={depositAmount} onChange={e => setDepositAmount(e.target.value)} placeholder="0.00" aria-label="Deposit amount" />
               </Field>
             )}
@@ -400,4 +453,5 @@ const o = {
   badge: { width: 26, height: 26, borderRadius: 6, display: 'grid', placeItems: 'center', background: 'var(--accent)', color: 'var(--accent-contrast)', fontSize: '0.8rem', fontWeight: 800 },
   remove: { width: 36, height: 36, display: 'grid', placeItems: 'center', background: 'none', border: 0, borderRadius: 8, padding: 0, color: 'var(--text-muted)', cursor: 'pointer', fontFamily: 'inherit' },
   note: { fontSize: '0.8125rem', paddingLeft: 34 },
+  suggested: { margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' },
 };
