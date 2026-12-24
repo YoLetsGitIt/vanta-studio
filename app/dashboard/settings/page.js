@@ -886,7 +886,7 @@ export default function SettingsPage() {
   const isBillingExempt = billingDetails?.billing_exempt === true;
   const isCanceling = billingDetails?.cancel_at_period_end === true;
   const periodEndLabel = billingDetails?.current_period_end
-    ? new Date(billingDetails.current_period_end).toLocaleDateString()
+    ? new Date(billingDetails.current_period_end).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
   const hasBillingPeriod = !!billingDetails?.current_period_end;
   const billingHeroLabel = isCanceling ? 'Access ends' : hasBillingPeriod ? 'Next payment' : 'Estimated monthly';
@@ -1632,7 +1632,7 @@ export default function SettingsPage() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '14px 0', borderBottom: '1px solid var(--border)' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text)' }}>7-day reminder</div>
-                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>Sent to clients 7 days before their appointment</div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>Sent to clients 7 days before their booking</div>
               </div>
               <button
                 type="button"
@@ -1655,7 +1655,7 @@ export default function SettingsPage() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '14px 0', borderBottom: '1px solid var(--border)' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text)' }}>3-day reminder</div>
-                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>Sent to clients 3 days before their appointment</div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>Sent to clients 3 days before their booking</div>
               </div>
               <button
                 type="button"
@@ -1678,7 +1678,7 @@ export default function SettingsPage() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '14px 0' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text)' }}>24-hour reminder</div>
-                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>Sent to clients 24 hours before their appointment</div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>Sent to clients 24 hours before their booking</div>
               </div>
               <button
                 type="button"
@@ -1709,7 +1709,7 @@ export default function SettingsPage() {
         {/* Piercing aftercare instructions — temporarily hidden
         <section className="settings-span-12" style={s.card}>
           <h2 style={s.sectionTitle}>Piercing aftercare instructions</h2>
-          <p style={s.sectionDesc}>Your studio’s guidance is attached to completed piercing appointments. Tattoo instructions are kept separate.</p>
+          <p style={s.sectionDesc}>Your studio’s guidance is attached to completed piercing bookings. Tattoo instructions are kept separate.</p>
           <textarea aria-label="Piercing aftercare instructions" style={{ ...s.input, minHeight: 120, resize: 'vertical', lineHeight: 1.6 }} value={piercingAftercareInstructions} onChange={e => setPiercingAftercareInstructions(e.target.value)} placeholder="Add your studio’s piercing aftercare instructions…" />
           <button onClick={saveProfile} style={s.saveBtn} disabled={saving}>{saving ? t('saving') : saved ? t('saved') : t('save')}</button>
         </section>

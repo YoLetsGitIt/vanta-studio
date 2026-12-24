@@ -10,7 +10,7 @@ import { requestConfirmation, showError, showFeedback } from '@/lib/feedback';
 export async function cancelDeposit(bookingId, onCancelled) {
   const confirmed = await requestConfirmation({
     title: 'Cancel this deposit?',
-    message: 'The client will no longer owe this deposit and the appointment will stay booked. Use this if the deposit is waived or they paid the full session price on arrival. Record any full payment when completing the session.',
+    message: 'The client will no longer owe this deposit and the booking stays in place. Use this if the deposit is waived or they paid the full session price on arrival. Record any full payment when completing the session.',
     confirmLabel: 'Cancel deposit',
   });
   if (!confirmed) return false;
@@ -18,7 +18,7 @@ export async function cancelDeposit(bookingId, onCancelled) {
     await bookingActions.cancelDeposit(bookingId);
     onCancelled?.();
     window.dispatchEvent(new CustomEvent('booking-deposit-cancelled', { detail: { bookingId } }));
-    showFeedback('Deposit cancelled. The appointment is still booked.', 'success');
+    showFeedback('Deposit cancelled. The booking stays in place.', 'success');
     return true;
   } catch (error) { showError(error); return false; }
 }

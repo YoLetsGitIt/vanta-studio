@@ -33,7 +33,7 @@ export function StudioSetupLinks() {
           <ArrowIcon />
         </a>
         <a className={styles.shortcutLink} href="/dashboard/import" aria-labelledby="account-import-title" aria-describedby="account-import-description">
-          <span className={styles.shortcutCopy}><strong id="account-import-title">Import data</strong><span id="account-import-description">Bring clients and appointments from Acuity, Jotform or a CSV.</span></span>
+          <span className={styles.shortcutCopy}><strong id="account-import-title">Import data</strong><span id="account-import-description">Bring clients and bookings from Acuity, Jotform or a CSV.</span></span>
           <ArrowIcon />
         </a>
       </div>
@@ -90,14 +90,14 @@ export default function StudioSetupChecklist({ onLoaded }) {
   if (state?.dismissed || (!state && !error)) return null;
 
   const done = STEPS.filter(step => isStepDone(state, step.id)).length;
-  const expanded = state && !state.collapsed;
+  // It has its own page, so the steps always show; Remove checklist is the one way to put it away.
+  const expanded = Boolean(state);
   const allDone = done === STEPS.length;
   const isDone = step => isStepDone(state, step.id);
   const nextStep = STEPS.find(step => !isDone(step));
   const dismiss = (
     <button type="button" className={allDone ? styles.dismissPrimary : styles.dismiss} aria-label="Dismiss setup checklist" title="Hide setup. You can bring it back from Settings → Account." disabled={saving || loading} onClick={() => update({ dismissed: true })}>
-      {allDone ? 'Remove checklist' : 'Dismiss'}
-      {!allDone && <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 6 8 8m0-8-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>}
+      Remove checklist
     </button>
   );
 
@@ -111,7 +111,6 @@ export default function StudioSetupChecklist({ onLoaded }) {
         </div>
         {state && (
           <div className={styles.headerActions}>
-            <button type="button" className={styles.collapse} aria-label={expanded ? 'Hide checklist' : 'Show checklist'} aria-expanded={!!expanded} aria-controls="studio-setup-steps" disabled={saving || loading} onClick={() => update({ collapsed: !state.collapsed })}>{expanded ? 'Hide' : 'Show'}<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 8 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
             {dismiss}
           </div>
         )}

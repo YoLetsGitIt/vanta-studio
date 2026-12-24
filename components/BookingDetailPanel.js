@@ -706,7 +706,7 @@ export default function BookingDetailPanel({
     clientSaysPaid?.recorded_at && { at: clientSaysPaid.recorded_at, label: `${firstName} says they paid the deposit` },
     depositPaidAt && { at: depositPaidAt, label: `Deposit paid${depositPaidVia ? ` by ${depositPaidVia}` : ''}` },
     !walkIn && confirmedAt && { at: confirmedAt, label: 'Booking confirmed' },
-    !walkIn && chosenTime && !ended && { at: chosenTime, label: 'Appointment' },
+    !walkIn && chosenTime && !ended && { at: chosenTime, label: 'Session' },
     booking?.artist_outcome_recorded_at && { at: booking.artist_outcome_recorded_at, label: 'Artist recorded the session' },
     outcomeAt && { at: outcomeAt, label: isNoShow ? 'Marked as no show' : 'Marked complete' },
     ended && updatedAt && { at: updatedAt, label: statusLabel(rawStatus) },
@@ -715,7 +715,7 @@ export default function BookingDetailPanel({
     .sort((a, b) => (a.first ? -1 : b.first ? 1 : toMinute(a.at) - toMinute(b.at)));
   if (wasConfirmed && !confirmedAt && !walkIn) {
     // Undated: goes just before the appointment, or at the end.
-    const at = timeline.findIndex(item => item.label === 'Appointment');
+    const at = timeline.findIndex(item => item.label === 'Session');
     timeline.splice(at < 0 ? timeline.length : at, 0, { at: null, label: 'Booking confirmed' });
   }
   const now = Date.now();
@@ -868,7 +868,7 @@ export default function BookingDetailPanel({
           })() : null)}
           {waitingOnAvailability ? (
             <span role="status" style={p.hint}>
-              {bookingManagement === 'studio' ? 'Quote sent' : 'Asked for availability'} {new Date(availabilityRequest.requested_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}. Waiting for {clientFirst} to send their availability{waitingOnArtist ? `, then ${artistName || 'the artist'} sends times` : ''}.{' '}
+              {bookingManagement === 'studio' ? 'Price sent' : 'Asked for availability'} {new Date(availabilityRequest.requested_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}. Waiting for {clientFirst} to send their availability{waitingOnArtist ? `, then ${artistName || 'the artist'} sends times` : ''}.{' '}
               <button type="button" className="studio-link-button" disabled={resending} onClick={async () => {
                 setResending(true);
                 try { await requestAvailability(bookingId); showFeedback(`Sent ${clientFirst} the link again`, 'success'); }
@@ -876,7 +876,7 @@ export default function BookingDetailPanel({
               }}>{resending ? 'Sending…' : 'Resend'}</button>
             </span>
           ) : waitingOnArtist && (
-            <span role="status" style={p.hint}>Waiting for {artistName || 'the artist'} to send times, a quote and the session length.</span>
+            <span role="status" style={p.hint}>Waiting for {artistName || 'the artist'} to send times, a price and the session length.</span>
           )}
           {offeredTimes ? (heroMeta && <span style={p.heroMeta}>{heroMeta}</span>) : (
             <div style={p.heroPeople}>
@@ -1048,7 +1048,7 @@ export default function BookingDetailPanel({
             unconfirmed: `Paid ${[paidHow, paidOn && `on ${paidOn}`].filter(Boolean).join(' ')}. Check it’s arrived.`,
             link: `${firstNm} has been sent a link to pay${selectionTokenExpiresAt ? `. It expires ${new Date(selectionTokenExpiresAt).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}.`,
             expired: `${firstNm} didn’t pay before the payment link expired.`,
-            overdue: 'The appointment has passed and the deposit wasn’t recorded.',
+            overdue: 'The booking time has passed and the deposit wasn’t recorded.',
             claimed: clientSaysPaid ? `${firstNm} says they paid by ${clientSaysPaid.method === 'payid' ? 'PayID' : 'bank transfer'} on ${new Date(clientSaysPaid.recorded_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}.` : null,
             neverPaid: isNoShow ? `${firstNm} didn’t show and hadn’t paid the deposit.` : ended ? 'The booking ended before the deposit was paid.' : 'The deposit wasn’t recorded before the session was completed.',
           }[depositState];
@@ -1167,7 +1167,7 @@ export default function BookingDetailPanel({
                       onSave={async value => {
                         await setBookingQuote(bookingId, value);
                         setQuoteOverride({ booking: bookingId, value });
-                        showFeedback('Quoted price updated', 'success');
+                        showFeedback('Price updated', 'success');
                         forgetBookings();
                       }} />
                   ) : (
@@ -1196,7 +1196,7 @@ export default function BookingDetailPanel({
                   </div>
                   {balance != null && (
                     <div style={{ ...p.summaryRow, ...p.payBalance }}>
-                      <span style={p.factLabel}>Left to pay at the appointment</span>
+                      <span style={p.factLabel}>Left to pay on the day</span>
                       <span style={{ ...p.factValue, fontWeight: 700 }}>{money(balance)}</span>
                     </div>
                   )}
@@ -1552,7 +1552,7 @@ export default function BookingDetailPanel({
               return (
                 <div key={bk.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', minWidth: 0 }}>
-                    <span style={p.itemTitle}>{parts.join(' · ') || 'Appointment'}</span>
+                    <span style={p.itemTitle}>{parts.join(' · ') || 'Booking'}</span>
                     <span style={p.hint}>{date}</span>
                   </div>
                   <Pill colors={bsc}>{statusLabel(bk.status)}</Pill>
@@ -1593,7 +1593,7 @@ export default function BookingDetailPanel({
       )}
       {quoteOpen && booking && (
         <SendQuoteModal booking={booking} onClose={() => setQuoteOpen(false)}
-          onSent={async () => { showFeedback(`Quote sent. ${clientFirst} has been asked for their availability`, 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
+          onSent={async () => { showFeedback(`Price sent. ${clientFirst} has been asked for their availability`, 'success'); forgetBookings(); await onBooked?.(bookingId); }} />
       )}
       {recordOpen && bookingId && (() => {
         const studioSplits = (paymentSplits ?? []).filter(x => x.recorded_by === 'studio');
@@ -1647,9 +1647,11 @@ export default function BookingDetailPanel({
             : waitingOnAvailability ? `Waiting for ${first} to say when they’re free. You can send times now instead.`
             : hasAvailabilityWindows ? `${first} said when they’re free. Send a price and a few times in one reply.`
             : `Send ${first} a price and a few times in one reply. They pick one to book it.` },
-          canSendQuote && { label: waitingOnAvailability ? 'Change quote' : 'Ask when they’re free', run: () => setQuoteOpen(true), why: waitingOnAvailability ? `Quote sent. Waiting for ${first} to say when they’re free.` : `Send ${first} a quote and ask when they’re free.` },
+          canSendQuote && { label: waitingOnAvailability ? 'Change price' : 'Ask when they’re free', run: () => setQuoteOpen(true), why: waitingOnAvailability ? `Price sent. Waiting for ${first} to say when they’re free.` : `Send ${first} a price and ask when they’re free.` },
+          // Waiting on the client to pick and pay: resending their link comes before booking it yourself.
+          status === 'awaiting_payment' && canSendLink && onSendLink && !canOfferTimes && { label: t('bdp_resend_link'), run: onSendLink, why: `Waiting for ${first} to pick a time and pay.` },
           canBookTime && { label: 'Book a time', run: () => setBookTimeOpen(true), why: `Pick a time for ${first} yourself.` },
-          canSendLink && onSendLink && !canOfferTimes && { label: status === 'awaiting_payment' ? t('bdp_resend_link') : t('bdp_send_link'), run: onSendLink, why: status === 'awaiting_payment' ? `Waiting for ${first} to pick a time and pay.` : `Send ${first} a link to pick a time.` },
+          status !== 'awaiting_payment' && canSendLink && onSendLink && !canOfferTimes && { label: status === 'awaiting_payment' ? t('bdp_resend_link') : t('bdp_send_link'), run: onSendLink, why: status === 'awaiting_payment' ? `Waiting for ${first} to pick a time and pay.` : `Send ${first} a link to pick a time.` },
         ].filter(Boolean);
         const others = [
           depositOwed && { label: 'Cancel deposit', run: () => cancelDeposit(bookingId, () => setCancelledDepositId(bookingId)) },
@@ -1663,7 +1665,7 @@ export default function BookingDetailPanel({
         const [main, ...alternatives] = steps;
         mainStep.current = main && bookingId ? { booking: bookingId, run: main.run } : null;
         const more = [...alternatives, ...others];
-        const why = main?.why ?? (isFutureConfirmed ? 'Booked. Nothing to do until the day.' : null);
+        const why = main?.why ?? (rescheduleRequest ? `${first} asked to move this booking. Answer it above.` : isFutureConfirmed ? 'Booked. Nothing to do until the day.' : null);
         if (stationStep || (!main && !more.length)) return null;
         return (<>
       {why && <p className="studio-bdp-next" role="status">{why}</p>}

@@ -22,7 +22,7 @@ export default function SMSSettings({ styles: s }) {
   return (
     <section style={s.card}>
       <h2 style={s.sectionTitle}>SMS reminders</h2>
-      <p style={s.sectionDesc}>One included SMS reminder per appointment, sent 24 hours ahead to clients who opt in.</p>
+      <p style={s.sectionDesc}>One included SMS reminder per booking, sent 24 hours ahead to clients who opt in.</p>
       {error && <p role="alert">{error}</p>}
       {!data && !error && (
         <div role="status" aria-busy="true" aria-label="Loading SMS settings…" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

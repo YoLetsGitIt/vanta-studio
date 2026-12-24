@@ -107,8 +107,8 @@ export default function BookTimeModal({ booking, artists: givenArtists = NO_ARTI
             {withLength(DURATIONS, duration).map(m => <option key={m} value={m}>{lengthLabel(m)}</option>)}
           </Select>
         </Field>
-        <Field label="Quote" hint={pricing.hint || 'Shown to the client as an estimate.'}>
-          <Input type="number" inputMode="decimal" min="0" step="0.01" value={quote} onChange={e => { setQuote(e.target.value); pricing.quoteTyped(); }} placeholder="e.g. 350" aria-label="Quote" />
+        <Field label="Price" hint={pricing.hint || 'Shown to the client as an estimate.'}>
+          <Input type="number" inputMode="decimal" min="0" step="0.01" value={quote} onChange={e => { setQuote(e.target.value); pricing.quoteTyped(); }} placeholder="e.g. 350" aria-label="Price" />
         </Field>
         {depositsReady ? (
           <>
@@ -117,7 +117,7 @@ export default function BookTimeModal({ booking, artists: givenArtists = NO_ARTI
               Require a deposit to lock it in
             </label>
             {deposit && (
-              <Field label="Deposit amount ($)" hint={depositInvalid && quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the quote.' : 'The client is emailed a link to pay. Paying confirms the booking.'}>
+              <Field label="Deposit amount ($)" hint={depositInvalid && quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the price.' : 'The client is emailed a link to pay. Paying confirms the booking.'}>
                 <Input type="number" inputMode="decimal" min="0" step="0.01" value={depositAmount} onChange={e => setDepositAmount(e.target.value)} placeholder="0.00" aria-label="Deposit amount" />
               </Field>
             )}

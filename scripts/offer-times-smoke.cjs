@@ -174,7 +174,7 @@ const pending = { id: 'req-1', requester_name: 'Minseo Park', requester_email: '
       await dialog.getByRole('button', { name: 'Remove option 2' }).click();
       assert.equal(await dialog.getByLabel('Option 3 date').count(), 0);
 
-      await dialog.getByLabel('Quote').fill('400');
+      await dialog.getByLabel('Price', { exact: true }).fill('400');
       if (withDeposit) {
         await dialog.getByText('Require a deposit to lock it in').click();
         await dialog.getByLabel('Deposit amount').fill('80');

@@ -386,15 +386,15 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   }, [artistId, chosenDateTime?.getTime(), durationMins, daySchedule]); // eslint-disable-line react-hooks/exhaustive-deps
   const validationError = (emailInvalid ? `Client email: ${EMAIL_ERROR}` : '')
     || (phoneInvalid ? 'Enter a valid client phone number.' : '')
-    || (artistConflict ? 'This artist already has an appointment at that time.' : '')
-    || (depositInvalid ? (deposit <= 0 ? 'Enter a deposit amount.' : 'The deposit cannot be greater than the quoted price.') : '');
+    || (artistConflict ? 'This artist already has a booking at that time.' : '')
+    || (depositInvalid ? (deposit <= 0 ? 'Enter a deposit amount.' : 'The deposit can’t be more than the price.') : '');
   const missingRequirement = !clientName ? t('nap_err_client')
     : !appointmentType ? 'Choose tattoo or piercing.'
     : !artistId ? t('nap_err_artist')
     : !bookingDate || !startTime ? t('nap_err_datetime')
-    : !durationMins ? 'Choose how long the appointment is.'
+    : !durationMins ? 'Choose how long the booking is.'
     : !stationId ? 'Select an available station.'
-    : !(quote > 0) ? 'Enter an estimated price.'
+    : !(quote > 0) ? 'Enter a price.'
     : depositMode === 'paid' && !depositMethod ? 'Choose how the deposit was paid.'
     : '';
   const disabledReason = loadError || validationError || missingRequirement;
@@ -545,9 +545,9 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
     if (savingRef.current) return;
     if (dirtyRef.current) {
       const confirmed = await requestConfirmation({
-        title: 'Discard this appointment?',
-        message: 'The details entered in this appointment will be lost.',
-        confirmLabel: 'Discard appointment',
+        title: 'Discard this booking?',
+        message: 'The details entered in this booking will be lost.',
+        confirmLabel: 'Discard booking',
         danger: true,
       });
       if (!confirmed) return;
@@ -558,7 +558,9 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   useEffect(() => {
     if (!open) return;
     previouslyFocusedRef.current = document.activeElement;
-    closeButtonRef.current?.focus();
+    // Start on the first field (the client search), not the close button.
+    const first = panelRef.current?.querySelector('input:not([type="hidden"]):not([disabled]), textarea, select');
+    (first ?? closeButtonRef.current)?.focus({ preventScroll: true });
     function onKeyDown(event) {
       if (document.querySelector('dialog:modal')) return;
       if (event.key === 'Escape') { event.preventDefault(); handleClose(); return; }
@@ -584,8 +586,8 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
     if (dateInPast) {
       const when = chosenDateTime.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
       const go = await requestConfirmation({
-        title: 'This appointment has already passed',
-        message: `${when} is in the past. Do you want to create this appointment anyway?`,
+        title: 'This booking has already passed',
+        message: `${when} is in the past. Do you want to create this booking anyway?`,
         confirmLabel: 'Create anyway',
       });
       if (!go) return;
@@ -671,10 +673,10 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
         });
       }
       const successMessage = depositLinkSent
-        ? 'Appointment created and deposit payment link sent.'
+        ? 'Booking created and deposit payment link sent.'
         : depositLinkError
-          ? `Appointment created, but the deposit link could not be sent: ${depositLinkError.message}`
-          : 'Appointment created successfully.';
+          ? `Booking created, but the deposit link could not be sent: ${depositLinkError.message}`
+          : 'Booking created successfully.';
       showFeedback(successMessage, 'success', actions);
     } catch (err) {
       setError(err.message);
@@ -694,14 +696,14 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
 
         <div style={bd.header}>
           <span id="new-appointment-title" style={bd.title}>{t('nap_title')}</span>
-          <button ref={closeButtonRef} type="button" onClick={handleClose} style={bd.closeBtn} aria-label="Close new appointment">✕</button>
+          <button ref={closeButtonRef} type="button" onClick={handleClose} style={bd.closeBtn} aria-label="Close new booking">✕</button>
         </div>
 
         {loading ? (
-          <div style={bd.loadingWrap} role="status"><div style={bd.loadingDot} /><span style={bd.srOnly}>Loading appointment details</span></div>
+          <div style={bd.loadingWrap} role="status"><div style={bd.loadingDot} /><span style={bd.srOnly}>Loading booking details</span></div>
         ) : loadError ? (
           <div role="alert" style={bd.loadErrorWrap}>
-            <strong>Appointment details couldn&apos;t be loaded</strong>
+            <strong>Booking details couldn&apos;t be loaded</strong>
             <span style={bd.loadErrorText}>{loadError}</span>
             <button type="button" style={bd.retryBtn} onClick={retry}>Try again</button>
           </div>
@@ -832,7 +834,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                           aria-invalid={phoneInvalid}
                           id="new-appointment-phone" value={clientPhone}
                           onChange={e => { setClientPhone(e.target.value); setSMSOptIn(false); }}
-                          placeholder="+1 555 0100"
+                          placeholder="0412 345 678"
                         />
                       </div>
                     </div>
@@ -842,7 +844,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                 {clientMode === 'manual' && <label className={styles.smsConsent}>
                   <input type="checkbox" checked={smsOptIn} disabled={!clientPhone.trim() || saving}
                     onChange={e => setSMSOptIn(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />
-                  <span>I have the client’s permission to send one SMS reminder for this appointment. <span className={styles.consentHint}>Included at no extra charge.</span></span>
+                  <span>I have the client’s permission to send one SMS reminder for this booking. <span className={styles.consentHint}>Included at no extra charge.</span></span>
                 </label>}
               </FormSection>
 
@@ -866,9 +868,9 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                     </select>
                   </div>
                 </div>
-                {artists.length === 0 && <p role="alert" style={bd.inlineError}>Add or approve an artist before creating an appointment.</p>}
+                {artists.length === 0 && <p role="alert" style={bd.inlineError}>Add or approve an artist before creating a booking.</p>}
                 {noPiercers && <p role="alert" style={bd.inlineError}>None of your artists do piercings yet.</p>}
-                {allStations.length === 0 && <p role="alert" style={bd.inlineError}>No active station was found. Reload the studio or add a station in Settings before creating an appointment.</p>}
+                {allStations.length === 0 && <p role="alert" style={bd.inlineError}>No active station was found. Reload the studio or add a station in Settings before creating a booking.</p>}
               </FormSection>
 
               <FormSection id="schedule-section-title" step="schedule" title={t('nav_schedule')} state={stepState('schedule')} done={sectionDone.schedule} summary={stepSummary.schedule} missing={foldTriedFor('schedule')} expanded={isOpen('schedule')} onToggle={() => toggleStep('schedule')} onTyping={trackTyping} onPicked={setPickedStep}>
@@ -921,7 +923,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                 {hoursWarnings.length > 0 ? (
                   <div role="status" style={bd.timeWarning}>
                     <span style={bd.timeWarningIcon} aria-hidden="true">⚠</span>
-                    <span>{hoursWarnings.map(text => <span key={text} style={{ display: 'block' }}>{text}</span>)}<span style={{ display: 'block', fontWeight: 400 }}>You can still create this appointment.</span></span>
+                    <span>{hoursWarnings.map(text => <span key={text} style={{ display: 'block' }}>{text}</span>)}<span style={{ display: 'block', fontWeight: 400 }}>You can still create this booking.</span></span>
                   </div>
                 ) : dayHours && !dayHours.is_closed ? (
                   <p style={bd.hint}>{t('nap_studio_open')} {clockLabel(dayHours.open_time)} – {clockLabel(dayHours.close_time)}</p>
@@ -929,8 +931,8 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                   <p style={bd.hint}>{t('nap_no_hours_hint')}</p>
                 ) : null}
                 {dateInPast && <div role="status" style={bd.timeWarning}><span style={bd.timeWarningIcon}>⚠</span>This time has already passed.</div>}
-                {artistConflict && <div role="alert" style={bd.timeWarning}><span style={bd.timeWarningIcon}>⚠</span>This artist already has an appointment that overlaps this time.</div>}
-                {scheduleError && <p role="status" style={bd.availabilityNotice}>{scheduleError} The server will verify it when you create the appointment.</p>}
+                {artistConflict && <div role="alert" style={bd.timeWarning}><span style={bd.timeWarningIcon}>⚠</span>This artist already has a booking that overlaps this time.</div>}
+                {scheduleError && <p role="status" style={bd.availabilityNotice}>{scheduleError} The server will verify it when you create the booking.</p>}
               </FormSection>
 
               {paymentVisible && <>
@@ -939,7 +941,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                   {/* Price first, then the deposit (amount appears once a deposit is chosen). */}
                   <div className={styles.fieldRow}>
                     <div style={bd.field}>
-                      <label htmlFor="new-appointment-estimate" style={bd.label}>Estimated price</label>
+                      <label htmlFor="new-appointment-estimate" style={bd.label}>Price</label>
                       <div style={bd.prefixWrap}>
                         <span style={bd.prefix}>$</span>
                         <input style={{ ...bd.input, paddingLeft: '1.75rem' }} type="number" min="0" step="0.01" id="new-appointment-estimate" value={finalPrice} onChange={e => { setFinalPrice(e.target.value); setPriceFromRate(false); }} placeholder="0.00" />
@@ -952,7 +954,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                     <div className={styles.choices} role="radiogroup" aria-labelledby="deposit-mode-label">
                       {[
                         ['none', 'No deposit'],
-                        ['later', stripeConnected ? 'Collect later' : 'Due later'],
+                        ['later', stripeConnected ? 'Email a payment link' : 'Due later'],
                         ['paid', 'Already paid'],
                       ].map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={depositMode === value} onClick={() => setDepositMode(value)}><span aria-hidden="true" className={styles.radio} />{label}</button>)}
                     </div>
@@ -969,7 +971,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                     )}
                   </div>
                   {depositEnabled && <>
-                    {depositMode === 'later' && <span style={bd.hint}>{stripeConnected ? 'This will appear as an unpaid deposit to collect.' : 'Record the external payment when it is received.'}</span>}
+                    {depositMode === 'later' && <span style={bd.hint}>{stripeConnected ? (clientEmail.trim() ? `We’ll email ${clientEmail.trim()} a link to pay the deposit when you create the booking.` : 'Add the client’s email to send them a link to pay. Until then it shows as a deposit to collect.') : 'Record the external payment when it is received.'}</span>}
                     {depositMode === 'paid' && (
                       <div style={bd.field}>
                         <span id="deposit-method-label" style={bd.label}>Paid by</span>

@@ -268,7 +268,7 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
     : slots.some((_, i) => duplicate(i)) ? 'Two options are the same time.'
     : slots.some((_, i) => past(i)) ? 'One of the times has already passed.'
     : slots.some((_, i) => taken(i)) ? 'The artist isn’t free at one of these times. Change it before sending.'
-    : depositInvalid ? (quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the quote.' : 'Enter the deposit amount.')
+    : depositInvalid ? (quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the price.' : 'Enter the deposit amount.')
     : '';
   const ready = !blocker;
 
@@ -417,8 +417,8 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
           )}
         </div>
 
-        <Field label="Quote" hint={pricing.hint || 'Shown to the client as an estimate.'}>
-          <Input type="number" inputMode="decimal" min="0" step="0.01" value={quote} onChange={e => { setQuote(e.target.value); pricing.quoteTyped(); }} placeholder="e.g. 350" aria-label="Quote" />
+        <Field label="Price" hint={pricing.hint || 'Shown to the client as an estimate.'}>
+          <Input type="number" inputMode="decimal" min="0" step="0.01" value={quote} onChange={e => { setQuote(e.target.value); pricing.quoteTyped(); }} placeholder="e.g. 350" aria-label="Price" />
         </Field>
         {depositsReady ? (
           <>
@@ -427,7 +427,7 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
               Require a deposit to lock it in
             </label>
             {deposit && (
-              <Field label="Deposit amount ($)" hint={depositInvalid && quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the quote.' : 'After choosing a time the client pays this to confirm.'}>
+              <Field label="Deposit amount ($)" hint={depositInvalid && quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the price.' : 'After choosing a time the client pays this to confirm.'}>
                 <Input type="number" inputMode="decimal" min="0" step="0.01" value={depositAmount} onChange={e => setDepositAmount(e.target.value)} placeholder="0.00" aria-label="Deposit amount" />
               </Field>
             )}

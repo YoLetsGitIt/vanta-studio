@@ -47,9 +47,9 @@ async function setup(context) {
 }
 
 async function closeAppointment(page) {
-  await page.getByRole('button', { name: 'Close new appointment' }).click();
+  await page.getByRole('button', { name: 'Close new booking' }).click();
   await page.waitForFunction(() => document.querySelector('.studio-appointment-panel')?.getAttribute('aria-hidden') === 'true' || document.querySelector('dialog[open][role="alertdialog"]'));
-  const discard = page.getByRole('button', { name: 'Discard appointment', exact: true });
+  const discard = page.getByRole('button', { name: 'Discard booking', exact: true });
   if (await discard.isVisible()) await discard.click();
   await page.getByRole('dialog', { name: 'New booking', exact: true }).waitFor({ state: 'hidden' });
 }

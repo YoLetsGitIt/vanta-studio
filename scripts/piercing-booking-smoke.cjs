@@ -95,7 +95,7 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
       await page.locator('#new-appointment-email').fill('local.client@example.test');
       await page.locator('#new-appointment-phone').fill('0400123456');
       const openStep=async name=>{const b=page.getByRole('button',{name:`Open ${name}`});if(await b.count()&&await b.getAttribute('aria-expanded')==='false')await b.click();};
-      await openStep('Appointment');
+      await openStep('Session');
       await page.getByRole('radio',{name:'Piercing',exact:true}).click();
       await page.locator('#new-appointment-artist').selectOption(artistId);
       await openStep('Schedule');
@@ -108,7 +108,7 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
       await openStep('Payment');
       await page.locator('#new-appointment-estimate').fill('120');
       const none=page.getByRole('radio',{name:/No deposit/});if(await none.count())await none.first().click();
-      await page.getByRole('button',{name:'Create Appointment',exact:true}).click();
+      await page.getByRole('button',{name:'Create booking',exact:true}).click();
       await page.locator('#new-appointment-first-name').waitFor({state:'detached'});
       const manual=writes.find(w=>w.path==='/studio/me/bookings').body;
       assert.equal(manual.session_type,'piercing');assert.equal(manual.size,undefined);
@@ -129,7 +129,7 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
       await page.getByRole('button',{name:/New client/i}).first().click();
       for(const [id,v] of [['first-name','Local'],['last-name','Client'],['email','local.client@example.test'],['phone','0400123456']])await page.locator(`#new-appointment-${id}`).fill(v);
       const openStep=async name=>{const b=page.getByRole('button',{name:`Open ${name}`});if(await b.count()&&await b.getAttribute('aria-expanded')==='false')await b.click();};
-      await openStep('Appointment');
+      await openStep('Session');
       await page.getByRole('radio',{name:'Piercing',exact:true}).click();
       await page.locator('#new-appointment-artist').selectOption(artistId);
       await openStep('Schedule');
@@ -143,7 +143,7 @@ async function mockContext(browser, width, { studioClosed = false } = {}) {
       await openStep('Payment');
       await page.locator('#new-appointment-estimate').fill('120');
       if(process.env.STUDIO_QA_OUTPUT)await page.screenshot({path:`${process.env.STUDIO_QA_OUTPUT}/off-hours-2.png`});
-      await page.getByRole('button',{name:'Create Appointment',exact:true}).click();
+      await page.getByRole('button',{name:'Create booking',exact:true}).click();
       await page.locator('#new-appointment-first-name').waitFor({state:'detached'});
       const made=writes.find(w=>w.path==='/studio/me/bookings').body;
       assert.equal(made.allow_off_schedule,true);assert.equal(new Date(made.chosen_time).getHours(),3);

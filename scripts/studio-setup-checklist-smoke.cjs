@@ -97,18 +97,15 @@ const output = process.env.STUDIO_QA_OUTPUT || path.resolve(__dirname, '../../ar
       await completion('Bookings & consent').click(); await progress(5);
       await completion('Import clients').click(); await progress(6);
       await page.reload({ waitUntil: 'networkidle' }); await progress(6);
-      await checklist().getByRole('button', { name: 'Hide checklist' }).click();
-      await checklist().getByRole('button', { name: 'Show checklist' }).waitFor();
-      assert.equal(await checklist().getByRole('button', { name: /^Complete / }).count(), 0);
-      assert.equal(await checklist().getByRole('link', { name: 'Import data', exact: true }).count(), 0);
+      // One way to put it away: no Hide/Show on its own page, only Remove checklist.
+      assert.equal(await checklist().getByRole('button', { name: /Hide checklist|Show checklist/ }).count(), 0);
+      assert.equal(await checklist().getByRole('button', { name: 'Dismiss setup checklist' }).count(), 1);
       await fits();
-      await page.screenshot({ path: path.join(output, `checklist-collapsed-${width}.png`), fullPage: true });
       await context.close();
 
       // A fresh browser context has no local checklist state; the account response restores it.
       ({ context, page } = await newContext());
       await home(); await progress(6);
-      await checklist().getByRole('button', { name: 'Show checklist' }).click();
       await completion('Studio details').click(); await progress(5);
       assert.equal(await completion('Import clients').getAttribute('aria-pressed'), 'true');
       await page.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });

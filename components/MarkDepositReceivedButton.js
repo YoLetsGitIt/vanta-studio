@@ -49,7 +49,7 @@ export default function MarkDepositReceivedButton({ bookingId, clientName, onRec
       {open && (
         <Dialog
           title="Record deposit payment"
-          description={`${clientName ? `How did ${clientName} pay?` : 'How did the client pay?'} Record it once the money is in your account. If the appointment is waiting on this deposit, it will be confirmed.`}
+          description={`${clientName ? `How did ${clientName} pay?` : 'How did the client pay?'} Record it once the money is in your account. If the booking is waiting on this deposit, it will be confirmed.`}
           onClose={close}
           dismissDisabled={saving}
           maxWidth={420}

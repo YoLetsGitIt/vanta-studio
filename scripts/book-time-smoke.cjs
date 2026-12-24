@@ -46,7 +46,7 @@ const pending = { id: 'req-1', requester_name: 'Mia Chen', requester_email: 'mia
       await dialog.getByLabel('Date').fill('2099-03-04');
       await dialog.getByLabel('Start time').fill('13:30');
       await dialog.getByLabel('Duration').selectOption('120');
-      await dialog.getByLabel('Quote').fill('400');
+      await dialog.getByLabel('Price', { exact: true }).fill('400');
       if (withDeposit) {
         await dialog.getByText('Require a deposit to lock it in').click();
         await dialog.getByLabel('Deposit amount').fill('500');

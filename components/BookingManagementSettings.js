@@ -11,7 +11,7 @@ import styles from './BookingManagementSettings.module.css';
 // replies once with times, a quote and the length (from the artist's open times, and the
 // client's availability if the form asked for it). Artists confirm: without availability
 // on the request, the client sends it after the artist is assigned.
-const SENDS_TIMES = 'Sends times, a quote and the session length';
+const SENDS_TIMES = 'Sends times, a price and the session length';
 const PAYS = 'Picks a time and pays the deposit';
 function flowFor(mode, availabilityRequired) {
   const request = { who: 'Client', does: availabilityRequired ? 'Sends a request with their weekly availability' : 'Sends a request' };
@@ -39,12 +39,12 @@ const OPTIONS = [
   {
     value: 'artist',
     title: 'Artists confirm',
-    summary: 'The studio assigns an artist, who sends the client times, a quote and the session length. Good when artists manage their own diaries.',
+    summary: 'The studio assigns an artist, who sends the client times, a price and the session length. Good when artists manage their own diaries.',
   },
   {
     value: 'studio',
     title: 'The studio confirms',
-    summary: 'The studio sends the times, quote and session length. Artists don’t need to accept. Good when the studio runs the diary.',
+    summary: 'The studio sends the times, price and session length. Artists don’t need to accept. Good when the studio runs the diary.',
     note: 'Already agreed a time with the client? Use “Book a time” to book it straight in.',
   },
 ];
@@ -85,7 +85,7 @@ export default function BookingManagementSettings({ styles: s, availabilityRequi
     <section style={s.card} aria-labelledby="booking-management-title">
       <h2 id="booking-management-title" style={s.sectionTitle}>Who confirms booking times</h2>
       <p style={s.sectionDesc}>
-        Choose who replies to a booking request with times, a quote and the session length. Either way, it’s booked once the client picks a time and pays the deposit.
+        Choose who replies to a booking request with times, a price and the session length. Either way, it’s booked once the client picks a time and pays the deposit.
       </p>
       <p className={styles.formNote}>
         {availabilityRequired

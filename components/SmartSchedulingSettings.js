@@ -29,7 +29,7 @@ export default function SmartSchedulingSettings({ mode, onChange, disabled = fal
   const gaps = ['minimize_gaps', 'combined', 'quieter_months_gaps', 'quieter_days_gaps'].includes(mode);
   const [step, setStep] = useState(null);
   const [chosenTime, setChosenTime] = useState(null);
-  const titles = ['Only offer quieter months', 'Only offer quieter days', 'Keep appointments together'];
+  const titles = ['Only offer quieter months', 'Only offer quieter days', 'Keep bookings together'];
   function closeExample() { setStep(null); }
   const [monthChoice, setMonthChoice] = useState('2026-10');
   const [dateChoice, setDateChoice] = useState('');
@@ -58,7 +58,7 @@ export default function SmartSchedulingSettings({ mode, onChange, disabled = fal
   const explanation = step === 0
     ? quieterMonths ? 'September already has plenty of bookings. Offer October and November.' : 'Every month with an opening is available to choose.'
     : step === 1 ? quieter ? 'Only these quieter days are offered.' : 'Every day with an opening is available to choose.'
-    : gaps ? `There’s already a booking at ${HOURS[day.booked[0]]}. Suggest nearby times to keep appointments together.` : 'Every available start time on this date is shown.';
+    : gaps ? `There’s already a booking at ${HOURS[day.booked[0]]}. Suggest nearby times to keep bookings together.` : 'Every available start time on this date is shown.';
 
   return <div className={styles.root}>
     <fieldset className={styles.options} disabled={disabled}>
@@ -66,7 +66,7 @@ export default function SmartSchedulingSettings({ mode, onChange, disabled = fal
       {[
         { title: 'Only offer quieter months', description: 'Hide busier months from online booking.', checked: quieterMonths },
         { title: 'Only offer quieter days', description: 'Hide busier days within each available month.', checked: quieter },
-        { title: 'Keep appointments together', description: 'Suggest times beside existing appointments.', checked: gaps },
+        { title: 'Keep bookings together', description: 'Suggest times beside existing bookings.', checked: gaps },
       ].map((option, index) => <div key={option.title} className={`${styles.option} ${option.checked ? styles.selected : ''}`}><label className={styles.optionLabel}>
         <input type="checkbox" aria-label={option.title} checked={option.checked} onChange={event => update(index, event.target.checked)} aria-describedby={`scheduling-description-${index}`} />
         <span className={styles.optionCopy}><strong>{option.title}</strong><span id={`scheduling-description-${index}`}>{option.description}</span></span>
@@ -121,8 +121,8 @@ export default function SmartSchedulingSettings({ mode, onChange, disabled = fal
       <p>We compare booked hours with the artist’s remaining working hours over the next 90 days, accounting for leave.</p>
       {step === 0 && <p>Only offer quieter months: choose up to two months within 15 percentage points of the least-booked eligible month. Other months are hidden.</p>}
       {step === 1 && <p>Only offer quieter days: choose up to six dates per available month within 15 percentage points of its quietest eligible date. Other days are hidden. Turn both filters on to apply them together.</p>}
-      {step === 2 && <p>Keep appointments together: suggest up to three starts nearest existing bookings or calendar commitments. Earlier starts break ties. Days without commitments show every available time.</p>}
-      <p>This example uses one-hour appointments and hourly starts. Real bookings use the appointment’s duration and a 30-minute start grid. Month totals include dates outside the five sample dates.</p>
+      {step === 2 && <p>Keep bookings together: suggest up to three starts nearest existing bookings or calendar commitments. Earlier starts break ties. Days without commitments show every available time.</p>}
+      <p>This example uses one-hour bookings and hourly starts. Real bookings use the booking’s duration and a 30-minute start grid. Month totals include dates outside the five sample dates.</p>
     </details>
     </Dialog>}
   </div>;

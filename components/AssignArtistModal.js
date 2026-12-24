@@ -38,7 +38,7 @@ export default function AssignArtistModal({ booking, artists: givenArtists = NO_
 
   return (
     <Dialog title="Assign an artist" maxWidth={460} onClose={onClose}
-      description={`They’ll get a notification to send ${client} times, a quote and the session length from the Vanta app.`}
+      description={`They’ll get a notification to send ${client} times, a price and the session length from the Vanta app.`}
       footer={<>
         <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
         <Button onClick={assign} loading={saving} loadingLabel="Assigning…" disabled={!artistId}>Assign</Button>

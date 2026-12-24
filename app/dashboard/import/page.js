@@ -225,7 +225,7 @@ function ImportPage() {
           <>
           <div className={styles.uploadLayout}>
             <section className={styles.uploadCard} aria-labelledby="csv-upload-title">
-              <div className={styles.cardHeading}><h2 id="csv-upload-title">Bring your records across</h2><p>Upload your client list or appointments, one file at a time.</p></div>
+              <div className={styles.cardHeading}><h2 id="csv-upload-title">Bring your records across</h2><p>Upload your client list or bookings, one file at a time.</p></div>
               <div className={styles.sources} aria-label="Supported CSV sources">{['Acuity', 'Jotform', 'Square', 'Fresha', 'Other CSV'].map(source => <span key={source}>{source}</span>)}</div>
               <button
                 type="button"
@@ -249,14 +249,14 @@ function ImportPage() {
               <span className={styles.eyebrow}>A SMOOTH START</span>
               <h2 id="import-guide-title">Before you import</h2>
               <ol>
-                <li><span aria-hidden="true">01</span><div><h3>Clients first</h3><p>Start with your client list, then bring across upcoming appointments.</p></div></li>
+                <li><span aria-hidden="true">01</span><div><h3>Clients first</h3><p>Start with your client list, then bring across upcoming bookings.</p></div></li>
                 <li><span aria-hidden="true">02</span><div><h3>Check the details</h3><p>Match your artists and confirm the dates and studio timezone.</p></div></li>
                 <li><span aria-hidden="true">03</span><div><h3>Review, then import</h3><p>Check the preview and any problem rows. Records are saved only after you confirm.</p></div></li>
               </ol>
             </aside>
           </div>
           <div className={styles.notes}>
-            <section><h3>Using Jotform?</h3><p>Choose the submissions CSV. You can match custom question headings in the next step. Submission dates aren&apos;t appointment dates.</p></section>
+            <section><h3>Using Jotform?</h3><p>Choose the submissions CSV. You can match custom question headings in the next step. Submission dates aren&apos;t booking dates.</p></section>
             <section><h3>Keep these records handy</h3><p>Signed forms, uploaded files, deposits, payments and balances aren&apos;t transferred by this tool. Keep the original records accessible.</p></section>
           </div>
           </>
@@ -304,8 +304,8 @@ function ImportPage() {
                   <input aria-label="Import timezone" list="import-timezones" style={s.select} value={timezone} onChange={e => setTimezone(e.target.value)} placeholder="Australia/Melbourne" />
                   <datalist id="import-timezones">{['Australia/Melbourne', 'Australia/Sydney', 'Australia/Brisbane', 'Australia/Adelaide', 'Australia/Perth', 'Australia/Darwin', 'Australia/Hobart', 'Pacific/Auckland', 'Europe/London', 'America/New_York', 'America/Los_Angeles', 'UTC'].map(zone => <option key={zone} value={zone} />)}</datalist>
                 </label>
-                {!validTimezone && <p style={s.cardSub}>Enter a valid timezone before previewing appointments.</p>}
-                <label style={s.label}><input type="checkbox" checked={upcomingOnly} onChange={e => setUpcomingOnly(e.target.checked)} /> Import upcoming, active appointments only</label>
+                {!validTimezone && <p style={s.cardSub}>Enter a valid timezone before previewing bookings.</p>}
+                <label style={s.label}><input type="checkbox" checked={upcomingOnly} onChange={e => setUpcomingOnly(e.target.checked)} /> Import upcoming, active bookings only</label>
                 <p style={s.cardSub}>Past, cancelled, completed and no-show bookings will be excluded when this is checked. A timezone column or UTC offset in the file takes priority.</p>
               </>}
             </div>
@@ -336,7 +336,7 @@ function ImportPage() {
             {kind === 'appointments' && artistNames.length > 0 && (
               <div className={styles.card}>
                 <div style={s.cardTitle}>{t('import_match_artists')}</div>
-                <p style={s.cardSub}>Match names found in the file to artists in your studio. Unmatched appointments import as unassigned.</p>
+                <p style={s.cardSub}>Match names found in the file to artists in your studio. Unmatched bookings import as unassigned.</p>
                 <div style={s.mapGrid}>
                   {artistNames.map(raw => (
                     <div key={raw} style={s.mapRow}>
@@ -367,10 +367,10 @@ function ImportPage() {
           <>
             <div className={styles.card}>
               <div style={s.cardTitle}>{fileName} · {PRESETS[preset].label}</div>
-              {kind === 'appointments' && <p style={s.cardSub}>Timezone: {timezone}. {upcomingOnly ? 'Upcoming active bookings only.' : 'All appointment dates and statuses.'} {unassignedCount} ready bookings will be unassigned; review artist matching if needed.</p>}
+              {kind === 'appointments' && <p style={s.cardSub}>Timezone: {timezone}. {upcomingOnly ? 'Upcoming active bookings only.' : 'All booking dates and statuses.'} {unassignedCount} ready bookings will be unassigned; review artist matching if needed.</p>}
               <p style={s.cardSub}>Existing matching clients and imported bookings are skipped. Existing client details are kept when a contact matches.</p>
               {unmappedHeaders.length > 0 && <p style={s.cardSub}>Columns not imported: {unmappedHeaders.join(', ')}</p>}
-              {kind === 'appointments' && <p style={s.cardSub}>Prices are booking quotes for upcoming appointments. Deposits, payments and balances are not transferred.</p>}
+              {kind === 'appointments' && <p style={s.cardSub}>Prices become each upcoming booking’s price. Deposits, payments and balances are not transferred.</p>}
             </div>
             <div style={s.statRow}>
               <div style={s.statCard}>

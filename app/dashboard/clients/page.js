@@ -597,8 +597,11 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
     }
   }
 
+  // By the booking's own date (its session time), or when it was asked for if it has no
+  // time yet; the request date alone put old requests above recent sessions.
+  const bookingDate = b => b.chosen_time ?? b.created_at;
   const sorted = [...client.bookings].sort(
-    (a, b) => new Date(b.created_at) - new Date(a.created_at),
+    (a, b) => new Date(bookingDate(b)) - new Date(bookingDate(a)),
   );
 
   async function handleSendLink(templateId) {
@@ -622,7 +625,9 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
   const consentLabelText = { current: 'Consented', outdated: 'Consent outdated', none: 'Not consented' }[consentState];
   const router = useRouter();
   const completedCount = client.bookings.filter(b => b.outcome === 'completed').length;
-  const lastVisit = sorted[0]?.created_at ?? null;
+  // The last time they were in: a session that has happened (not cancelled or a no-show).
+  const lastVisit = sorted.find(b => b.chosen_time && new Date(b.chosen_time) <= new Date()
+    && !['cancelled', 'deposit_expired', 'rejected'].includes(b.status) && b.outcome !== 'no_show')?.chosen_time ?? null;
   const age = ageFromDob(client.dob);
 
   return (
@@ -643,7 +648,7 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
                   age != null && [age, 'Age'],
                   [client.bookings.length, client.bookings.length === 1 ? 'Session' : 'Sessions'],
                   [completedCount, 'Completed'],
-                  lastVisit && [new Date(lastVisit).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: new Date(lastVisit).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }), 'Last booked'],
+                  lastVisit && [new Date(lastVisit).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: new Date(lastVisit).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }), 'Last visit'],
                 ].filter(Boolean).map(([value, label], i) => (
                   <div key={label} style={{ ...s.headerStat, ...(i > 0 ? s.headerStatDivided : { paddingLeft: 0 }) }}>
                     <dt style={s.headerStatLabel}>{label}</dt>
@@ -884,13 +889,15 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
         <Section title={`${t('clients_booking_history')}${sorted.length ? ` (${sorted.length})` : ''}`}>
           {sorted.length === 0 && <p style={{ ...detailStyles.hint, margin: 0 }}>No bookings yet.</p>}
           {(showAllBookings ? sorted : sorted.slice(0, 5)).map(b => (
-            <button key={b.id} type="button" onClick={() => router.push(`/dashboard/appointments?booking=${b.id}`)} style={s.historyRow} aria-label={`Open booking from ${new Date(b.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`}>
+            <button key={b.id} type="button" onClick={() => router.push(`/dashboard/appointments?booking=${b.id}`)} style={s.historyRow} aria-label={`Open booking from ${new Date(bookingDate(b)).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0, textAlign: 'left' }}>
                 <span style={{ fontSize: '0.95rem', color: 'var(--text)', fontWeight: 600 }}>
                   {[sessionKindLabel(b.session_type), b.artist_name || null].filter(Boolean).join(' · ') || '—'}
                 </span>
                 <span style={detailStyles.hint}>
-                  {new Date(b.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  {b.chosen_time
+                    ? new Date(b.chosen_time).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
+                    : `Requested ${new Date(b.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`}
                 </span>
               </div>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>

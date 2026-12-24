@@ -12,7 +12,7 @@ import InviteArtistsDialog from '@/components/InviteArtistsDialog';
 import st from '@/components/StudioSetup.module.css';
 
 const SOURCES = [
-  { id: 'acuity', label: 'Acuity Scheduling', how: 'In Acuity, export your client list (and appointments, if you want past bookings) as a CSV.' },
+  { id: 'acuity', label: 'Acuity Scheduling', how: 'In Acuity, export your client list (and bookings, if you want past bookings) as a CSV.' },
   { id: 'jotform', label: 'Jotform', how: 'In Jotform, open your consent or booking form’s submissions and download them as a CSV.' },
   { id: 'square', label: 'Square or Fresha', how: 'Export your customer list from your Square or Fresha dashboard as a CSV.' },
   { id: 'csv', label: 'A spreadsheet', how: 'Save your spreadsheet as a CSV file: one row per client, with columns like name, email and phone.' },
@@ -285,7 +285,7 @@ function BookingsStep({ facts, onAway, onBack, onNext }) {
   const items = [
     { title: 'Appointment types', body: 'What you offer, how long it takes and what it costs, like “Small tattoo, 2h” or “Lobe piercing”. Artists can add their own.', href: '/dashboard/settings?tab=types', status: facts?.appointment_types ? `${facts.appointment_types} set up` : '' },
     { title: 'Who confirms & booking form', body: 'Who confirms times (the studio or the artist) and the questions on your booking form. Deposits are under Payments.', href: '/dashboard/settings?tab=requests', status: '' },
-    { title: 'Consent form', body: 'The form clients sign before their appointment. Start from a template and change what you need.', href: '/dashboard/settings?tab=consent', status: facts?.consent_forms ? `${facts.consent_forms} ${facts.consent_forms === 1 ? 'form' : 'forms'}` : '' },
+    { title: 'Consent form', body: 'The form clients sign before their booking. Start from a template and change what you need.', href: '/dashboard/settings?tab=consent', status: facts?.consent_forms ? `${facts.consent_forms} ${facts.consent_forms === 1 ? 'form' : 'forms'}` : '' },
   ];
   return (
     <>

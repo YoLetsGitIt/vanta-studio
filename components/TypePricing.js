@@ -25,7 +25,8 @@ export function useTypePricing({ booking, artistId, duration, setDuration, setQu
   const [follow, setFollow] = useState(false); // the price follows the rate
   useEffect(() => { setTypeId(booking?.appointment_type_id ?? null); setFollow(false); }, [booking?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Only the artist's types; switching to one who doesn't offer the picked type unpicks it.
-  const offered = offeredBy(active, artistId, bookingKind(booking));
+  // A request with no session type yet is a tattoo request (piercings are always marked).
+  const offered = offeredBy(active, artistId, bookingKind(booking) ?? (booking?.id ? 'tattoo' : null));
   useEffect(() => {
     if (typeId && typeId !== initialId && !offered.some(t => t.id === typeId)) { setTypeId(null); setFollow(false); }
   }, [artistId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -80,7 +81,7 @@ export function TypeChips({ pricing }) {
     <div className={styles.box}>
       <div className={styles.head}>
         <span id="type-pricing-label" className={styles.title}>Quick fill</span>
-        <span id="type-pricing-hint" className={styles.boxHint}>Optional · fills in length, quote and deposit</span>
+        <span id="type-pricing-hint" className={styles.boxHint}>Optional · fills in length, price and deposit</span>
       </div>
       <div className={styles.types} role="radiogroup" aria-labelledby="type-pricing-label" aria-describedby="type-pricing-hint">
         {pricing.types.map(type => {
