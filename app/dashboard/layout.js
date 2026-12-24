@@ -12,6 +12,7 @@ import { initTheme } from '@/lib/theme';
 import { useLanguage, LanguageProvider } from '@/lib/i18n';
 import NewAppointmentPanel from '@/components/NewAppointmentPanel';
 import FeedbackHost from '@/components/FeedbackHost';
+import UpdateNotice from '@/components/UpdateNotice';
 import Dialog from '@/components/ui/Dialog';
 import { registerServiceWorker } from '@/lib/push';
 import { useHideHeaderOnScroll } from '@/lib/useHideHeaderOnScroll';
@@ -136,6 +137,7 @@ export default function DashboardLayout({ children }) {
   return (
     <LanguageProvider>
       <FeedbackHost />
+      <UpdateNotice />
       <DashboardShell>{children}</DashboardShell>
     </LanguageProvider>
   );
