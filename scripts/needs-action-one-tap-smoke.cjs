@@ -43,26 +43,26 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       // The job's own button on every row; no "Open".
       for (const [who, label] of [['Noah Patel', 'Confirm'], ['Ava Chen', 'Offer times'], ['Zoe Hart', /^Approve /], ['Mia Lee', 'Mark received'], ['Kai Tanaka', 'Approve']]) {
         const row = main.locator('li').filter({ hasText: who });
-        const names = await row.getByRole('button').evaluateAll(els => els.map(e => e.getAttribute('aria-label') || e.textContent));
-        const want = typeof label === 'string' ? n => n === `${label}: ${who}` : n => label.test(n) && n.endsWith(`: ${who}`);
+        const names = await row.getByRole('button').evaluateAll(els => els.map(e => e.textContent.trim()));
+        const want = typeof label === 'string' ? n => n === label : n => label.test(n);
         assert.equal(names.filter(want).length, 1, `${who}: ${label} in ${JSON.stringify(names)}`);
       }
       assert.equal(await main.getByRole('button', { name: /^Open/ }).count(), 0, 'No Open buttons');
       if (width >= 800) {
         // Done right there.
-        await main.locator('li').filter({ hasText: 'Zoe Hart' }).getByRole('button', { name: /^Approve .*: Zoe Hart$/ }).click();
+        await main.locator('li').filter({ hasText: 'Zoe Hart' }).getByRole('button', { name: /^Approve / }).click();
         await page.getByText('Moved. Zoe has been emailed the new time').waitFor();
-        await main.locator('li').filter({ hasText: 'Mia Lee' }).getByRole('button', { name: 'Mark received: Mia Lee', exact: true }).click();
+        await main.locator('li').filter({ hasText: 'Mia Lee' }).getByRole('button', { name: 'Mark received', exact: true }).click();
         await page.getByText('Deposit from Mia marked received').waitFor();
-        await main.locator('li').filter({ hasText: 'Kai Tanaka' }).getByRole('button', { name: 'Approve: Kai Tanaka', exact: true }).click();
+        await main.locator('li').filter({ hasText: 'Kai Tanaka' }).getByRole('button', { name: 'Approve', exact: true }).click();
         await page.getByText('Kai Tanaka has joined your studio').waitFor();
         // Open on the next step: Ava's request opens straight on Offer times.
-        await main.locator('li').filter({ hasText: 'Ava Chen' }).getByRole('button', { name: 'Offer times: Ava Chen', exact: true }).click();
+        await main.locator('li').filter({ hasText: 'Ava Chen' }).getByRole('button', { name: 'Offer times', exact: true }).click();
         await page.getByRole('dialog', { name: 'Offer times' }).waitFor();
         await page.getByRole('dialog', { name: 'Offer times' }).getByRole('button', { name: 'Cancel' }).click();
         await page.getByRole('button', { name: 'Close booking details' }).first().click();
         // Noah: one tap confirms.
-        await main.locator('li').filter({ hasText: 'Noah Patel' }).getByRole('button', { name: 'Confirm: Noah Patel', exact: true }).click();
+        await main.locator('li').filter({ hasText: 'Noah Patel' }).getByRole('button', { name: 'Confirm', exact: true }).click();
         await page.waitForFunction(() => true);
         for (let i = 0; i < 50 && !calls.includes('confirm noah'); i++) await page.waitForTimeout(100);
         assert.deepEqual(calls.sort(), ['approve kai', 'approve zoe', 'confirm noah', 'received mia payid']);

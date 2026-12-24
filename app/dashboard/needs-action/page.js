@@ -133,8 +133,7 @@ function Row({ item }) {
       {action.type === 'open' && !item.booking
         ? <Link href={item.href} className="studio-button studio-button--secondary studio-button--sm">{action.label}</Link>
         : (
-          <button type="button" className={`studio-button studio-button--sm${primary ? '' : ' studio-button--secondary'}`} onClick={act} disabled={busy}
-            aria-label={`${action.label}: ${item.title}`}>
+          <button type="button" className={`studio-button studio-button--sm${primary ? '' : ' studio-button--secondary'}`} onClick={act} disabled={busy}>
             {busy ? 'Saving…' : action.label}
           </button>
         )}
