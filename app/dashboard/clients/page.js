@@ -21,7 +21,7 @@ import Button from '@/components/ui/Button';
 import { Select } from '@/components/ui/Field';
 import MarketingConsent from '@/components/MarketingConsent';
 import ConsentSubmissionCard, { ConsentFlagNotice } from '@/components/ConsentSubmissionCard';
-import ClientTemplateSend from '@/components/marketing/ClientTemplateSend';
+import ClientEmailAction from '@/components/marketing/ClientEmailAction';
 import DuplicateClientsReview from '@/components/DuplicateClientsReview';
 import { Pill, Section, Fact, SkeletonBar, DetailSkeleton, PanelBackdrop, detailStyles } from '@/components/ui/DetailParts';
 
@@ -275,6 +275,8 @@ function ClientsInner() {
             const consent = client.email ? consents[client.email] : null;
             const clientSubs = client.email ? (submissionsByEmail[client.email] ?? []) : [];
             const consentStatus = getConsentStatus(consent, consentVersion, clientSubs, consentTemplates);
+            // A booking still to come: the latest booking date is after now.
+            const comingUp = Boolean(client.lastBooking && new Date(client.lastBooking) > new Date());
             return (
               <div
                 key={key}
@@ -300,7 +302,7 @@ function ClientsInner() {
                     <span style={s.clientName}>{client.name}</span>
                     {client.age != null && <span style={s.clientAge}>{client.age} yrs</span>}
                     {client.age != null && client.age < 18 && <span style={{ ...s.badge, ...s.badgeYellow }}>Under 18</span>}
-                    <ConsentBadge status={consentStatus} />
+                    <ConsentBadge status={consentStatus} comingUp={comingUp} />
                     <MarketingBadge marketing={marketingFor(client)} />
                     {client.imported && <span style={{ ...s.badge, ...s.badgeGrey }}>{t('clients_imported')}</span>}
                   </div>
@@ -416,9 +418,12 @@ function getConsentStatus(consent, currentVersion, submissions = [], templates =
   return 'outdated';
 }
 
-function ConsentBadge({ status }) {
+// Red only when it matters: no form (or an old one) with a booking still to come.
+// Without one there's nothing to act on, so no chip at all.
+function ConsentBadge({ status, comingUp }) {
   const { t } = useLanguage();
   if (status === 'current') return <span style={{ ...s.badge, ...s.badgeGreen }}>{t('clients_consented')}</span>;
+  if (!comingUp) return null;
   if (status === 'outdated') return <span style={{ ...s.badge, ...s.badgeYellow }}>{t('clients_outdated')}</span>;
   return <span style={{ ...s.badge, ...s.badgeRed }}>{t('clients_no_consent')}</span>;
 }
@@ -621,10 +626,18 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
   // Same rule as the client list, so the row and this panel always agree.
   const consentState = consentTemplates.length === 0 && submissions.length === 0 && !legacyConsent ? null
     : getConsentStatus(legacyConsent, consentVersion, submissions, consentTemplates);
-  const consentTone = { current: 'success', outdated: 'warning', none: 'danger' }[consentState];
-  const consentLabelText = { current: 'Consented', outdated: 'Consent outdated', none: 'Not consented' }[consentState];
+  const now = new Date();
+  const gone = b => ['cancelled', 'deposit_expired', 'rejected', 'completed'].includes(b.status) || b.outcome;
+  // The next booking still to come (with a time).
+  const nextBooking = [...client.bookings].filter(b => b.chosen_time && new Date(b.chosen_time) > now && !gone(b))
+    .sort((a, b) => new Date(a.chosen_time) - new Date(b.chosen_time))[0] ?? null;
+  // Red only with a booking to come; otherwise "No form yet" in grey.
+  const consentTone = { current: 'success', outdated: nextBooking ? 'warning' : null, none: nextBooking ? 'danger' : null }[consentState];
+  const consentLabelText = { current: 'Consented', outdated: 'Consent outdated', none: nextBooking ? 'Not consented' : 'No form yet' }[consentState];
   const router = useRouter();
-  const completedCount = client.bookings.filter(b => b.outcome === 'completed').length;
+  const spent = client.bookings.filter(b => b.outcome === 'completed').reduce((n, b) => n + (Number(b.final_price) || 0), 0);
+  const noShows = client.bookings.filter(b => b.outcome === 'no_show').length;
+  const shortDay = d => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: new Date(d).getFullYear() === now.getFullYear() ? undefined : 'numeric' });
   // The last time they were in: a session that has happened (not cancelled or a no-show).
   const lastVisit = sorted.find(b => b.chosen_time && new Date(b.chosen_time) <= new Date()
     && !['cancelled', 'deposit_expired', 'rejected'].includes(b.status) && b.outcome !== 'no_show')?.chosen_time ?? null;
@@ -640,19 +653,19 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
               <span style={s.panelTitle}>{client.name}</span>
               {age != null && age < 18 && <Pill tone="warning">Under 18</Pill>}
             </div>
-            {client.bookings.length === 0 && age == null ? (
+            {client.bookings.length === 0 ? (
               <span style={s.headerStatLabel}>No bookings yet</span>
             ) : (
-              <dl style={s.headerStats}>
+              <dl className="studio-client-numbers" style={s.headerStats}>
                 {[
-                  age != null && [age, 'Age'],
-                  [client.bookings.length, client.bookings.length === 1 ? 'Session' : 'Sessions'],
-                  [completedCount, 'Completed'],
-                  lastVisit && [new Date(lastVisit).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: new Date(lastVisit).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }), 'Last visit'],
-                ].filter(Boolean).map(([value, label], i) => (
+                  [nextBooking ? shortDay(nextBooking.chosen_time) : 'None', 'Next booking'],
+                  [lastVisit ? shortDay(lastVisit) : 'None', 'Last visit'],
+                  [`$${spent.toLocaleString('en-AU', { maximumFractionDigits: spent % 1 ? 2 : 0, minimumFractionDigits: spent % 1 ? 2 : 0 })}`, 'Total spent'],
+                  [noShows, noShows === 1 ? 'No-show' : 'No-shows', noShows > 0],
+                ].map(([value, label, warn], i) => (
                   <div key={label} style={{ ...s.headerStat, ...(i > 0 ? s.headerStatDivided : { paddingLeft: 0 }) }}>
                     <dt style={s.headerStatLabel}>{label}</dt>
-                    <dd style={s.headerStatValue}>{value}</dd>
+                    <dd style={{ ...s.headerStatValue, ...(warn ? { color: 'var(--color-danger)' } : null), ...(value === 'None' ? { color: 'var(--text-muted)' } : null) }}>{value}</dd>
                   </div>
                 ))}
               </dl>
@@ -689,7 +702,12 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
         </Section>
         ) : (
         <Section title="Contact" aside={<button type="button" style={detailStyles.textLink} onClick={() => setEditingContact(true)}>Edit</button>}>
-          <Fact label="Email">{client.email || <span style={{ color: 'var(--text-muted)' }}>{t('clients_no_email')}</span>}</Fact>
+          <Fact label="Email">{client.email
+            ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                {client.email}
+                <ClientEmailAction key={clientKey} clientKey={clientKey} name={client.name} email={client.email} marketing={marketing} />
+              </span>
+            : <span style={{ color: 'var(--text-muted)' }}>{t('clients_no_email')}</span>}</Fact>
           <Fact label="Phone">
             {client.phone ? (
               <button onClick={() => { const a = document.createElement('a'); a.href = `sms:${client.phone}`; a.click(); }} style={s.phoneBtn}>
@@ -712,10 +730,12 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
           const needsForm = Boolean(template && client.email && (consentState === 'none' || consentState === 'outdated'));
           const who = (client.name ?? '').trim().split(/\s+/)[0] || 'This client';
           return (
-            <Section title="Consent" aside={consentState && <Pill tone={consentTone}>{consentLabelText}</Pill>}>
+            <Section title="Consent" aside={consentState && <Pill tone={consentTone ?? undefined}>{consentLabelText}</Pill>}>
               {needsForm && (
                 <p style={{ ...detailStyles.hint, margin: 0, lineHeight: 1.45 }}>
-                  {consentState === 'outdated' ? `${who} signed an older version of your form. Send the current one before their next session.` : `${who} hasn’t signed a consent form yet.`}
+                  {consentState === 'outdated'
+                    ? `${who} signed an older version of your form.${nextBooking ? ` Send the current one before ${shortDay(nextBooking.chosen_time)}.` : ''}`
+                    : nextBooking ? `${who} hasn’t signed a consent form for ${shortDay(nextBooking.chosen_time)} yet.` : `${who} hasn’t signed a consent form. They’ll need one before their next booking.`}
                 </p>
               )}
               <ConsentFlagNotice submissions={submissions} />
@@ -749,9 +769,6 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
           </Section>
         )}
 
-        <Section title="Send an email">
-          <ClientTemplateSend key={clientKey} clientKey={clientKey} email={client.email} marketing={marketing} />
-        </Section>
 
         {/* Client profile hidden for now.
         <Section title={t('clients_profile')}>
@@ -1190,7 +1207,7 @@ const s = {
     color: 'var(--color-info)', fontSize: '1.35rem', fontWeight: 700,
     boxShadow: '0 1px 2px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.35)',
   },
-  headerStats: { display: 'flex', margin: 0 },
+  headerStats: { display: 'flex', flexWrap: 'wrap', rowGap: '0.6rem', margin: 0 },
   headerStat: { display: 'flex', flexDirection: 'column-reverse', gap: '0.15rem', padding: '0 0.85rem', whiteSpace: 'nowrap' },
   headerStatDivided: { borderLeft: '1px solid var(--border)' },
   headerStatValue: { margin: 0, fontSize: '1.2rem', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', lineHeight: 1.15 },

@@ -831,3 +831,9 @@
   .studio-booking-detail .studio-bdp-more[aria-expanded="true"] .studio-bdp-more-chevron { transform: rotate(90deg); }
   @media (prefers-reduced-motion: reduce) { .studio-booking-detail .studio-bdp-more-chevron { transition: none; } }
 }
+
+/* Client panel numbers: two by two on phones, no dividers at the start of a row. */
+@media (max-width: 600px) {
+  .studio-client-numbers { display: grid !important; grid-template-columns: repeat(2, minmax(0, max-content)); column-gap: 1.5rem; }
+  .studio-client-numbers > div { padding: 0 !important; border-left: 0 !important; }
+}
