@@ -58,7 +58,7 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
         await sheet.getByRole('menuitem', { name: 'Cancel booking' }).waitFor();
         await page.keyboard.press('Escape');
         await sheet.waitFor({ state: 'hidden' });
-        await panel.getByRole('button', { name: /Mark complete/ }).waitFor();
+        await panel.getByRole('button', { name: /Mark as Complete/ }).waitFor();
         await more.click();
         await panel.getByText('Timeline').first().waitFor();
         await panel.getByText('Marketing').first().waitFor();
@@ -71,7 +71,7 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
         assert.equal(await visible('Timeline'), true);
         assert.equal(await visible(/Its length is recorded/), true);
         // One next step, said in a sentence; No show and Cancel wait under More, as on phones.
-        await panel.getByRole('button', { name: /Mark complete/ }).waitFor();
+        await panel.getByRole('button', { name: /Mark as Complete/ }).waitFor();
         await page.locator('.studio-bdp-next', { hasText: 'The session time has passed' }).waitFor();
         assert.equal(await panel.getByRole('button', { name: /No show/ }).count(), 0);
         await page.getByRole('button', { name: 'More actions' }).click();

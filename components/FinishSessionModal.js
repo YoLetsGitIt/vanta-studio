@@ -10,14 +10,9 @@ import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
 import { getStudioBooking, getStudioFinishTypes, prepareWorkPhoto, uploadStudioWorkPhoto } from '@/lib/api';
 import { formatMoney, priceFor } from '@/lib/appointmentTypes';
+import PaymentMethodPicker, { paymentRow } from '@/components/PaymentMethodPicker';
 import styles from './FinishSessionModal.module.css';
 
-const METHODS = [
-  { value: 'cash', label: 'Cash' },
-  { value: 'card', label: 'Card / POS' },
-  { value: 'bank_transfer', label: 'Bank Transfer' },
-  { value: 'afterpay', label: 'Afterpay' },
-];
 const STEP = 15;
 const MAX_AFTERCARE = 10000; // as the backend: catches a typo
 const AFTERCARE_ANSWERS = [['sold', 'Sold'], ['not_sold', 'Not sold'], ['not_recorded', 'Not recorded']];
@@ -39,9 +34,6 @@ function initialLength(start, now) {
   return clampLength(Math.round((now - start) / 60000 / STEP) * STEP);
 }
 const timeOf = d => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
-
-let nextSplit = 0;
-const newSplit = () => ({ key: ++nextSplit, method: '', amount: '' });
 
 // Loads the whole booking first (lists only have a summary), falling back to what was given.
 export default function FinishSessionModal({ bookingId, booking: given = null, ...rest }) {
@@ -77,7 +69,7 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
     ?? initialLength(sessionStart, Math.min(Date.now(), sessionUntil?.getTime() ?? Infinity)), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [minutes, setMinutes] = useState(firstLength);
   const [finalPrice, setFinalPrice] = useState(startPrice > 0 ? priceText(Number(startPrice)) : '');
-  const [splits, setSplits] = useState(() => [newSplit()]);
+  const [splits, setSplits] = useState(() => [paymentRow()]);
   const [presets, setPresets] = useState([]);
   const [rates, setRates] = useState(null);
   const [loading, setLoading] = useState(Boolean(bookingId));
@@ -297,18 +289,17 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
               <span aria-hidden="true">$</span>
               <input id="finish-price" inputMode="decimal" placeholder="0.00" value={finalPrice} onChange={e => { setFinalPrice(e.target.value); setError(''); }} />
             </div>
-            {depositPaid != null && (
-              <div className={styles.balance} data-state={paidInFull ? 'paid' : over ? 'over' : undefined}>
-                <div className={styles.balanceRow}><span>Final price</span><strong>{total > 0 ? formatMoney(total) : '—'}</strong></div>
+            {total > 0 && (
+              <div className={styles.balance} data-state={paidInFull ? 'paid' : over ? 'over' : undefined} aria-label="What’s left to collect">
+                <div className={styles.balanceRow}><span>Price</span><strong>{formatMoney(total)}</strong></div>
                 <div className={styles.balanceRow}>
-                  <span>Deposit paid{depositPaidAt ? ` · ${new Date(depositPaidAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : ''}</span>
-                  <strong className={styles.paid}>−{formatMoney(depositPaid)}</strong>
+                  <span>{depositPaid != null ? `Deposit paid${depositPaidAt ? ` · ${new Date(depositPaidAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : ''}` : 'Deposit'}</span>
+                  {depositPaid != null ? <strong className={styles.paid}>−{formatMoney(depositPaid)}</strong> : <strong>None</strong>}
                 </div>
                 <div className={styles.balanceTotal}>
-                  <span>{over ? 'Over the price by' : 'Left to pay'}</span>
-                  {paidInFull ? <strong className={styles.paid}>✓ Paid in full</strong> : <strong>{total > 0 ? formatMoney(Math.abs(balance)) : '—'}</strong>}
+                  <span>{over ? 'Over the price by' : 'Left to collect'}</span>
+                  {paidInFull ? <strong className={styles.paid}>✓ Paid in full</strong> : <strong>{formatMoney(Math.abs(balance))}</strong>}
                 </div>
-                {!(total > 0) && <p className={styles.hint}>Enter the final price to see the balance.</p>}
               </div>
             )}
           </section>
@@ -316,31 +307,9 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
           {isFree ? <p className={styles.hint}>Free session. There’s no payment to record.</p> : (
             <section className={styles.section}>
               <h3 className={styles.label} id="finish-method">Payment method</h3>
-              {splits.map((s, i) => (
-                <div key={s.key} className={styles.split}>
-                  <select aria-label={multi ? `Payment method ${i + 1}` : 'Payment method'} value={s.method}
-                    onChange={e => { const v = e.target.value; setSplits(all => all.map(x => (x.key === s.key ? { ...x, method: v } : x))); setError(''); }}>
-                    <option value="">Select…</option>
-                    {METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-                  </select>
-                  {multi && <>
-                    <div className={`${styles.money} ${styles.amount}`}>
-                      <span aria-hidden="true">$</span>
-                      <input aria-label={`Payment split amount ${i + 1}`} inputMode="decimal" placeholder="0.00" value={s.amount}
-                        onChange={e => { const v = e.target.value; setSplits(all => all.map(x => (x.key === s.key ? { ...x, amount: v } : x))); }} />
-                    </div>
-                    <button type="button" className={styles.remove} aria-label={`Remove payment method ${i + 1}`} onClick={() => setSplits(all => all.filter(x => x.key !== s.key))}>×</button>
-                  </>}
-                </div>
-              ))}
-              {multi && total > 0 && (
-                <p className={styles.hint} data-bad={!balanced || undefined}>
-                  {balanced ? `✓ Splits total $${splitsTotal.toFixed(2)}` : `Splits total $${splitsTotal.toFixed(2)} of $${total.toFixed(2)}`}
-                </p>
-              )}
-              <button type="button" className={styles.add} onClick={() => setSplits(all => [...(all.length === 1 ? [{ ...all[0], amount: finalPrice }] : all), newSplit()])}>
-                + Add payment method
-              </button>
+              <PaymentMethodPicker splits={splits} total={total} labelledBy="finish-method"
+                onChange={rows => { setSplits(rows); setError(''); }} />
+              {multi && depositPaid != null && total > 0 && <p className={styles.hint}>Split the whole {formatMoney(total)}, deposit included.</p>}
             </section>
           )}
 

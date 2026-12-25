@@ -550,7 +550,7 @@
   .studio-booking-detail .studio-detail-section > :first-child { flex-wrap: wrap; row-gap: 6px; }
 }
 @media (max-width: 400px) {
-  /* Room for "Mark complete" beside "No show": the tick goes. */
+  /* Room for "Mark as Complete" beside "No show": the tick goes. */
   .studio-booking-detail .studio-bdp-action--main > svg { display: none; }
 }
 

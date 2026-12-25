@@ -1258,7 +1258,7 @@ function EarningsPanel({ artist, requirement, onClose }) {
   }
 
   function fmtMethod(m) {
-    return ({ cash: 'Cash', bank_transfer: 'Bank transfer', card: 'Card', afterpay: 'Afterpay', online: 'Online' })[m] ?? m;
+    return ({ cash: 'Cash', bank_transfer: 'Transfer', card: 'Card', afterpay: 'Afterpay', online: 'Online' })[m] ?? m;
   }
 
   function SplitGroup({ label, splits }) {

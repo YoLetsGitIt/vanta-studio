@@ -42,7 +42,7 @@ function png() {
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/appointments?booking=fin-1`, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: 'Mark complete' }).first().click();
+      await page.getByRole('button', { name: 'Mark as Complete' }).first().click();
       const dialog = page.getByRole('dialog', { name: 'Mark as Complete' });
       await dialog.getByText('Record how long it took and how it was paid.').waitFor();
 
@@ -50,7 +50,7 @@ function png() {
       await dialog.getByRole('button', { name: /^Small tattoo, 2 hr · \$300\. Change$/ }).waitFor();
       assert.equal(await dialog.getByLabel('Session length').inputValue(), '120');
       assert.equal(await dialog.getByLabel('Final price').inputValue(), '300');
-      await dialog.getByText('Left to pay').waitFor();
+      await dialog.getByText('Left to collect').waitFor();
       assert.ok(await dialog.getByText('$200', { exact: true }).isVisible(), `${width}: 300 - 100 deposit`);
       await page.getByRole('status').filter({ hasText: 'Choose how the client paid.' }).waitFor();
       assert.ok(await dialog.getByRole('button', { name: 'Confirm' }).isDisabled(), `${width}: confirm waits`);
@@ -66,15 +66,20 @@ function png() {
       await dialog.getByText('5 hr', { exact: true }).waitFor();
       assert.equal(await dialog.getByLabel('Final price').inputValue(), '750', `${width}: 5 h × $150`);
 
-      // Paid partly by card, partly cash.
-      await dialog.getByLabel('Payment method', { exact: true }).selectOption('card');
-      await dialog.getByRole('button', { name: '+ Add payment method' }).click();
-      await dialog.getByLabel('Payment method 2', { exact: true }).selectOption('cash');
-      await dialog.getByLabel('Payment split amount 1').fill('500');
-      await dialog.getByLabel('Payment split amount 2').fill('200');
+      // Payment as buttons. Paid partly by card, partly cash: Split, and the other row takes what's left.
+      const methods = dialog.getByRole('group', { name: 'Payment method' });
+      for (const name of ['Card', 'Cash', 'Transfer', 'Afterpay', 'Split']) await methods.getByRole('button', { name, exact: true }).waitFor();
+      await methods.getByRole('button', { name: 'Card', exact: true }).click();
+      assert.equal(await methods.getByRole('button', { name: 'Card', exact: true }).getAttribute('aria-pressed'), 'true');
+      await methods.getByRole('button', { name: 'Split', exact: true }).click();
+      assert.equal(await dialog.getByLabel('Payment 1 method').inputValue(), 'card', `${width}: split keeps the method chosen`);
+      await dialog.getByLabel('Payment 2 method').selectOption('cash');
+      await dialog.getByLabel('Payment 1 amount').fill('500');
+      assert.equal(await dialog.getByLabel('Payment 2 amount').inputValue(), '250', `${width}: the rest goes on the other row`);
+      await dialog.getByLabel('Payment 2 amount').fill('200');
       await page.getByRole('status').filter({ hasText: 'Payments need to add up to the final price.' }).waitFor();
-      await dialog.getByLabel('Payment split amount 2').fill('250');
-      await dialog.getByText('✓ Splits total $750.00').waitFor();
+      await dialog.getByLabel('Payment 2 amount').fill('250');
+      await dialog.getByText('✓ Adds up to $750.00').waitFor();
 
       // Sold aftercare? Off to start; on, Confirm waits for how much.
       const aftercare = dialog.getByRole('group', { name: 'Sold aftercare?' });

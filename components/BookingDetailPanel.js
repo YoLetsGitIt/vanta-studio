@@ -10,6 +10,7 @@ import ChangeArtistModal from '@/components/ChangeArtistModal';
 import SendQuoteModal from '@/components/SendQuoteModal';
 import EditBookingModal from '@/components/EditBookingModal';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
+import { paymentLabel } from '@/components/PaymentMethodPicker';
 import { useBookingManagement } from '@/lib/bookingManagement';
 import { useConsentDelivery } from '@/lib/consentDelivery';
 import { useState, useEffect, useRef } from 'react';
@@ -34,8 +35,8 @@ import { Pill, Section, Fact, SkeletonBar, DetailSkeleton, PanelBackdrop, detail
 import ConsentSubmissionCard, { ConsentFlagNotice } from '@/components/ConsentSubmissionCard';
 import { describeAvailability } from '@/lib/availability';
 import panelLayout from '@/components/ui/DetailPanelLayout.module.css';
+const paidMoney = n => `$${Number(n).toLocaleString('en-AU', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
-const PAYMENT_LABELS = { cash: 'Cash', card: 'Card / POS', bank_transfer: 'Bank Transfer', afterpay: 'Afterpay' };
 
 // What the email provider says happened to the offer email.
 const OFFER_EMAIL_STATUS = {
@@ -1333,72 +1334,49 @@ export default function BookingDetailPanel({
                 </span>
               )}
             </div>
-            {showCompleted && paymentMethod && <Fact label={t('bdp_payment')}>{paymentMethod.split(',').map(m => PAYMENT_LABELS[m] ?? m).join(', ')}</Fact>}
-            {showCompleted && paymentSplits !== null && (() => {
-              const artistSplits = paymentSplits.filter(s => s.recorded_by === 'artist');
-              const studioSplits = paymentSplits.filter(s => s.recorded_by === 'studio');
-              const artistTotal  = artistSplits.reduce((n, s) => n + (s.amount ?? 0), 0);
-              const studioTotal  = studioSplits.reduce((n, s) => n + (s.amount ?? 0), 0);
-              const free = Number(finalPrice) === 0 && finalPrice != null;
-              const recorded = (splits, total) => (
-                <span style={{ fontSize: '0.875rem', color: 'var(--color-success)', fontWeight: 700, textAlign: 'right' }}>
-                  ✓ ${total.toFixed(2)}
-                  {splits.length > 1
-                    ? ` (${splits.map(s => PAYMENT_LABELS[s.method] ?? s.method).join(', ')})`
-                    : ` · ${PAYMENT_LABELS[splits[0].method] ?? splits[0].method}`}
-                </span>
+            {showCompleted && (() => {
+              // One line for what was paid ("Paid $600 · Card"). The artist/studio check is
+              // only for studios that chose "Studio and artist".
+              const splitsOf = who => (paymentSplits ?? []).filter(s => s.recorded_by === who);
+              const artistSplits = splitsOf('artist'), studioSplits = splitsOf('studio');
+              const sum = list => list.reduce((n, s) => n + (Number(s.amount) || 0), 0);
+              const methods = list => [...new Set(list.map(s => paymentLabel(s.method)))].join(', ');
+              const free = finalPrice != null && Number(finalPrice) === 0;
+              const shown = studioSplits.length ? studioSplits : artistSplits;
+              const paidLine = shown.length ? `Paid ${paidMoney(sum(shown))} · ${methods(shown)}`
+                : free ? 'Free · nothing to pay'
+                : paymentMethod && finalPrice != null ? `Paid ${paidMoney(Number(finalPrice))} · ${paymentMethod.split(',').map(paymentLabel).join(', ')}`
+                : null;
+              const both = recordingRule === 'both';
+              // The studio records it unless only the artist does (or they did, where one is enough).
+              const studioRecords = !(artistSplits.length && !studioSplits.length && (recordingRule === 'artist_only' || recordingRule === 'either'));
+              const studioStill = recordingRule === 'studio_only' && !studioSplits.length && artistSplits.length > 0;
+              const check = (label, list) => (
+                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={p.factLabel}>{label}</span>
+                  {list.length
+                    ? <span style={{ fontSize: '0.875rem', color: 'var(--color-success)', fontWeight: 700, textAlign: 'right' }}>✓ {paidMoney(sum(list))} · {methods(list)}</span>
+                    : <span style={{ fontSize: '0.875rem', color: free ? 'var(--text-muted)' : 'var(--color-danger)', fontWeight: 600 }}>{free ? 'Free' : 'Not recorded yet'}</span>}
+                </div>
               );
-              if (recordingRule === 'either') {
-                // Studio or artist: one recording is enough, so show the one there is.
-                const by = studioSplits.length ? 'studio' : artistSplits.length ? 'artist' : null;
-                const splits = by === 'studio' ? studioSplits : artistSplits;
-                return (
-                  <div style={p.outcomeSub}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                      <span style={p.factLabel}>{by ? `Recorded by ${by === 'studio' ? 'the studio' : 'the artist'}` : 'Payment recorded'}</span>
-                      {by ? recorded(splits, by === 'studio' ? studioTotal : artistTotal)
-                        : free ? <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontWeight: 600 }}>Free</span>
-                        : <span style={{ fontSize: '0.875rem', color: 'var(--color-danger)', fontWeight: 600 }}>{t('bdp_not_recorded')}</span>}
-                    </div>
-                    {!by && !free && <span style={p.hint}>The studio or the artist can record it. One is enough.</span>}
-                    {by !== 'artist' && (
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
-                        <Button size="sm" variant={by || free ? 'secondary' : 'primary'} onClick={() => setRecordOpen(true)}>
-                          {by === 'studio' ? 'Edit payment' : 'Record payment'}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                );
-              }
               return (
                 <div style={p.outcomeSub}>
-                  <span style={p.subLabel}>{t('bdp_payment_recordings')}</span>
-                  {[
-                    { label: t('bdp_artist'), splits: artistSplits, total: artistTotal },
-                    { label: 'Studio', splits: studioSplits, total: studioTotal },
-                  ].map(({ label, splits, total }) => (
-                    <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                      <span style={p.factLabel}>{label}</span>
-                      {splits.length > 0 ? (
-                        <span style={{ fontSize: '0.875rem', color: 'var(--color-success)', fontWeight: 700, textAlign: 'right' }}>
-                          ✓ ${total.toFixed(2)}
-                          {splits.length > 1
-                            ? ` (${splits.map(s => PAYMENT_LABELS[s.method] ?? s.method).join(', ')})`
-                            : ` · ${PAYMENT_LABELS[splits[0].method] ?? splits[0].method}`}
-                        </span>
-                      ) : (
-                        Number(finalPrice) === 0 && finalPrice != null
-                          ? <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontWeight: 600 }}>Free</span>
-                          : <span style={{ fontSize: '0.875rem', color: 'var(--color-danger)', fontWeight: 600 }}>{t('bdp_not_recorded')}</span>
-                      )}
-                    </div>
-                  ))}
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
-                    <Button size="sm" variant={studioSplits.length || (finalPrice != null && Number(finalPrice) === 0) ? 'secondary' : 'primary'} onClick={() => setRecordOpen(true)}>
-                      {studioSplits.length ? 'Edit payment' : 'Record payment'}
-                    </Button>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.95rem', fontWeight: 700, color: paidLine ? 'var(--text)' : 'var(--color-warning)' }}>
+                      {paidLine ?? 'Payment to record'}
+                    </span>
+                    {paymentSplits !== null && studioRecords && (
+                      <Button size="sm" variant={paidLine && !studioStill ? 'secondary' : 'primary'} onClick={() => setRecordOpen(true)}>
+                        {studioSplits.length || (paidLine && !studioStill) ? 'Edit payment' : 'Record payment'}
+                      </Button>
+                    )}
                   </div>
+                  {studioStill && <span style={p.hint}>Recorded by the artist. Record it here too: your studio records every payment.</span>}
+                  {both && paymentSplits !== null && !free && <>
+                    <span style={p.subLabel}>Both record it</span>
+                    {check(t('bdp_artist'), artistSplits)}
+                    {check('Studio', studioSplits)}
+                  </>}
                 </div>
               );
             })()}

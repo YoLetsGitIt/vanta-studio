@@ -1,0 +1,39 @@
+/* Card · Cash · Transfer · Afterpay · Split, as one segmented row. */
+.picker { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.methods {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px;
+  box-sizing: border-box; min-height: 48px; padding: 3px;
+  border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-input);
+}
+.methods button {
+  min-height: 40px; padding: 0 0.2rem; border: 0; border-radius: 7px; white-space: nowrap;
+  background: transparent; color: var(--text-secondary);
+  font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: background 120ms, color 120ms;
+}
+@media (hover: hover) and (pointer: fine) { .methods button:hover { color: var(--text); } }
+.methods button[aria-pressed='true'] {
+  background: var(--bg-modal); color: var(--text); font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%), 0 0 0 1px var(--border);
+}
+.methods button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+/* Narrow phones: three over two, so the words never clip. */
+@media (max-width: 440px) {
+  .methods { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .methods button { grid-column: span 2; }
+  .methods button:nth-child(4), .methods button:nth-child(5) { grid-column: span 3; }
+}
+
+.rows { display: flex; flex-direction: column; gap: 0.5rem; }
+.row { display: flex; gap: 0.5rem; align-items: stretch; }
+.row select { flex: 1; min-width: 0; min-height: 48px; padding: 0 0.8rem; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--bg-input); color: var(--text); font: inherit; font-size: 1rem; }
+.amount { display: flex; align-items: center; gap: 0.35rem; width: 7.5rem; flex: 0 0 auto; padding: 0 0.75rem; min-height: 48px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--bg-input); color: var(--text-muted); font-weight: 600; box-sizing: border-box; }
+.amount input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 1rem; font-weight: 600; outline: none; }
+.amount:focus-within { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 3px; }
+.amount input:focus-visible { outline: none !important; }
+.remove { flex: 0 0 44px; height: 44px; align-self: center; border: 0; border-radius: 50%; background: var(--bg-input); color: var(--text-muted); font-size: 1.1rem; cursor: pointer; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.add { min-height: 44px; padding: 0 0.25rem; border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.sum { font-size: 0.82rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.sum[data-bad] { color: var(--color-danger); }

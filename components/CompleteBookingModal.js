@@ -1,18 +1,12 @@
 'use client';
-import { useState, useEffect, useId } from 'react';
+import { useState, useId } from 'react';
 import { useLanguage } from '@/lib/i18n';
 import { elapsedLabel, suggestedMinutes } from '@/lib/walkin-length.mjs';
 import Dialog from '@/components/ui/Dialog';
-import Button, { IconButton } from '@/components/ui/Button';
+import Button from '@/components/ui/Button';
 import Field, { Input, Select } from '@/components/ui/Field';
 import FinishSessionModal from '@/components/FinishSessionModal';
-
-const PAYMENT_METHODS = [
-  { value: 'cash', label: 'Cash' },
-  { value: 'card', label: 'Card / POS' },
-  { value: 'bank_transfer', label: 'Bank Transfer' },
-  { value: 'afterpay', label: 'Afterpay' },
-];
+import PaymentMethodPicker, { paymentRow } from '@/components/PaymentMethodPicker';
 
 // mode="record": record what was paid for a booking that's already completed (no
 // follow-up option); initialSplits prefill a correction. openSince: when a walk-in whose
@@ -32,53 +26,26 @@ function PaymentModal({ outcome = 'completed', mode = 'complete', initialPrice, 
   const { t } = useLanguage();
   const id = useId();
   const [finalPrice, setFinalPrice] = useState(initialPrice > 0 ? String(initialPrice) : '');
-  const [splits, setSplits] = useState(() => initialSplits?.length ? initialSplits.map(s => ({ method: s.method, amount: String(s.amount) })) : [{ method: '', amount: '' }]);
+  // One method pays the whole price; Split gives each method its amount.
+  const [splits, setSplits] = useState(() => (initialSplits?.length > 1
+    ? initialSplits.map(s => paymentRow(s.method, s.amount))
+    : [paymentRow(initialSplits?.[0]?.method ?? '')]));
   const [followUp, setFollowUp] = useState(false);
   const [minutes, setMinutes] = useState(() => (openSince ? suggestedMinutes(openSince, Date.now(), openUntil) : 0));
   const [error, setError] = useState('');
-  // While there's a single payment method and its amount hasn't been hand-edited,
-  // keep it mirroring Final Price so the user never has to type the number twice.
-  const [amountAutoLinked, setAmountAutoLinked] = useState(!initialSplits?.length);
   const recording = mode === 'record';
+  const labelId = `${id}-method`;
 
   const isNoShow = outcome === 'no_show';
-
-  function updateSplit(idx, field, value) {
-    setSplits(prev => prev.map((s, i) => {
-      if (i !== idx) return s;
-      const next = { ...s, [field]: value };
-      if (field === 'method' && prev.length === 1 && amountAutoLinked) {
-        next.amount = finalPrice;
-      }
-      return next;
-    }));
-    if (field === 'amount') setAmountAutoLinked(false);
-  }
-
-  // Single payment method: keep its amount synced to Final Price as it changes,
-  // as long as the user hasn't manually overridden the amount.
-  useEffect(() => {
-    setSplits(prev => (prev.length === 1 && prev[0].method && amountAutoLinked)
-      ? [{ ...prev[0], amount: finalPrice }]
-      : prev);
-  }, [finalPrice, amountAutoLinked]);
-
-  function addSplit() {
-    setSplits(prev => [...prev, { method: '', amount: '' }]);
-  }
-
-  function removeSplit(idx) {
-    setSplits(prev => prev.filter((_, i) => i !== idx));
-  }
 
   const total = parseFloat(finalPrice) || 0;
   // $0 typed in: a free session has no payment to record.
   const isFree = !recording && finalPrice.trim() !== '' && Number(finalPrice) === 0;
   const splitsTotal = splits.reduce((sum, s) => sum + (parseFloat(s.amount) || 0), 0);
   const multiSplit = splits.length > 1;
-  const showBalance = multiSplit && total > 0;
-  const diff = Math.abs(total - splitsTotal);
-  const balanced = diff < 0.01;
+  const balanced = Math.abs(total - splitsTotal) < 0.01;
+  const deposit = Number(depositAmount) > 0 ? Number(depositAmount) : null;
+  const left = total - (deposit ?? 0);
 
   function handleSubmit() {
     if (saving) return;
@@ -86,15 +53,18 @@ function PaymentModal({ outcome = 'completed', mode = 'complete', initialPrice, 
 
     if (isFree) { setError(''); onConfirm(0, [], followUp, openSince ? minutes : null); return; }
 
-    const filled = splits.filter(s => s.method && s.amount !== '');
-    if (filled.length === 0) { setError('Please select a payment method.'); return; }
-    for (const s of filled) {
-      if (isNaN(parseFloat(s.amount)) || parseFloat(s.amount) <= 0) {
-        setError('All payment amounts must be greater than 0.'); return;
-      }
+    if (!multiSplit) {
+      if (!splits[0].method) { setError('Choose how the client paid.'); return; }
+      if (!(total > 0)) { setError('Enter the final price.'); return; }
     }
-    if (multiSplit && total > 0 && !balanced) {
-      setError(`Split amounts total $${splitsTotal.toFixed(2)} but final price is $${total.toFixed(2)}.`); return;
+    const filled = multiSplit
+      ? splits.filter(s => s.method || s.amount !== '')
+      : [{ method: splits[0].method, amount: String(total) }];
+    if (multiSplit) {
+      if (!filled.length) { setError('Choose how the client paid.'); return; }
+      if (filled.some(s => !s.method)) { setError('Choose a method for each payment.'); return; }
+      if (filled.some(s => !(parseFloat(s.amount) > 0))) { setError('Enter an amount for each payment.'); return; }
+      if (total > 0 && !balanced) { setError(`Payments add up to $${splitsTotal.toFixed(2)}, not the final price of $${total.toFixed(2)}.`); return; }
     }
 
     setError('');
@@ -127,17 +97,6 @@ function PaymentModal({ outcome = 'completed', mode = 'complete', initialPrice, 
         </>
       )}
     >
-      {!isNoShow && depositAmount != null && (
-        <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)',
-          padding: 'var(--space-3) var(--space-4)', marginBottom: 'var(--space-4)',
-          background: 'var(--bg-input)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)',
-        }}>
-          <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-muted)' }}>Deposit</span>
-          <span style={{ fontWeight: 700 }}>${Number(depositAmount).toFixed(2)}</span>
-        </div>
-      )}
-
       {!isNoShow && (
         <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
           {openSince && (
@@ -163,55 +122,31 @@ function PaymentModal({ outcome = 'completed', mode = 'complete', initialPrice, 
             </Field>
           </div>
 
-          {isFree && <p role="status" style={{ margin: '0 0 var(--space-4)', fontSize: '0.875rem', color: 'var(--text-muted)' }}>Free session. There’s no payment to record.</p>}
-          {!isFree && <fieldset style={{ border: 0, padding: 0, margin: '0 0 var(--space-4)', minWidth: 0 }}>
-            <legend style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>
-              {t('complete_payment_method')} <span aria-hidden="true" style={{ color: 'var(--color-danger)' }}>*</span>
-            </legend>
-            {splits.map((split, idx) => (
-              <div key={idx} style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-2)', alignItems: 'center' }}>
-                <Select
-                  aria-label={`${t('complete_payment_method')} ${idx + 1}`}
-                  aria-required="true"
-                  aria-describedby={error ? `${id}-error` : undefined}
-                  value={split.method}
-                  onChange={e => updateSplit(idx, 'method', e.target.value)}
-                  style={{ flex: 2, minWidth: 0 }}
-                >
-                  <option value="">Select…</option>
-                  {PAYMENT_METHODS.map(method => <option key={method.value} value={method.value}>{method.label}</option>)}
-                </Select>
-                <Input
-                  aria-label={`Payment amount ${idx + 1}`}
-                  aria-describedby={error ? `${id}-error` : undefined}
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  placeholder="Amount"
-                  value={split.amount}
-                  onChange={e => updateSplit(idx, 'amount', e.target.value)}
-                  style={{ flex: 1, minWidth: 0 }}
-                />
-                {splits.length > 1 && (
-                  <IconButton variant="ghost" onClick={() => removeSplit(idx)} aria-label={`Remove payment ${idx + 1}`}>
-                    <span aria-hidden="true">×</span>
-                  </IconButton>
-                )}
-              </div>
-            ))}
+          {total > 0 && deposit != null && (
+            <div aria-label="What’s left to collect" style={{
+              display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 6, columnGap: 'var(--space-3)', fontVariantNumeric: 'tabular-nums',
+              padding: 'var(--space-3) var(--space-4)', marginBottom: 'var(--space-4)',
+              background: 'var(--bg-input)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', fontSize: '0.875rem',
+            }}>
+              <span style={{ color: 'var(--text-muted)' }}>Price</span><span style={{ fontWeight: 600, textAlign: 'right' }}>${total.toFixed(2)}</span>
+              <span style={{ color: 'var(--text-muted)' }}>Deposit paid</span><span style={{ fontWeight: 600, textAlign: 'right', color: 'var(--color-success)' }}>−${deposit.toFixed(2)}</span>
+              <span style={{ fontWeight: 600 }}>{left < -0.005 ? 'Over the price by' : 'Left to collect'}</span>
+              <span style={{ fontWeight: 700, textAlign: 'right', fontSize: '1rem' }}>{Math.abs(left) < 0.005 ? '✓ Paid in full' : `$${Math.abs(left).toFixed(2)}`}</span>
+            </div>
+          )}
 
-            {showBalance && (
-              <p role="status" style={{ fontSize: '0.875rem', margin: 'var(--space-2) 0', color: balanced ? 'var(--text-muted)' : 'var(--color-danger)' }}>
-                {balanced
-                  ? `✓ Splits total $${splitsTotal.toFixed(2)}`
-                  : `Splits total $${splitsTotal.toFixed(2)} of $${total.toFixed(2)}`}
+          {isFree && <p role="status" style={{ margin: '0 0 var(--space-4)', fontSize: '0.875rem', color: 'var(--text-muted)' }}>Free session. There’s no payment to record.</p>}
+          {!isFree && (
+            <div style={{ margin: '0 0 var(--space-4)' }} aria-describedby={error ? `${id}-error` : undefined}>
+              <p id={labelId} style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-muted)', margin: '0 0 var(--space-2)' }}>
+                {t('complete_payment_method')}
               </p>
-            )}
-            <Button variant="secondary" fullWidth onClick={addSplit} style={{ marginTop: 'var(--space-2)' }}>
-              {t('complete_add_payment')}
-            </Button>
-          </fieldset>}
+              <PaymentMethodPicker splits={splits} total={total} labelledBy={labelId} onChange={rows => { setSplits(rows); setError(''); }} />
+              {multiSplit && deposit != null && total > 0 && (
+                <p style={{ margin: 'var(--space-2) 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>Split the whole ${total.toFixed(2)}, deposit included.</p>
+              )}
+            </div>
+          )}
 
           {!recording && <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minHeight: 44, cursor: 'pointer', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
             <input

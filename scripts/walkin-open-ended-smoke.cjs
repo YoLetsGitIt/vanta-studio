@@ -89,7 +89,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       await shot('complete');
       await dialog.getByLabel('Session length').fill('105');
       await dialog.getByLabel('Final price').fill('300');
-      await dialog.getByLabel('Payment method', { exact: true }).selectOption('cash');
+      await dialog.getByRole('group', { name: 'Payment method' }).getByRole('button', { name: 'Cash', exact: true }).click();
       await dialog.getByRole('button', { name: /confirm/i }).click(); await page.clock.runFor(600);
       assert.equal(writes.find(w => w.outcome).duration_minutes, 105);
       assert.deepEqual(errors, []);
