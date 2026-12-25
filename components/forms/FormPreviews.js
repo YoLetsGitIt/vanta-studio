@@ -129,7 +129,7 @@ export function WidgetPreview({ bg: bgIn, accent: accentIn, studioName, logoUrl,
           <div style={fld}><span style={lbl}>Artist preference</span><div style={inp} /></div>
         )}
 
-        <div style={fld}><span style={lbl}>Appointment type *</span><div style={{ ...inp, display: 'flex', alignItems: 'center', padding: '0 10px', fontSize: '0.75rem', color: 'var(--text)' }}>Tattoo / Piercing</div></div>
+        <div style={fld}><span style={lbl}>Booking type *</span><div style={{ ...inp, display: 'flex', alignItems: 'center', padding: '0 10px', fontSize: '0.75rem', color: 'var(--text)' }}>Tattoo / Piercing</div></div>
 
         {/* Placement chips */}
         {f('body_location').enabled && (

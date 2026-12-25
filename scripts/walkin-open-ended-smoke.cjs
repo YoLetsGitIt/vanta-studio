@@ -83,7 +83,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       const panel = page.locator('.studio-bdp-hero').first();
       await panel.getByText(/Since 4:57/i).waitFor();
       await shot('panel');
-      await page.getByRole('button', { name: 'Mark Complete' }).or(page.getByRole('button', { name: /mark.*complete/i })).first().click(); await page.clock.runFor(400);
+      await page.getByRole('button', { name: 'Finish session' }).first().click(); await page.clock.runFor(400);
       const dialog = page.getByRole('dialog').last();
       assert.equal(await dialog.getByLabel('Session length').inputValue(), '45');
       await shot('complete');

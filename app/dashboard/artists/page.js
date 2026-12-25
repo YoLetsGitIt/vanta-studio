@@ -8,7 +8,8 @@ import Dialog from '@/components/ui/Dialog';
 import { useState, useEffect, useCallback, Suspense, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
-import { getStudioArtists, approveStudioArtist, rejectStudioArtist, setArtistLastDay, setArtistAcceptingBookings, getStudioArtistStats, getStudioScheduleRange, getArtistWorkSchedule, updateArtistWorkSchedule, getMyStudioAccount } from '@/lib/api';
+import { getStudioArtists, approveStudioArtist, rejectStudioArtist, setArtistLastDay, setArtistAcceptingBookings, getStudioArtistStats, getStudioScheduleRange, getArtistWorkSchedule, updateArtistWorkSchedule, getMyStudioAccount, getPayoutSummaries } from '@/lib/api';
+import { periodRange, isoDay } from '@/lib/reportPeriods.mjs';
 import { getCached, setCached, invalidatePrefix } from '@/lib/cache';
 import { APPROVAL_STATUS_COLORS } from '@/lib/status';
 import { initials } from '@/lib/format';
@@ -100,6 +101,36 @@ function ArtistsInner() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // Each artist's week (Monday to Sunday): sessions and hours booked. What they're owed
+  // shows once Reports' money is unlocked on this browser, as it's kept private there.
+  const [week, setWeek] = useState(null); // { [artistId]: { sessions, minutes } }
+  const [owed, setOwed] = useState(null); // { [artistId]: amount } or null while locked
+  useEffect(() => {
+    let live = true;
+    const r = periodRange('this_week');
+    const sunday = new Date(`${r.start}T12:00:00`);
+    sunday.setDate(sunday.getDate() + 6);
+    getStudioScheduleRange(r.start, isoDay(sunday)).then(d => {
+      if (!live) return;
+      const byArtist = {};
+      for (const e of d.entries ?? []) {
+        if (!e.artistId || ['cancelled', 'rejected', 'deposit_expired'].includes(e.status) || e.outcome === 'no_show') continue;
+        if (!byArtist[e.artistId]) byArtist[e.artistId] = { sessions: 0, minutes: 0 };
+        byArtist[e.artistId].sessions += 1;
+        byArtist[e.artistId].minutes += Number(e.durationMins) || 0;
+      }
+      setWeek(byArtist);
+    }).catch(() => { if (live) setWeek({}); });
+    let unlocked = false;
+    try { unlocked = sessionStorage.getItem('financial_unlocked') === '1'; } catch { /* private mode */ }
+    if (unlocked) {
+      getPayoutSummaries().then(d => {
+        if (live) setOwed(Object.fromEntries((d.payouts ?? []).map(p => [p.artist_id, Number(p.outstanding) || 0])));
+      }).catch(() => {});
+    }
+    return () => { live = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -272,6 +303,8 @@ function ArtistsInner() {
           <ArtistRow
             key={artist.id}
             artist={artist}
+            week={showPending ? null : week ? (week[artist.artistId] ?? { sessions: 0, minutes: 0 }) : undefined}
+            owed={showPending || !owed ? null : (owed[artist.artistId] ?? 0)}
             onClick={() => router.push(`/dashboard/artists?id=${artist.id}`)}
             onApprove={e => { e.stopPropagation(); handleApprove(artist.id); }}
             onReject={e => { e.stopPropagation(); handleReject(artist.id); }}
@@ -393,7 +426,25 @@ function ArtistAppScreen({ step }) {
   );
 }
 
-function ArtistRow({ artist, onClick, onApprove, onReject, onRemove, actionLoading }) {
+const hoursText = m => { const h = m / 60; return `${Number.isInteger(h) ? h : h.toFixed(1)} ${h === 1 ? 'hr' : 'hrs'}`; };
+
+// This week's sessions and hours, whether they take bookings, and what they're owed.
+function ArtistWeek({ artist, week, owed }) {
+  return (
+    <div className="studio-artist-week" style={s.week} aria-label={`${artist.name}'s week`}>
+      <span style={s.weekMain}>{week === undefined ? '…' : week.sessions ? `${week.sessions} ${week.sessions === 1 ? 'session' : 'sessions'} · ${hoursText(week.minutes)}` : 'Nothing booked'}</span>
+      <span style={s.weekSub}>this week</span>
+      <span style={{ ...s.weekSub, color: artist.acceptingBookings ? 'var(--color-success)' : 'var(--text-muted)', fontWeight: 600 }}>
+        {artist.acceptingBookings ? 'Taking bookings' : 'Paused'}
+      </span>
+      {owed != null && <span style={{ ...s.weekSub, color: owed > 0 ? 'var(--text)' : 'var(--text-muted)', fontWeight: owed > 0 ? 700 : 500 }}>
+        {owed > 0 ? `$${owed.toLocaleString('en-AU', { maximumFractionDigits: 2, minimumFractionDigits: owed % 1 ? 2 : 0 })} owed` : 'Nothing owed'}
+      </span>}
+    </div>
+  );
+}
+
+function ArtistRow({ artist, week, owed, onClick, onApprove, onReject, onRemove, actionLoading }) {
   const { t } = useLanguage();
   const sc = APPROVAL_STATUS_COLORS[artist.status] ?? APPROVAL_STATUS_COLORS.approved;
   const artistInitials = initials(artist.name);
@@ -418,7 +469,7 @@ function ArtistRow({ artist, onClick, onApprove, onReject, onRemove, actionLoadi
                 {artist.status.charAt(0).toUpperCase() + artist.status.slice(1)}
               </span>
             )}
-            {!artist.acceptingBookings && (
+            {!artist.acceptingBookings && !week && (
               <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', background: 'var(--bg-chip)', border: '1px solid var(--border-strong)', borderRadius: 20, padding: '0.15rem 0.6rem', whiteSpace: 'nowrap' }}>
                 Paused
               </span>
@@ -453,7 +504,10 @@ function ArtistRow({ artist, onClick, onApprove, onReject, onRemove, actionLoadi
             </button>
           </div>
         ) : artist.status === 'approved' ? (
-          <span style={s.chevron}>›</span>
+          <>
+            {week !== null && <ArtistWeek artist={artist} week={week} owed={owed} />}
+            <span style={s.chevron}>›</span>
+          </>
         ) : (
           <span style={s.chevron}>›</span>
         )}
@@ -1055,6 +1109,7 @@ const s = {
   },
   cardRow: {
     display: 'flex',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: '0.85rem',
   },
@@ -1076,6 +1131,9 @@ const s = {
     justifyContent: 'center',
   },
   cardInfo: { flex: 1, display: 'flex', flexDirection: 'column', gap: '0.2rem', minWidth: 0 },
+  week: { display: 'grid', justifyItems: 'end', rowGap: '0.1rem', textAlign: 'right', flexShrink: 0, fontVariantNumeric: 'tabular-nums' },
+  weekMain: { fontSize: '0.95rem', fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap' },
+  weekSub: { fontSize: '0.8rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' },
   nameRow: { display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' },
   name: { fontSize: '1.05rem', fontWeight: 700, color: 'var(--text)' },
   metaRow: { display: 'flex', alignItems: 'center', gap: '0.35rem' },

@@ -262,7 +262,7 @@ async function screenshot(page, name) {
       const editor = page.getByRole('region', { name: 'Email campaign editor', exact: true });
       const message = page.getByRole('textbox', { name: 'Message', exact: true });
       const subject = page.getByRole('textbox', { name: 'Subject', exact: true });
-      for (const label of ['Client details', 'Visits and appointments', 'Studio details']) await editor.getByRole('heading', { name: label, exact: true }).waitFor();
+      for (const label of ['Client details', 'Visits and bookings', 'Studio details']) await editor.getByRole('heading', { name: label, exact: true }).waitFor();
       const tokens = ['client_name', 'client_full_name', 'client_email', 'visit_count', 'last_visit_date', 'next_appointment_date', 'next_appointment_time', 'studio_name', 'studio_address', 'booking_link'];
       for (const token of tokens) {
         await message.fill('Hello REPLACE!');

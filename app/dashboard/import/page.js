@@ -277,7 +277,7 @@ function ImportPage() {
                         style={{ ...s.segBtn, ...(kind === k ? s.segBtnActive : {}) }}
                         onClick={() => { setKind(k); setMapping(suggestMapping(headers, k, preset)); }}
                       >
-                        {k === 'clients' ? 'Clients' : 'Appointments'}
+                        {k === 'clients' ? 'Clients' : 'Bookings'}
                       </button>
                     ))}
                   </div>

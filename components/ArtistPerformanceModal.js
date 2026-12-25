@@ -1,6 +1,6 @@
 'use client';
 
-// An artist's performance, opened from Financial → Performance: each number from the
+// An artist's performance, opened from Reports → Performance: each number from the
 // Artists table against the studio and the previous period, the sales trend, where bookings come from, their busiest
 // days and their clients. The date range here doesn't affect the page behind.
 import { useEffect, useMemo, useState } from 'react';
@@ -11,22 +11,19 @@ import { getArtistEarningsBreakdown, getStudioRevenueStats } from '@/lib/api';
 import { artistPerformance, compareArtist, rangeBefore } from '@/lib/artistPerformance.mjs';
 import { getBookingSourceLabel } from '@/lib/bookingType';
 import { toISODate } from '@/lib/format';
+import { PERIODS, periodRange } from '@/lib/reportPeriods.mjs';
 import styles from './ArtistPerformanceModal.module.css';
 
+// The periods Reports uses, plus All time.
 const RANGES = [
-  { label: '1w', days: 7, name: 'Last week' },
-  { label: '4w', days: 28, name: 'Last 4 weeks' },
-  { label: '12w', days: 84, name: 'Last 12 weeks' },
-  { label: '24w', days: 168, name: 'Last 24 weeks' },
-  { label: 'YTD', year: true, name: 'Year to date' },
-  { label: 'All', all: true, name: 'All time' },
+  ...PERIODS.filter(p => p.key !== 'custom'),
+  { key: 'all', label: 'All time', all: true },
 ];
 
 const money = n => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
 const moneyExact = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const formatMetric = (key, v) => (key === 'session_count' ? String(Math.round(v)) : key === 'estimated_hours' ? `${(Number(v) || 0).toFixed(1)}h` : money(v));
 const moneyAxis = v => '$' + (v >= 1000 ? `${Math.round(v / 100) / 10}k` : v);
-function daysAgo(n) { const d = new Date(); d.setDate(d.getDate() - n); return toISODate(d); }
 function niceRange(start, end) {
   const d = v => new Date(`${v}T12:00:00`);
   const a = d(start), b = d(end);
@@ -98,10 +95,9 @@ export default function ArtistPerformanceModal({ artist, startDate, endDate, qui
     if (option.all) {
       const dates = (entries ?? []).filter(e => e.chosen_time).map(e => toISODate(new Date(e.chosen_time))).sort();
       setRange({ label: option.label, start: dates[0] ?? end, end, compare: false });
-    } else if (option.year) {
-      setRange({ label: option.label, start: `${new Date().getFullYear()}-01-01`, end, compare: true });
     } else {
-      setRange({ label: option.label, start: daysAgo(option.days), end, compare: true });
+      const r = periodRange(option.key);
+      setRange({ label: option.label, start: r.start, end: r.end, compare: true });
     }
   }
 
@@ -134,7 +130,7 @@ export default function ArtistPerformanceModal({ artist, startDate, endDate, qui
       <div className={styles.body}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
           <div className={styles.ranges}>
-            {RANGES.map(r => <button key={r.label} type="button" className={styles.range} aria-pressed={range.label === r.label} aria-label={r.name} disabled={!entries} onClick={() => pick(r)}>{r.label}</button>)}
+            {RANGES.map(r => <button key={r.key} type="button" className={styles.range} aria-pressed={range.label === r.label} disabled={!entries} onClick={() => pick(r)}>{r.label}</button>)}
           </div>
           <button type="button" className={styles.link} onClick={onViewBookings}>View bookings →</button>
         </div>

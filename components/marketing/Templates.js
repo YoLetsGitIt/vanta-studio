@@ -36,7 +36,7 @@ const STARTER_GROUPS = [
 ];
 const PERSONALISATION_GROUPS = [
   ['Client details', [['client_name', 'Client’s first name'], ['client_full_name', 'Client’s full name'], ['client_email', 'Client email']]],
-  ['Visits and appointments', [['visit_count', 'Completed visits'], ['last_visit_date', 'Last visit date'], ['next_appointment_date', 'Next appointment date'], ['next_appointment_time', 'Next appointment time']]],
+  ['Visits and bookings', [['visit_count', 'Visits'], ['last_visit_date', 'Last visit date'], ['next_appointment_date', 'Next booking date'], ['next_appointment_time', 'Next booking time']]],
   ['Studio details', [['studio_name', 'Studio name'], ['studio_address', 'Studio address'], ['booking_link', 'Booking link']]],
 ];
 const same = (a, b) => a.name === b.name && a.subject === b.subject && a.body === b.body;

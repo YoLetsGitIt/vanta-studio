@@ -197,11 +197,11 @@ function FinancesVisual({ containerRef }) {
 
 const studioDayScenes = [
   { title: 'A new enquiry arrives', detail: 'Mia requests a botanical piece with Alex.', label: 'Booking request', value: 'Mia Carter', meta: 'Fine line · Botanical piece' },
-  { title: 'An appointment takes its place', detail: 'Mia’s booking is scheduled for 10 am with Alex.', label: 'Appointment confirmed', value: '10:00–12:00', meta: 'Alex Morgan · Station 1' },
+  { title: 'A booking takes its place', detail: 'Mia’s booking is scheduled for 10 am with Alex.', label: 'Booking confirmed', value: '10:00–12:00', meta: 'Alex Morgan · Station 1' },
   { title: 'The deposit is confirmed', detail: 'The payment stays linked to Mia’s booking.', label: 'Deposit received', value: 'A$100 paid', meta: 'Mia Carter · Online payment' },
   { title: 'Station availability is checked', detail: 'Available stations are checked for Riley’s appointment time.', label: 'Station availability', value: '10:00–12:00', meta: 'Checking available stations' },
   { title: 'An available station is selected', detail: 'The first available station is selected. You can change it before creating the appointment.', label: 'Station selected', value: 'Station 3', meta: 'First available · Can be changed' },
-  { title: 'Consent stays with the client', detail: 'Mia’s completed form is available with her appointment.', label: 'Consent form', value: 'Completed', meta: 'Mia Carter · Ready for the session' },
+  { title: 'Consent stays with the client', detail: 'Mia’s completed form is available with her booking.', label: 'Consent form', value: 'Completed', meta: 'Mia Carter · Ready for the session' },
   { title: 'Your team’s day comes together', detail: 'Bookings, deposits and stations in one view.', label: 'Ready for the day', value: '3 appointments', meta: 'Deposits recorded · Stations organised' },
 ];
 const studioDaySteps = studioDayScenes.map(scene => scene.title);

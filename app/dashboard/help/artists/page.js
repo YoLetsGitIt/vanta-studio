@@ -17,7 +17,7 @@ const CONNECTED = [
   ['One schedule', 'Bookings at your studio show in the artist’s app as well as on your schedule.'],
   ['Their hours and rates', 'Artists set their working hours, rates and booking types in the app, so clients see when they’re free and what they charge.'],
   ['Your studio’s rules', 'For bookings at your studio, your booking form, consent form and deposit settings apply.'],
-  ['Finishing a session', 'Artists can Mark as Complete from the app too: the length, price, split and a photo of the work.'],
+  ['Finishing a session', 'Artists can finish a session from the app too: the length, price, split and a photo of the work.'],
 ];
 
 export default function ArtistsSeePage() {

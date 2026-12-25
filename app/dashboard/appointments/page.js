@@ -40,8 +40,8 @@ const CONFIRMED_TAB = 'confirmed';
 
 const COMPLETED_SUB_FILTERS = [
   { value: 'all',             label: 'All',             status: COMPLETED_TAB,      outcome: '' },
-  { value: 'completed',       label: 'Completed',       status: 'completed',        outcome: 'completed' },
-  { value: 'no_show',         label: 'No show',         status: 'completed',        outcome: 'no_show' },
+  { value: 'completed',       label: 'Done',            status: 'completed',        outcome: 'completed' },
+  { value: 'no_show',         label: 'No-show',         status: 'completed',        outcome: 'no_show' },
   { value: 'deposit_expired', label: 'Deposit expired', status: 'deposit_expired',  outcome: '' },
   { value: 'cancelled',       label: 'Cancelled',       status: 'cancelled',        outcome: '' },
 ];

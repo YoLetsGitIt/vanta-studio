@@ -42,8 +42,8 @@ function png() {
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/appointments?booking=fin-1`, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: 'Mark as Complete' }).first().click();
-      const dialog = page.getByRole('dialog', { name: 'Mark as Complete' });
+      await page.getByRole('button', { name: 'Finish session' }).first().click();
+      const dialog = page.getByRole('dialog', { name: 'Finish session' });
       await dialog.getByText('Record how long it took and how it was paid.').waitFor();
 
       // Booked as Small tattoo: picked, folded, its length and price kept.

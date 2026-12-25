@@ -51,14 +51,14 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
         assert.equal(await sessionRow.locator('.studio-type-chip').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'no bordered chip');
         assert.equal(await panel.locator('.studio-bdp-header').getByLabel('Booking type').count(), 0, 'no type chip in the header');
         // The main step, with No show and Cancel behind •••.
-        assert.equal(await panel.getByRole('button', { name: /No show/ }).count(), 0);
+        assert.equal(await panel.getByRole('button', { name: /No-show/ }).count(), 0);
         await page.getByRole('button', { name: 'More actions' }).click();
         const sheet = page.getByRole('menu', { name: 'More actions' });
-        await sheet.getByRole('menuitem', { name: 'No show' }).waitFor();
+        await sheet.getByRole('menuitem', { name: 'No-show' }).waitFor();
         await sheet.getByRole('menuitem', { name: 'Cancel booking' }).waitFor();
         await page.keyboard.press('Escape');
         await sheet.waitFor({ state: 'hidden' });
-        await panel.getByRole('button', { name: /Mark as Complete/ }).waitFor();
+        await panel.getByRole('button', { name: /Finish session/ }).waitFor();
         await more.click();
         await panel.getByText('Timeline').first().waitFor();
         await panel.getByText('Marketing').first().waitFor();
@@ -71,12 +71,12 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
         assert.equal(await visible('Timeline'), true);
         assert.equal(await visible(/Its length is recorded/), true);
         // One next step, said in a sentence; No show and Cancel wait under More, as on phones.
-        await panel.getByRole('button', { name: /Mark as Complete/ }).waitFor();
+        await panel.getByRole('button', { name: /Finish session/ }).waitFor();
         await page.locator('.studio-bdp-next', { hasText: 'The session time has passed' }).waitFor();
-        assert.equal(await panel.getByRole('button', { name: /No show/ }).count(), 0);
+        assert.equal(await panel.getByRole('button', { name: /No-show/ }).count(), 0);
         await page.getByRole('button', { name: 'More actions' }).click();
         const menu = page.getByRole('menu', { name: 'More actions' });
-        await menu.getByRole('menuitem', { name: 'No show' }).waitFor();
+        await menu.getByRole('menuitem', { name: 'No-show' }).waitFor();
         await menu.getByRole('menuitem', { name: 'Cancel booking' }).waitFor();
         await page.keyboard.press('Escape');
         await menu.waitFor({ state: 'hidden' });

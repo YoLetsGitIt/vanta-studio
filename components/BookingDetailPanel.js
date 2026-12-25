@@ -1120,7 +1120,7 @@ export default function BookingDetailPanel({
                 {sub && <span className="studio-bdp-row-sub">{sub}</span>}
               </div>
             );
-            const depositWord = { paid: 'Paid', unconfirmed: 'Check it arrived', claimed: 'Client says paid', expired: 'Link expired', link: 'Link sent', overdue: 'Overdue', due: 'Due', neverPaid: 'Not paid' }[depositState];
+            const depositWord = { paid: 'Paid', unconfirmed: 'Check it arrived', claimed: 'Client says paid', expired: 'Link expired', link: 'Waiting on client', overdue: 'Overdue', due: 'Due', neverPaid: 'Not paid' }[depositState];
             return (
               <div className="studio-bdp-summary">
                 {!submissionsLoading && <ConsentFlagNotice submissions={sorted} />}
@@ -1657,7 +1657,7 @@ export default function BookingDetailPanel({
         const steps = [
           // Candidates for the next step, most useful first.
           canConfirm && onConfirm && { label: t('bdp_confirm'), run: onConfirm, variant: 'success', icon: CHECK_ICON, why: `${first} chose a time. Confirm it to book them in.` },
-          canComplete && onComplete && { label: t('bdp_mark_complete'), run: onComplete, variant: 'success', icon: CHECK_ICON, why: chosenTime && new Date(chosenTime) > new Date() ? `It’s today. When ${first === 'The client' ? 'the session' : `${first}’s session`} is done, mark it complete.` : 'The session time has passed. Record the price, how they paid and a photo.' },
+          canComplete && onComplete && { label: t('bdp_mark_complete'), run: onComplete, variant: 'success', icon: CHECK_ICON, why: chosenTime && new Date(chosenTime) > new Date() ? `It’s today. When ${first === 'The client' ? 'the session' : `${first}’s session`} is over, finish it here.` : 'The session time has passed. Record the price, how they paid and a photo.' },
           canAssignArtist && { label: 'Assign artist', run: () => setAssignOpen(true), why: 'Choose who’ll do it. The artist sends the client times.' },
           canOfferTimes && { label: currentOffer ? 'Edit times' : 'Offer times', run: () => setOfferOpen(true), why: currentOffer ? `Times sent. Waiting for ${first} to pick one.`
             : offerTurnedDown ? `None of the times suited ${first}. They’ve said when they’re free, so send new times.`

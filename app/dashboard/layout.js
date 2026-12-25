@@ -40,13 +40,14 @@ const NAV = [
   { href: '/dashboard/clients',      tKey: 'nav_clients',   icon: PersonIcon },
   { href: '/dashboard/appointments', tKey: 'nav_bookings',  icon: CalendarIcon },
   { href: '/dashboard/marketing',    tKey: 'nav_marketing', icon: MegaphoneIcon },
-  { href: '/dashboard/analytics',    tKey: 'nav_analytics', icon: ChartIcon },
-  { href: '/dashboard/financial',    tKey: 'revenue_financial', icon: RevenueIcon },
+  { href: '/dashboard/reports',      tKey: 'nav_reports',   icon: ChartIcon, also: ['/dashboard/financial', '/dashboard/analytics'] },
 ];
+// A nav item is current on its own page and on any old address that now opens it.
+const isCurrent = (pathname, item) => pathname.startsWith(item.href) || (item.also ?? []).some(h => pathname.startsWith(h));
 
 const MOBILE_NAV = [NAV[0], NAV[3], NAV[2]];
 const HELP_NAV = { href: '/dashboard/help', tKey: 'nav_help', icon: HelpIcon };
-const MORE_NAV = [NAV[1], NAV[4], NAV[5], NAV[6], HELP_NAV, { href: '/dashboard/settings', tKey: 'settings', icon: GearIcon }];
+const MORE_NAV = [NAV[1], NAV[4], NAV[5], HELP_NAV, { href: '/dashboard/settings', tKey: 'settings', icon: GearIcon }];
 
 const TOUR_STEPS = [
   {
@@ -55,15 +56,14 @@ const TOUR_STEPS = [
     action: 'Start tutorial',
   },
   ...NAV.map(({ href, tKey }, index) => ({
-    title: ['Studio schedule', 'Your artists', 'Client records', 'Bookings', 'Marketing', 'Analytics', 'Financials'][index],
+    title: ['Studio schedule', 'Your artists', 'Client records', 'Bookings', 'Marketing', 'Reports'][index],
     body: [
       'See every artist, station, and booking in one calendar—without double-booking a chair. The sidebar shows the month and everything that needs action.',
       'Approve artists, manage availability, review their performance, and record payouts.',
       'Keep client details, consent status, preferences, and booking history together.',
       'Review incoming requests, confirm bookings, and keep deposits and follow-ups on track.',
       'Email clients who have agreed to hear from you: fill cancelled slots, send offers, and run campaigns.',
-      'Understand booking performance, returning clients, and studio growth at a glance.',
-      'Track revenue, payments, and how earnings are split across your studio.',
+      'Bookings, clients, money and payouts in one place, each compared with last time. Money stays locked on a shared screen.',
     ][index],
     target: 'nav', targetIndex: index, href, tKey,
   })),
@@ -397,8 +397,9 @@ function DashboardShell({ children }) {
               </Link>
             )}
             <nav className="studio-dashboard-navigation" aria-label="Studio navigation" style={s.nav}>
-              {NAV.map(({ href, tKey, icon: Icon }, index) => {
-                const active = pathname.startsWith(href);
+              {NAV.map((item, index) => {
+                const { href, tKey, icon: Icon } = item;
+                const active = isCurrent(pathname, item);
                 const highlighted = TOUR_STEPS[tourStep]?.target === 'nav' && TOUR_STEPS[tourStep]?.targetIndex === index;
                 return (
                   <Link
@@ -460,7 +461,7 @@ function DashboardShell({ children }) {
             <Icon size={20} /><span>{t(tKey)}</span>
           </Link>
         ))}
-        <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen} className={MORE_NAV.some(item => pathname.startsWith(item.href)) || pathname.startsWith('/dashboard/import') ? 'is-active' : ''} onClick={() => { setFullNavigation(false); setMoreOpen(true); }}>
+        <button type="button" aria-haspopup="dialog" aria-expanded={moreOpen} className={MORE_NAV.some(item => isCurrent(pathname, item)) || pathname.startsWith('/dashboard/import') ? 'is-active' : ''} onClick={() => { setFullNavigation(false); setMoreOpen(true); }}>
           <span aria-hidden="true" className="studio-more-icon">•••</span><span>{t('nav_more')}</span>
         </button>
       </nav>
@@ -471,9 +472,9 @@ function DashboardShell({ children }) {
           <div className="studio-mobile-needs-action"><SidebarNeedsAction paymentRecording={paymentRecording} onNavigate={() => setMoreOpen(false)} /></div>
           {setupLeft > 0 && <Link href="/dashboard/setup" className="studio-setup-nudge" onClick={() => setMoreOpen(false)}><span className="studio-setup-nudge-text"><strong>Finish setup</strong><span>{setupDone} of {SETUP_STEPS.length} done</span></span></Link>}
           <nav className="studio-mobile-menu" aria-label="More studio navigation">
-            {(fullNavigation ? [...NAV, MORE_NAV.find(item => item.href === '/dashboard/settings')] : MORE_NAV).map(({ href, tKey, icon: Icon }) => (
-              <Link key={href} href={href} onClick={() => setMoreOpen(false)} aria-current={pathname.startsWith(href) ? 'page' : undefined} aria-label={navLabel(href, t(tKey))}><Icon size={20} />{t(tKey)}{pendingFor(href) > 0 && <span aria-hidden="true" style={s.navCount}>{pendingFor(href)}</span>}</Link>
-            ))}
+            {(fullNavigation ? [...NAV, MORE_NAV.find(item => item.href === '/dashboard/settings')] : MORE_NAV).map(item => { const { href, tKey, icon: Icon } = item; return (
+              <Link key={href} href={href} onClick={() => setMoreOpen(false)} aria-current={isCurrent(pathname, item) ? 'page' : undefined} aria-label={navLabel(href, t(tKey))}><Icon size={20} />{t(tKey)}{pendingFor(href) > 0 && <span aria-hidden="true" style={s.navCount}>{pendingFor(href)}</span>}</Link>
+            ); })}
           </nav>
         </Dialog>
       )}
@@ -680,15 +681,6 @@ function MegaphoneIcon({ size = 16 }) {
   );
 }
 
-function RevenueIcon({ size = 16 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
-      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
-      <path d="M8 5v1M8 10v1" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M6 7.5c0-.83.67-1.5 1.5-1.5h1a1.5 1.5 0 0 1 0 3h-1a1.5 1.5 0 0 0 0 3h1c.83 0 1.5-.67 1.5-1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function ImportIcon({ size = 16 }) {
   return (

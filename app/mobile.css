@@ -550,7 +550,7 @@
   .studio-booking-detail .studio-detail-section > :first-child { flex-wrap: wrap; row-gap: 6px; }
 }
 @media (max-width: 400px) {
-  /* Room for "Mark as Complete" beside "No show": the tick goes. */
+  /* Room for "Finish session" beside "No-show": the tick goes. */
   .studio-booking-detail .studio-bdp-action--main > svg { display: none; }
 }
 
@@ -836,4 +836,9 @@
 @media (max-width: 600px) {
   .studio-client-numbers { display: grid !important; grid-template-columns: repeat(2, minmax(0, max-content)); column-gap: 1.5rem; }
   .studio-client-numbers > div { padding: 0 !important; border-left: 0 !important; }
+}
+
+/* Artists: the week drops under the name on phones. */
+@media (max-width: 600px) {
+  .studio-artist-week { justify-items: start !important; text-align: left !important; grid-template-columns: repeat(2, auto); column-gap: 0.75rem; flex-basis: 100%; order: 3; }
 }

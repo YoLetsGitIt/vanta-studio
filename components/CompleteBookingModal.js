@@ -79,7 +79,7 @@ function PaymentModal({ outcome = 'completed', mode = 'complete', initialPrice, 
   return (
     <Dialog
       title={isNoShow ? t('noshow_title') : recording ? 'Record payment' : t('complete_title')}
-      description={isNoShow ? t('noshow_desc') : recording ? 'What the client paid for this booking. It’s used for payouts and Financials.' : t('complete_desc')}
+      description={isNoShow ? t('noshow_desc') : recording ? 'What the client paid for this booking. It’s used for payouts and Reports.' : t('complete_desc')}
       onClose={onCancel}
       dismissDisabled={saving}
       maxWidth={440}

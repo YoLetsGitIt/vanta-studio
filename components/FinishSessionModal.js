@@ -1,6 +1,6 @@
 'use client';
 
-// Mark as complete, step for step as the artist does it in the app (CompleteBookingSheet):
+// Finish session, step for step as the artist does it in the app (CompleteBookingSheet):
 // what it was (the artist's booking types there, or Custom), how long it took, the final
 // price, the deposit already paid and what's left, how it was paid (split across methods if
 // need be), and a photo of the finished work. Confirm stays off until it's ready, with the
@@ -47,7 +47,7 @@ export default function FinishSessionModal({ bookingId, booking: given = null, .
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!booking) {
     return (
-      <Dialog title="Mark as Complete" description="Record how long it took and how it was paid." onClose={rest.onCancel} maxWidth={480}>
+      <Dialog title="Finish session" description="Record how long it took and how it was paid." onClose={rest.onCancel} maxWidth={480}>
         <div className={styles.loading} aria-label="Loading the booking" />
       </Dialog>
     );
@@ -249,7 +249,7 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
   };
 
   return (
-    <Dialog title="Mark as Complete" description="Record how long it took and how it was paid." onClose={onCancel} dismissDisabled={busy} maxWidth={480}
+    <Dialog title="Finish session" description="Record how long it took and how it was paid." onClose={onCancel} dismissDisabled={busy} maxWidth={480}
       footer={(
         <div className={styles.footer}>
           {status && <p className={styles.status} role="status">{status}</p>}
