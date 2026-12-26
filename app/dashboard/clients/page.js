@@ -23,6 +23,8 @@ import MarketingConsent from '@/components/MarketingConsent';
 import ConsentSubmissionCard, { ConsentFlagNotice } from '@/components/ConsentSubmissionCard';
 import ClientEmailAction from '@/components/marketing/ClientEmailAction';
 import DuplicateClientsReview from '@/components/DuplicateClientsReview';
+import AddClientDialog from '@/components/AddClientDialog';
+import Link from 'next/link';
 import { Pill, Section, Fact, SkeletonBar, DetailSkeleton, PanelBackdrop, detailStyles } from '@/components/ui/DetailParts';
 
 import panelLayout from '@/components/ui/DetailPanelLayout.module.css';
@@ -74,6 +76,7 @@ function ClientsInner() {
   }
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null);
+  const [addOpen, setAddOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   // When the detail panel opened, so whichever panel element is showing continues the
@@ -235,6 +238,7 @@ function ClientsInner() {
       <div className="studio-feature-header" style={s.header}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <h1 style={s.title}>{t('nav_clients')}</h1>
+          <button type="button" className="studio-button studio-button--secondary studio-button--sm" onClick={() => setAddOpen(true)}>{t('clients_add')}</button>
           {/* Client data export disabled for now — re-enable when the export flow is finalised.
           <button
             onClick={exportCSV}
@@ -247,6 +251,17 @@ function ClientsInner() {
           */}
         </div>
         <DuplicateClientsReview onMerged={() => setLoadAttempt(value => value + 1)} />
+        {addOpen && (
+          <AddClientDialog
+            onClose={() => setAddOpen(false)}
+            onSaved={client => {
+              setAddOpen(false);
+              invalidate('clients:contacts');
+              setLoadAttempt(value => value + 1);
+              if (client?.id) setSelected(client.id);
+            }}
+          />
+        )}
         <div style={s.searchWrap}>
           <input
             type="search"
@@ -266,9 +281,18 @@ function ClientsInner() {
         <div className="studio-feature-body studio-client-list" style={s.list}>
           {loading && <p role="status" style={s.msg}>{t('loading')}</p>}
           {error && <div role="alert" style={s.msg}><p style={{ color: 'var(--status-rejected)' }}>{error}</p><Button onClick={() => setLoadAttempt(value => value + 1)}>{t('Try again')}</Button></div>}
-          {!loading && !error && filtered.length === 0 && (
-            <p style={s.msg}>{t('clients_none')}</p>
-          )}
+          {!loading && !error && filtered.length === 0 && (contacts.length > 0 ? (
+            <p style={s.msg}>{t('clients_no_match')}</p>
+          ) : (
+            <section className="studio-empty-next" aria-labelledby="clients-empty-title">
+              <h2 id="clients-empty-title">{t('clients_empty_title')}</h2>
+              <p>{t('clients_empty_body')}</p>
+              <div className="studio-empty-next-actions">
+                <Link className="studio-button" href="/dashboard/import">{t('clients_import')}</Link>
+                <button type="button" className="studio-button studio-button--secondary" onClick={() => setAddOpen(true)}>{t('clients_add')}</button>
+              </div>
+            </section>
+          ))}
           {paginatedClients.map(client => {
             const key = client.id;
             const active = selected === key;

@@ -51,9 +51,9 @@ const MORE_NAV = [NAV[1], NAV[4], NAV[5], HELP_NAV, { href: '/dashboard/settings
 
 const TOUR_STEPS = [
   {
-    title: 'Welcome to Vanta Studio.',
-    body: 'We’ll take a quick tour of how your studio works in Vanta and the important flows—from bookings and artists to payments and settings.',
-    action: 'Start tutorial',
+    title: 'Take a two-minute tour?',
+    body: 'See where bookings, artists, clients, money and settings live in Vanta Studio. You can take it again any time from Help.',
+    action: 'Start tour',
   },
   ...NAV.map(({ href, tKey }, index) => ({
     title: ['Studio schedule', 'Your artists', 'Client records', 'Bookings', 'Marketing', 'Reports'][index],
@@ -280,18 +280,29 @@ function DashboardShell({ children }) {
       }
       const onboarding = await getStudioOnboarding().catch(() => null);
       setSetupState(onboarding);
-      // A brand-new studio (no hours, no artists) starts in guided setup instead of the
-      // tour; the tour is offered at the end of it. Someone joining a studio that's
-      // already set up gets the tour as before.
-      const freshStudio = onboarding?.facts && !onboarding.facts.hours_saved && onboarding.facts.approved_artists === 0;
-      if (!requestedByRoute && !seen && !guideSeen(session.user, 'setup') && freshStudio) {
-        markGuideSeen(session.user, 'setup');
+      // A studio that isn't set up yet starts in guided setup, never in a tour of empty
+      // pages. The tour is offered once there's something to see: at the end of guided
+      // setup, from Help, and (once) on the first visit after setup is finished.
+      // Someone joining a studio that's already set up is offered it straight away.
+      if (requestedByRoute) {
+        setTourStep(0);
         markGuideSeen(session.user, 'tour');
-        if (!window.location.pathname.startsWith('/dashboard/setup')) router.replace('/dashboard/setup/start');
         setReady(true);
         return;
       }
-      if (requestedByRoute || !seen) setTourStep(0);
+      // Setup progress unknown (it didn't load): offer the tour as before.
+      const known = Boolean(onboarding?.facts || onboarding?.steps);
+      const setupFinished = !known || onboarding.dismissed || SETUP_STEPS.filter(step => !step.optional).every(step => isStepDone(onboarding, step.id));
+      if (!seen && !setupFinished) {
+        if (!guideSeen(session.user, 'setup')) {
+          markGuideSeen(session.user, 'setup');
+          if (!window.location.pathname.startsWith('/dashboard/setup')) router.replace('/dashboard/setup/start');
+        }
+        setReady(true);
+        return;
+      }
+      if (!seen) setTourStep(0);
+      // Showing it counts as seen; a record only in this browser is copied to the account.
       markGuideSeen(session.user, 'tour');
       setReady(true);
     }
@@ -534,11 +545,11 @@ function DashboardTour({ step, onBack, onNext, onSkip }) {
     <div style={s.tourLayer} role="dialog" aria-modal="true" aria-label="Dashboard tour">
       <div style={s.tourShade} />
       <div className="studio-tour-card" style={s.tourCard}>
-        <span style={s.tourProgress}>{step === 0 ? 'WELCOME' : `${String(step).padStart(2, '0')} / ${String(TOUR_STEPS.length - 1).padStart(2, '0')}`}</span>
+        {step > 0 && <span style={s.tourProgress}>{step} of {TOUR_STEPS.length - 1}</span>}
         <h2 style={s.tourTitle}>{item.title}</h2>
         <p style={s.tourBody}>{item.body}</p>
         <div style={s.tourActions}>
-          <button type="button" onClick={onSkip} style={s.tourSkip}>Skip tour</button>
+          <button type="button" onClick={onSkip} style={s.tourSkip}>{step === 0 ? 'Not now' : 'End tour'}</button>
           <div style={s.tourNavActions}>
             {step > 0 && <button type="button" onClick={onBack} style={s.tourBack}>Back</button>}
             <button type="button" onClick={onNext} style={s.tourNext}>{isLast ? 'Finish' : item.action ?? 'Next'} <span>→</span></button>
@@ -920,7 +931,7 @@ const s = {
     width: 440, padding: '1.8rem', borderRadius: 16, background: 'var(--bg-modal)', border: '1px solid var(--accent-tint-border)',
     boxShadow: '0 24px 80px rgba(0,0,0,0.45)', display: 'flex', flexDirection: 'column', gap: '0.9rem',
   },
-  tourProgress: { fontSize: '0.67rem', fontWeight: 700, color: 'var(--accent)', letterSpacing: '0.1em' },
+  tourProgress: { fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' },
   tourTitle: { margin: 0, fontSize: '1.28rem', letterSpacing: '-0.025em', color: 'var(--text)' },
   tourBody: { margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)', lineHeight: 1.58 },
   tourActions: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.6rem' },

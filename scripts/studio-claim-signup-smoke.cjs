@@ -25,7 +25,6 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=path.resolve
     await page.goto(`${base}/signup/`,{waitUntil:'networkidle'});
     await page.getByLabel('Email',{exact:false}).fill('claim-test@example.test');
     await page.getByLabel('Password',{exact:false}).first().fill('local-password-123');
-    await page.getByLabel('Confirm password',{exact:false}).fill('local-password-123');
     await page.getByRole('button',{name:'Continue',exact:true}).click();
     await page.getByLabel('Search for your studio').fill('Saved');
    }

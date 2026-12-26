@@ -1,4 +1,4 @@
-// Studio setup checklist: Dismiss removes it for good; the Settings shortcut brings it back.
+// Studio setup checklist: Hide checklist puts it away; the Settings shortcut brings it back.
 // Serve out/ with clean URLs first. All services are intercepted.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
@@ -24,7 +24,7 @@ const shots = process.env.STUDIO_QA_OUTPUT;
       await page.goto(`${base}/dashboard/setup`, { waitUntil: 'networkidle' });
       await checklist.getByRole('heading', { name: 'Studio setup' }).waitFor();
       if (shots) await page.screenshot({ path: `${shots}/setup-${width}.png` });
-      await checklist.getByRole('button', { name: 'Dismiss setup checklist' }).click();
+      await checklist.getByRole('button', { name: 'Hide checklist' }).click();
       // Nothing is left on the checklist page, so it goes to the Schedule.
       await page.waitForURL(/\/dashboard\/schedule/);
       assert.deepEqual(writes.at(-1), { dismissed: true });
@@ -41,7 +41,7 @@ const shots = process.env.STUDIO_QA_OUTPUT;
       console.log(`PASS dismiss and reopen setup checklist at ${width}px`);
       await context.close();
 
-      // When every step is done, the checklist offers one clear "Remove checklist" button.
+      // When every step is done, the checklist offers one clear "Hide checklist" button.
       const doneState = { steps: { profile: 'complete', hours: 'complete', artists: 'complete', bookings: 'complete', payments: 'complete', import: 'complete' }, collapsed: false, dismissed: false };
       const doneContext = await browser.newContext({ viewport: { width, height: 1000 } });
       await setup(doneContext);
@@ -53,14 +53,14 @@ const shots = process.env.STUDIO_QA_OUTPUT;
       await donePage.goto(`${base}/dashboard/setup`, { waitUntil: 'networkidle' });
       const doneList = donePage.locator('#studio-setup');
       await doneList.getByText(/Your studio is set up\./).waitFor();
-      const remove = doneList.getByRole('button', { name: 'Dismiss setup checklist' });
+      const remove = doneList.getByRole('button', { name: 'Hide checklist' });
       assert.equal(await remove.count(), 1, 'Only one dismiss button when complete');
-      assert.equal((await remove.innerText()).trim(), 'Remove checklist');
+      assert.equal((await remove.innerText()).trim(), 'Hide checklist');
       if (shots) await donePage.screenshot({ path: `${shots}/setup-done-${width}.png` });
       await remove.click();
       await doneList.waitFor({ state: 'detached' });
       assert.equal(doneState.dismissed, true);
-      console.log(`PASS complete checklist offers Remove checklist at ${width}px`);
+      console.log(`PASS complete checklist offers Hide checklist at ${width}px`);
       await doneContext.close();
     }
   } finally { await browser.close(); }

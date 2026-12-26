@@ -118,7 +118,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3007';
     await featureDialog.waitFor({ state: 'hidden' });
     assert.equal(await feature.evaluate(el => el === document.activeElement), true);
     await page.getByRole('button', { name: 'Start 14-day free trial', exact: true }).click();
-    for (const label of ['Email', 'Password', 'Confirm password']) {
+    for (const label of ['Email', 'Password']) {
       assert.equal(await page.getByLabel(new RegExp(`^${label}(?:\\s*\\*)?$`)).count(), 1);
     }
     // Public booking is read-only here: local fixtures replace every studio request.

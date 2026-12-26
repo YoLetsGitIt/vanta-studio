@@ -90,14 +90,14 @@ export default function StudioSetupChecklist({ onLoaded }) {
   if (state?.dismissed || (!state && !error)) return null;
 
   const done = STEPS.filter(step => isStepDone(state, step.id)).length;
-  // It has its own page, so the steps always show; Remove checklist is the one way to put it away.
+  // It has its own page, so the steps always show; Hide checklist is the one way to put it away.
   const expanded = Boolean(state);
   const allDone = done === STEPS.length;
   const isDone = step => isStepDone(state, step.id);
   const nextStep = STEPS.find(step => !isDone(step));
   const dismiss = (
-    <button type="button" className={allDone ? styles.dismissPrimary : styles.dismiss} aria-label="Dismiss setup checklist" title="Hide setup. You can bring it back from Settings → Account." disabled={saving || loading} onClick={() => update({ dismissed: true })}>
-      Remove checklist
+    <button type="button" className={allDone ? styles.dismissPrimary : styles.dismiss} aria-describedby="studio-setup-hide-note" disabled={saving || loading} onClick={() => update({ dismissed: true })}>
+      Hide checklist
     </button>
   );
 
@@ -115,7 +115,7 @@ export default function StudioSetupChecklist({ onLoaded }) {
           </div>
         )}
       </div>
-      {allDone && <p className={styles.doneNote}>Your studio is set up. You can remove this checklist and bring it back any time from Settings → Account.</p>}
+      <p id="studio-setup-hide-note" className={allDone ? styles.doneNote : 'sr-only'}>{allDone ? 'Your studio is set up. ' : ''}You can hide this checklist and bring it back any time from Settings → Account.</p>
       {state && (
         <div className={styles.meter} aria-hidden="true">
           {STEPS.map(step => <span key={step.id} data-done={isDone(step) || undefined} data-optional={step.optional || undefined} />)}

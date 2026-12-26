@@ -1270,6 +1270,27 @@ function useWeekEntries(date, refreshKey, enabled = true) {
 
 const dayKeyOf = e => localDateKey(new Date(e.chosenTime));
 
+// An empty week says what to do: New booking (the same as the ＋ and the sidebar button).
+function EmptyWeekNote({ date }) {
+  const { t } = useLanguage();
+  const [refreshKey, setRefreshKey] = useState(0);
+  useEffect(() => {
+    const bump = () => setRefreshKey(value => value + 1);
+    window.addEventListener('booking-created', bump);
+    return () => window.removeEventListener('booking-created', bump);
+  }, []);
+  const { entries } = useWeekEntries(date, refreshKey);
+  if (!entries) return null;
+  const live = entries.filter(e => !['cancelled', 'rejected', 'deposit_expired'].includes(e.status));
+  if (live.length > 0) return null;
+  return (
+    <div className="studio-empty-week" role="status">
+      <p><strong>{t('sched_empty_week')}</strong> {t('sched_empty_week_body')}</p>
+      <button type="button" className="studio-button studio-button--sm" onClick={() => window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', { detail: {} }))}>{t('sched_new_booking')}</button>
+    </div>
+  );
+}
+
 // The top of the schedule on a phone, in every view: the date (or week) with the List /
 // Day / Week switch beside it, and the week with a dot under days that have bookings. children: the
 // filter row (artist chips in List; the Day and Week calendars' own filter).
@@ -1673,6 +1694,7 @@ export default function SchedulePage() {
       </div>
       )}
       {!phone && <NeedsActionStrip />}
+      <EmptyWeekNote date={dayDate} />
 
       </ScheduleControls>
       {view === 'month' && lens === 'artist'  && <MonthView        monthStart={monthStart} onDayClick={goToDayView} />}

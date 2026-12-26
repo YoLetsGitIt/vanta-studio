@@ -49,11 +49,14 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:4173';
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.screenshot({ path: `/tmp/signup-simplified-${viewport.width}.png`, fullPage: true });
       await page.getByLabel('Email', { exact: false }).fill('preview@example.com');
-      await page.getByLabel('Password', { exact: false }).first().fill('preview-only-password');
-      await page.getByLabel('Confirm password', { exact: false }).fill('different-password');
+      // The password is asked for once, with Show to check it.
+      assert.equal(await page.getByLabel('Confirm password', { exact: false }).count(), 0);
+      await page.getByLabel('Password', { exact: false }).first().fill('short');
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
-      await page.getByRole('alert').filter({ hasText: 'Passwords do not match' }).waitFor();
-      await page.getByLabel('Confirm password', { exact: false }).fill('preview-only-password');
+      await page.getByRole('alert').filter({ hasText: 'at least 8 characters' }).waitFor();
+      await page.getByRole('button', { name: 'Show password' }).click();
+      assert.equal(await page.getByLabel('Password', { exact: false }).first().getAttribute('type'), 'text');
+      await page.getByLabel('Password', { exact: false }).first().fill('preview-only-password');
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       await page.getByLabel('Search for your studio').waitFor();
       assert(await backToStudio.isVisible());

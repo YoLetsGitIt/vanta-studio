@@ -28,7 +28,8 @@ export default function HelpPage() {
   const match = (...parts) => !q || parts.join(' ').toLowerCase().includes(q);
 
   const guides = GUIDES.filter(g => match(g.title, g.summary, ...g.steps.map(s => `${s.title} ${s.body}`)));
-  const videos = HELP_VIDEOS.filter(v => match(v.title, v.topic, v.keywords));
+  // Only videos that are recorded: each one appears as soon as it's added.
+  const videos = HELP_VIDEOS.filter(v => v.src && match(v.title, v.topic, v.keywords));
   const topics = useMemo(() => [...new Set(videos.map(v => v.topic))], [videos]);
   const practiceShown = match('practice booking request confirm deposit consent complete payout try');
   const artistsShown = match('artists app see what artists see phone tour');
@@ -82,18 +83,11 @@ export default function HelpPage() {
               <ul className={st.videos}>
                 {videos.filter(v => v.topic === topic).map(v => (
                   <li key={v.id}>
-                    {v.src ? (
-                      <button type="button" className={st.video} onClick={() => setPlaying(v)}>
-                        <span className={st.thumb} style={v.poster ? { backgroundImage: `url(${v.poster})` } : undefined}><span className={st.play} aria-hidden="true">▶</span></span>
-                        <span className={st.videoTitle}>{v.title}</span>
-                        {v.duration ? <span className={st.videoMeta}>{fmt(v.duration)}</span> : null}
-                      </button>
-                    ) : (
-                      <div className={st.video} data-soon="">
-                        <span className={st.thumb}><span className={st.soon}>Coming soon</span></span>
-                        <span className={st.videoTitle}>{v.title}</span>
-                      </div>
-                    )}
+                    <button type="button" className={st.video} onClick={() => setPlaying(v)}>
+                      <span className={st.thumb} style={v.poster ? { backgroundImage: `url(${v.poster})` } : undefined}><span className={st.play} aria-hidden="true">▶</span></span>
+                      <span className={st.videoTitle}>{v.title}</span>
+                      {v.duration ? <span className={st.videoMeta}>{fmt(v.duration)}</span> : null}
+                    </button>
                   </li>
                 ))}
               </ul>

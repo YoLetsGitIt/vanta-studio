@@ -10,7 +10,7 @@ import { validEmail } from '@/lib/email.mjs';
 
 export default function SignUpFlow({ onSwitchToSignIn }) {
   const [step, setStep] = useState(1); // 1: account, 2: studio
-  const [account, setAccount] = useState({ email: '', password: '', confirmPassword: '' });
+  const [account, setAccount] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -103,7 +103,6 @@ export default function SignUpFlow({ onSwitchToSignIn }) {
 function AccountStep({ initial, onNext }) {
   const [email, setEmail] = useState(initial.email);
   const [password, setPassword] = useState(initial.password);
-  const [confirmPassword, setConfirmPassword] = useState(initial.confirmPassword);
   const [error, setError] = useState('');
   const [checkingEmail, setCheckingEmail] = useState(false);
 
@@ -129,11 +128,10 @@ function AccountStep({ initial, onNext }) {
       return;
     }
     if (password.length < 8) { setError('Password must be at least 8 characters'); return; }
-    if (password !== confirmPassword) { setError('Passwords do not match'); return; }
     setCheckingEmail(true);
     try {
       await checkStudioSignupEmail(normalizedEmail);
-      onNext({ email: normalizedEmail, password, confirmPassword });
+      onNext({ email: normalizedEmail, password });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -148,9 +146,6 @@ function AccountStep({ initial, onNext }) {
       </Field>
       <Field label="Password">
         <InputWithIcon icon={<LockIcon size={15} />} type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="Minimum 8 characters" autoComplete="new-password" />
-      </Field>
-      <Field label="Confirm password">
-        <InputWithIcon icon={<LockIcon size={15} />} type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required placeholder="Re-enter password" autoComplete="new-password" />
       </Field>
       {error && <p role="alert" style={s.errorBox}>{error}</p>}
       <div style={s.rowBtns}>

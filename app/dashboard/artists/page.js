@@ -2,21 +2,22 @@
 
 import ArtistCommissionCard from '@/components/ArtistCommissionCard';
 import InviteArtistsDialog from '@/components/InviteArtistsDialog';
+import AddArtistDialog from '@/components/AddArtistDialog';
 import DuplicateStudioBanner from '@/components/DuplicateStudioBanner';
 import Dialog from '@/components/ui/Dialog';
 
 import { useState, useEffect, useCallback, Suspense, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
-import { getStudioArtists, approveStudioArtist, rejectStudioArtist, setArtistLastDay, setArtistAcceptingBookings, getStudioArtistStats, getStudioScheduleRange, getArtistWorkSchedule, updateArtistWorkSchedule, getMyStudioAccount, getPayoutSummaries } from '@/lib/api';
+import { getStudioArtists, approveStudioArtist, rejectStudioArtist, setArtistLastDay, setArtistAcceptingBookings, getStudioArtistStats, getStudioScheduleRange, getArtistWorkSchedule, updateArtistWorkSchedule, getMyStudioAccount, getPayoutSummaries, inviteArtist } from '@/lib/api';
 import { periodRange, isoDay } from '@/lib/reportPeriods.mjs';
 import { getCached, setCached, invalidatePrefix } from '@/lib/cache';
 import { APPROVAL_STATUS_COLORS } from '@/lib/status';
 import { initials } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
-import { guideSeen, markGuideSeen } from '@/lib/guides';
+import { markGuideSeen } from '@/lib/guides';
 import { getStudioSession } from '@/lib/viewAs';
-import { showError } from '@/lib/feedback';
+import { showError, showFeedback } from '@/lib/feedback';
 import { piercingLabel } from '@/lib/appointmentTypes';
 
 const APP_STORE_URL = 'https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738';
@@ -58,6 +59,8 @@ function ArtistsInner() {
   const [studioName, setStudioName] = useState('Your studio');
   const [studioNameCopied, setStudioNameCopied] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(() => params.get('add') === '1');
+  const [editTarget, setEditTarget] = useState(null);
 
   // Keeps the count on the sidebar's Artists tab in step with this page.
   const reportPending = list => window.dispatchEvent(new CustomEvent('vanta:pending-artists', { detail: list.length }));
@@ -93,6 +96,7 @@ function ArtistsInner() {
       setPending(p);
       reportPending(p);
       setRemoved(r);
+      return a;
     } catch (e) {
       setError(e.message);
     } finally {
@@ -137,10 +141,9 @@ function ArtistsInner() {
     async function prepareArtistGuide() {
       const { data: { session } } = await getStudioSession();
       if (!active || !session?.user || session.viewAs) return;
-      // Once ever, after the dashboard tour (lib/guides), or when asked for.
+      // Only when asked for: an empty list offers Add artist and the studio code instead.
       const mainTourActive = document.body.dataset.vantaTourActive === 'true';
-      const firstTime = guideSeen(session.user, 'tour') && !guideSeen(session.user, 'artist-guide');
-      if (!mainTourActive && (firstTime || onboardingRequested)) {
+      if (!mainTourActive && onboardingRequested) {
         setArtistGuideOpen(true);
         markGuideSeen(session.user, 'artist-guide');
       }
@@ -156,6 +159,24 @@ function ArtistsInner() {
     getStudioSession().then(({ data: { session } }) => { if (!session?.viewAs) markGuideSeen(session?.user, 'artist-guide'); });
     setArtistGuideOpen(false);
     if (onboardingRequested) router.replace('/dashboard/artists');
+  }
+
+  async function artistSaved({ artistId, name, invited, inviteFailed }) {
+    setAddOpen(false);
+    setEditTarget(null);
+    const list = await load(true);
+    if (!artistId) { showFeedback(t('artists_details_saved'), 'success'); return; }
+    showFeedback(inviteFailed ? t('artists_added_invite_failed', { name }) : invited ? t('artists_added_invited', { name }) : t('artists_added', { name }), inviteFailed ? 'error' : 'success');
+    // Straight to their page, to set the hours they work.
+    const added = (list ?? []).find(a => a.artistId === artistId);
+    if (added) router.push(`/dashboard/artists?id=${added.id}`);
+  }
+
+  async function sendInvite(artist) {
+    setActionLoading(artist.id);
+    try { await inviteArtist(artist.email); showFeedback(t('artists_invite_sent', { email: artist.email }), 'success'); }
+    catch (e) { showError(e); }
+    finally { setActionLoading(null); }
   }
 
   async function handleApprove(id) {
@@ -222,8 +243,11 @@ function ArtistsInner() {
             onCancel={() => setRemoveTarget(null)}
           />
         )}
+        {editTarget && <AddArtistDialog artist={editTarget} onClose={() => setEditTarget(null)} onSaved={artistSaved} />}
         <ArtistDetail
           artist={selectedArtist}
+          onEditDetails={() => setEditTarget(selectedArtist)}
+          onSendInvite={() => sendInvite(selectedArtist)}
           onBack={() => router.push('/dashboard/artists')}
           onApprove={() => handleApprove(selectedArtist.id)}
           onReject={() => handleReject(selectedArtist.id)}
@@ -274,7 +298,8 @@ function ArtistsInner() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <button type="button" onClick={() => setInviteOpen(true)} style={s.inviteBtn}>Invite artists</button>
+        <button type="button" className="studio-button" onClick={() => setAddOpen(true)}>{t('artists_add')}</button>
+        <button type="button" className="studio-button studio-button--secondary" onClick={() => setInviteOpen(true)}>{t('artists_invite')}</button>
         <button
           aria-pressed={showPending}
           onMouseDown={e => e.preventDefault()}
@@ -291,14 +316,24 @@ function ArtistsInner() {
         </div>
       </div>
       {inviteOpen && <InviteArtistsDialog studioName={studioName} onClose={() => setInviteOpen(false)} />}
+      {addOpen && <AddArtistDialog onClose={() => setAddOpen(false)} onSaved={artistSaved} />}
 
       <div className="studio-feature-body" style={s.body}>
         {!showPending && <DuplicateStudioBanner studioName={studioName} onAccepted={() => load(true)} />}
         {loading && <p role="status" style={s.msg}>{t('loading')}</p>}
         {error && <p role="alert" style={{ ...s.msg, color: 'var(--color-danger)' }}>{error}</p>}
-        {!loading && !error && artists.length === 0 && (
-          <p style={s.msg}>{t(showPending ? 'artists_none_pending' : 'artists_none_approved')}</p>
-        )}
+        {!loading && !error && artists.length === 0 && (showPending ? (
+          <p style={s.msg}>{t('artists_none_pending')}</p>
+        ) : (
+          <section className="studio-empty-next" aria-labelledby="artists-empty-title">
+            <h2 id="artists-empty-title">{t('artists_empty_title')}</h2>
+            <p>{t('artists_empty_body')}</p>
+            <div className="studio-empty-next-actions">
+              <button type="button" className="studio-button" onClick={() => setAddOpen(true)}>{t('artists_add')}</button>
+              <button type="button" className="studio-button studio-button--secondary" onClick={() => setInviteOpen(true)}>{t('artists_share_code')}</button>
+            </div>
+          </section>
+        ))}
         {!loading && artists.map(artist => (
           <ArtistRow
             key={artist.id}
@@ -469,6 +504,7 @@ function ArtistRow({ artist, week, owed, onClick, onApprove, onReject, onRemove,
                 {artist.status.charAt(0).toUpperCase() + artist.status.slice(1)}
               </span>
             )}
+            {artist.notJoined && <span style={s.notJoinedBadge}>{t('artists_not_joined')}</span>}
             {!artist.acceptingBookings && !week && (
               <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', background: 'var(--bg-chip)', border: '1px solid var(--border-strong)', borderRadius: 20, padding: '0.15rem 0.6rem', whiteSpace: 'nowrap' }}>
                 Paused
@@ -522,7 +558,7 @@ function ArtistRow({ artist, week, owed, onClick, onApprove, onReject, onRemove,
   );
 }
 
-function ArtistDetail({ artist, onBack, onApprove, onReject, onRemove, onToggleAccepting, actionLoading }) {
+function ArtistDetail({ artist, onBack, onApprove, onReject, onRemove, onToggleAccepting, onEditDetails, onSendInvite, actionLoading }) {
   const { t } = useLanguage();
   const sc = APPROVAL_STATUS_COLORS[artist.status] ?? APPROVAL_STATUS_COLORS.approved;
   const artistInitials = initials(artist.name);
@@ -620,6 +656,7 @@ function ArtistDetail({ artist, onBack, onApprove, onReject, onRemove, onToggleA
                 <div className="studio-wrap-row" style={s.detailNameRow}>
                   <span style={s.detailName}>{artist.name || t('artists_unnamed')}</span>
                   {artist.studioType === 'guest' && <span style={s.guestBadge}>{t('artists_guest')}</span>}
+                  {artist.notJoined && <span style={s.notJoinedBadge}>{t('artists_not_joined')}</span>}
                   {artist.status !== 'approved' && (
                     <span style={{ ...s.statusBadge, background: sc.bg, color: sc.text, border: `1px solid ${sc.border}` }}>
                       {artist.status.charAt(0).toUpperCase() + artist.status.slice(1)}
@@ -627,9 +664,20 @@ function ArtistDetail({ artist, onBack, onApprove, onReject, onRemove, onToggleA
                   )}
                 </div>
                 <span style={s.detailEmail}>{artist.email}</span>
+                {artist.notJoined && artist.phone && <span style={s.detailEmail}>{artist.phone}</span>}
                 {artist.instagram && <span style={s.detailInstagram}>@{artist.instagram}</span>}
               </div>
             </div>
+
+            {artist.notJoined && (
+              <div style={s.notJoinedNote}>
+                <p style={{ margin: 0 }}>{t('artists_not_joined_body', { email: artist.email })}</p>
+                <div className="studio-wrap-row" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button type="button" className="studio-button studio-button--secondary studio-button--sm" onClick={onSendInvite} disabled={actionLoading}>{t('artists_email_invite')}</button>
+                  <button type="button" className="studio-button studio-button--ghost studio-button--sm" onClick={onEditDetails}>{t('artists_edit_details')}</button>
+                </div>
+              </div>
+            )}
 
             <div style={s.statsGrid}>
                 <StatCard label={t('artists_total_sessions')} value={stats ? stats.totalBookings : '—'} />
@@ -1047,6 +1095,8 @@ const s = {
     margin: 0,
   },
   subtitle: { fontSize: '0.95rem', color: 'var(--text-dim)', margin: 0 },
+  notJoinedBadge: { fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)', background: 'var(--bg-chip)', border: '1px solid var(--border-strong)', borderRadius: 20, padding: '0.15rem 0.6rem', whiteSpace: 'nowrap' },
+  notJoinedNote: { display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0.9rem 1rem', borderRadius: 10, background: 'var(--bg-panel)', fontSize: '0.9rem', lineHeight: 1.5, color: 'var(--text-secondary)' },
   inviteBtn: {
     padding: '0.55rem 1.1rem',
     borderRadius: 20,

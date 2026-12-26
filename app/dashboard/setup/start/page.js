@@ -9,6 +9,7 @@ import { getArtistInvites, getStudioArtists, getStudioHours, getStudioOnboarding
 import { clearSetupReturn, rememberSetupReturn } from '@/lib/studioSetup';
 import ReadyCheck, { CopyButton } from '@/components/ReadyCheck';
 import InviteArtistsDialog from '@/components/InviteArtistsDialog';
+import AddArtistDialog from '@/components/AddArtistDialog';
 import st from '@/components/StudioSetup.module.css';
 
 const SOURCES = [
@@ -239,6 +240,8 @@ function ArtistsStep({ facts, onAway, onBack, onNext, onRefresh }) {
   const [invites, setInvites] = useState(null);
   const [artists, setArtists] = useState([]);
   const [dialog, setDialog] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     getArtistInvites().then(setInvites).catch(() => setInvites({}));
@@ -248,7 +251,7 @@ function ArtistsStep({ facts, onAway, onBack, onNext, onRefresh }) {
     load();
     const timer = setInterval(() => { load(); onRefresh(); }, 8000);
     return () => { live = false; clearInterval(timer); };
-  }, [onRefresh]);
+  }, [onRefresh, reload]);
 
   const code = invites?.code || '';
   const message = code && `Join our studio on Vanta: in the Vanta app, tap Edit profile, then Join with a studio code, and enter ${code}. Get the app at vanta.tattoo`;
@@ -256,7 +259,14 @@ function ArtistsStep({ facts, onAway, onBack, onNext, onRefresh }) {
   return (
     <>
       <StepHead eyebrow="Artists" title="Bring your artists in"
-        lead="Artists join from the Vanta app with your studio code. They’re connected straight away, and set their own working hours and rates there." />
+        lead="Add them here and book them straight away, or send your studio code so they join from the Vanta app. Either way, their bookings stay with them." />
+      <div className={st.addCard}>
+        <div>
+          <h2 className={st.cardTitle}>Add them yourself</h2>
+          <p className={st.cardLead}>Name and email. You can book them now, and the profile becomes theirs when they sign up to Vanta with that email.</p>
+        </div>
+        <button type="button" className="studio-button" onClick={() => setAdding(true)}>Add artist</button>
+      </div>
       <div className={st.codeCard}>
         <span className={st.codeLabel}>Your studio code</span>
         <span className={st.code} aria-label="Studio code">{code || '···-···'}</span>
@@ -268,14 +278,15 @@ function ArtistsStep({ facts, onAway, onBack, onNext, onRefresh }) {
         </div>
       </div>
 
-      <h2 className={st.subTitle}>Joined so far</h2>
+      <h2 className={st.subTitle}>Your artists</h2>
       {artists.length === 0
-        ? <p className={st.muted} role="status">No one yet. This list updates as artists join.</p>
-        : <ul className={st.people} role="status">{artists.map(a => <li key={a.id}><span className={st.avatar} aria-hidden="true">{(a.name || '?').slice(0, 1)}</span>{a.name || a.email}</li>)}</ul>}
+        ? <p className={st.muted} role="status">No one yet. Artists you add, and artists who join with your code, show here.</p>
+        : <ul className={st.people} role="status">{artists.map(a => <li key={a.id}><span className={st.avatar} aria-hidden="true">{(a.name || '?').slice(0, 1)}</span>{a.name || a.email}{a.notJoined && <span className={st.notJoined}>Not on Vanta yet</span>}</li>)}</ul>}
       {facts?.pending_artists > 0 && (
         <p className={st.muted}>{facts.pending_artists} waiting for approval. <Link href="/dashboard/artists" onClick={onAway}>Review requests</Link></p>
       )}
       {dialog && <InviteArtistsDialog onClose={() => setDialog(false)} />}
+      {adding && <AddArtistDialog onClose={() => setAdding(false)} onSaved={() => { setAdding(false); setReload(n => n + 1); onRefresh(); }} />}
       <Nav onBack={onBack} onNext={onNext} nextLabel={artists.length ? 'Continue' : 'I’ll do this later'} />
     </>
   );

@@ -16,7 +16,6 @@ const marketing = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://vanta.tatto
 export default function StudioAuth({ initialTab = 'signin', mode = initialTab }) {
   const [tab, setTab] = useState(mode);
   const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -107,7 +106,6 @@ export default function StudioAuth({ initialTab = 'signin', mode = initialTab })
     e.preventDefault();
     setError('');
     if (newPassword.length < 8) { setError('Password must be at least 8 characters'); return; }
-    if (newPassword !== confirmPassword) { setError('Passwords do not match'); return; }
     setLoading(true);
     const { error: updateError } = await getSupabase().auth.updateUser({ password: newPassword });
     if (updateError) { setError(updateError.message); setLoading(false); return; }
@@ -160,9 +158,6 @@ export default function StudioAuth({ initialTab = 'signin', mode = initialTab })
             <form onSubmit={handleReset} style={s.form}>
               <Field label="New password" id="reset-password" required>
                 <InputWithIcon id="reset-password" icon={<LockIcon size={15} />} type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required autoComplete="new-password" placeholder="Minimum 8 characters" />
-              </Field>
-              <Field label="Confirm password" id="reset-confirm" required>
-                <InputWithIcon id="reset-confirm" icon={<LockIcon size={15} />} type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required autoComplete="new-password" placeholder="Re-enter password" />
               </Field>
               {error && <p role="alert" style={s.errorBox}>{error}</p>}
               <Button type="submit" loading={loading} loadingLabel="Saving…" fullWidth>

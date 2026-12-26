@@ -64,7 +64,7 @@ const output = process.env.STUDIO_QA_OUTPUT || path.resolve(__dirname, '../../ar
       for (const [name, destination] of [
         // Most steps open guided setup at that step.
         ['Add your address', '/dashboard/settings?tab=studio'], ['Set opening hours', '/dashboard/setup/start?step=hours'],
-        ['Invite artists', '/dashboard/setup/start?step=artists'], ['Set up bookings', '/dashboard/setup/start?step=bookings'],
+        ['Add artists', '/dashboard/setup/start?step=artists'], ['Set up bookings', '/dashboard/setup/start?step=bookings'],
         ['Connect Stripe', '/dashboard/setup/start?step=payments'], ['Open importer', '/dashboard/import'],
       ]) {
         await checklist().getByRole('link', { name }).click();
@@ -97,9 +97,9 @@ const output = process.env.STUDIO_QA_OUTPUT || path.resolve(__dirname, '../../ar
       await completion('Bookings & consent').click(); await progress(5);
       await completion('Import clients').click(); await progress(6);
       await page.reload({ waitUntil: 'networkidle' }); await progress(6);
-      // One way to put it away: no Hide/Show on its own page, only Remove checklist.
-      assert.equal(await checklist().getByRole('button', { name: /Hide checklist|Show checklist/ }).count(), 0);
-      assert.equal(await checklist().getByRole('button', { name: 'Dismiss setup checklist' }).count(), 1);
+      // One way to put it away, one word for it: Hide checklist (no Show, Dismiss or Remove).
+      assert.equal(await checklist().getByRole('button', { name: /Show|Dismiss|Remove/ }).count(), 0);
+      assert.equal(await checklist().getByRole('button', { name: 'Hide checklist' }).count(), 1);
       await fits();
       await context.close();
 
