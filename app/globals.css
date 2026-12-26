@@ -645,7 +645,7 @@ textarea {
 .studio-sidebar-account:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 
 /* Artist filter in the schedule header, next to Today */
-.studio-schedule-filter-select { margin-right: 0.5rem; max-width: 200px; min-height: 32px; padding: 0.3rem 1.8rem 0.3rem 0.7rem; border: 1px solid var(--border-strong); border-radius: 8px; background-color: var(--bg-base); color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-overflow: ellipsis; }
+.studio-schedule-filter-select { margin-right: 0.5rem; max-width: 240px; min-height: 32px; padding: 0.3rem 1.8rem 0.3rem 0.7rem; border: 1px solid var(--border-strong); border-radius: 8px; background-color: var(--bg-base); color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; text-overflow: ellipsis; }
 .studio-schedule-filter-select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 
 /* A quiet text button for secondary actions (e.g. Cancel deposit). */
@@ -876,3 +876,6 @@ textarea {
 .studio-empty-week p { margin: 0; min-width: 0; flex: 1 1 18rem; font-size: 0.9rem; line-height: 1.5; color: var(--text-secondary); }
 .studio-empty-week strong { color: var(--text); font-weight: 600; }
 @media (max-width: 760px) { .studio-empty-week { margin: var(--space-2) var(--space-3) 0; } }
+
+/* An empty list's one line (a tab with nothing waiting). */
+.studio-empty-line { margin: var(--space-4) 0; padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--bg-panel); color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; }

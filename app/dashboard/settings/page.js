@@ -1539,7 +1539,7 @@ export default function SettingsPage() {
         {walkInUrl && (
           <section className="settings-span-12" style={s.card} aria-labelledby="consent-qr-title">
             <h2 id="consent-qr-title" style={s.sectionTitle}>Consent link</h2>
-            <p style={s.sectionDesc}>Print the QR code or share the link. Clients open your consent form, sign in or create an account, then fill it in and sign.</p>
+            <p style={s.sectionDesc}>Print the QR code or share the link. Clients open your consent form and fill it in and sign, as a guest or signed in to their Vanta account.</p>
             <div style={s.linkBlock}>
               <DownloadableQR value={consentUrl} id="consent-qr" filename="consent-qr" displaySize={84} hideButton />
               <div style={s.linkMain}>
@@ -1567,8 +1567,8 @@ export default function SettingsPage() {
               <div id="accept-minors-label" style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>Accept clients under 18</div>
               <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>
                 {templateRequiresGuardian
-                  ? 'Under-18 clients (from their date of birth) also get the highlighted parts: the parent’s name, photo ID and signature, and any question you mark For minors only.'
-                  : 'Off: there’s no parent or guardian part, so clients under 18 sign on their own.'}
+                  ? 'On: under-18 clients (from their date of birth) can book, and also get the highlighted parts: the parent’s name, photo ID and signature, and any question you mark For minors only.'
+                  : 'Off: clients under 18 can’t book or sign. Your booking link, walk-in form and consent form check their date of birth and turn them away.'}
               </div>
             </div>
             <button

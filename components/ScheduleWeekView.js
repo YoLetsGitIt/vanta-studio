@@ -223,7 +223,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                   <span className={styles.openDay} aria-hidden="true">Day view →</span>
                 </span>
                 <span className={styles.date}>{day.date.getDate()} <span>{day.date.toLocaleDateString(locale, { month: 'short' })}</span></span>
-                <span className={styles.dayCount} data-empty={day.bookings.length === 0 || undefined}>{day.bookings.length}</span>
+                {day.bookings.length > 0 && <span className={styles.dayCount}>{day.bookings.length}</span>}
               </button>
               <div className={styles.column}>
                 {Array.from({ length: span / 30 }, (_, index) => {
@@ -247,9 +247,9 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                 {day.key === today && now >= day.date && <div className={styles.nowLine} style={{ top: `${offset(day, now)}%` }} aria-hidden="true" />}
                 {(() => {
                   const { shown, overflow } = laid;
-                  // A busy day shows every booking the same way (photo and name), so the
-                  // ones with room don't look like a different kind of booking.
-                  const dense = !small && (overflow.length > 0 || shown.some(b => b.lanes >= 3));
+                  // Only bookings squeezed beside another lose their details; ones with room
+                  // keep their time and artist, whatever else is on that day.
+                  const crowded = !small && (overflow.length > 0 || shown.some(b => b.lanes >= 3));
                   return <>
                 {overflow.map(chip => {
                   const key = `${day.key}|${chip.displayStart.getTime()}`;
@@ -275,7 +275,9 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                 {shown.map(booking => {
                   const { entry } = booking;
                   const source = entryStyle(entry, typesById);
-                  const statusKey = { awaiting_payment: 'status_awaiting_payment', requires_confirmation: 'status_needs_confirmation', completed: 'status_completed' }[entry.status];
+                  // A finished session says Done, or No-show when the client didn't come.
+                  const statusKey = entry.status === 'completed' && entry.outcome === 'no_show' ? 'bdp_no_show'
+                    : { awaiting_payment: 'status_awaiting_payment', requires_confirmation: 'status_needs_confirmation', completed: 'status_completed' }[entry.status];
                   const pending = entry.status === 'awaiting_payment' || entry.status === 'requires_confirmation';
                   const artist = entry.artistName || t('sched_unassigned'), station = entry.stationName || t('sched_unassigned');
                   const minutes = (booking.displayEnd - booking.displayStart) / 60000;
@@ -283,11 +285,11 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                   const walkIn = entry.walkIn; // its length isn't known yet
                   // Over, and nobody has recorded what the client paid.
                   const unpaid = recordsPayments && scheduleEntryNeedsPayment(entry, nowTick);
-                  const label = [walkIn ? `${walkIn.since ?? 'Since'} ${time(booking.displayStart)}, ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`, entry.clientName, source.typed && source.tag, lens === 'artist' ? artist : station, statusKey && t(statusKey), unpaid && 'Payment to record', booking.continuesFrom && t('sched_continued'), booking.continuesInto && t('sched_continues_tomorrow')].filter(Boolean).join(', ');
+                  const label = [walkIn ? `${walkIn.since ?? 'Since'} ${time(booking.displayStart)}, ${walkIn.label}` : `${time(booking.displayStart)} – ${time(booking.displayEnd)}`, entry.clientName, source.typed && source.tag, lens === 'artist' ? artist : station, statusKey && t(statusKey), unpaid && 'To finish', booking.continuesFrom && t('sched_continued'), booking.continuesInto && t('sched_continues_tomorrow')].filter(Boolean).join(', ');
                   return (
                     <button
                       key={entry.bookingId} type="button" data-booking-id={entry.bookingId} aria-label={label} title={label}
-                      className={`${styles.booking} ${pending ? styles.pending : ''} ${selectedBookingId === entry.bookingId ? styles.selected : ''} ${minutes < 45 ? styles.short : minutes < 75 ? styles.compact : ''} ${booking.lanes >= 3 ? styles.narrow : ''} ${small && booking.lanes === 2 ? styles.tight : ''} ${dense ? styles.dense : ''} ${unpaid ? styles.unpaid : ''}`}
+                      className={`${styles.booking} ${pending ? styles.pending : ''} ${selectedBookingId === entry.bookingId ? styles.selected : ''} ${minutes < 45 ? styles.short : minutes < 75 ? styles.compact : ''} ${booking.lanes >= 3 ? styles.narrow : ''} ${small && booking.lanes === 2 ? styles.tight : ''} ${crowded && booking.lanes >= 2 ? styles.dense : ''} ${unpaid ? styles.unpaid : ''}`}
                       data-open-ended={walkIn?.kind} data-needs-payment={unpaid || undefined}
                       style={{ '--tail': `${(walkIn?.tail ?? TAIL_MINS) / minutes * 100}%`, '--booking-color': source.border, top: `${top}%`, height: `${height}%`, left: `calc((100% - var(--add-strip)) * ${booking.lane / booking.lanes} + 2px)`, width: `calc((100% - var(--add-strip)) / ${booking.lanes} - 4px)` }}
                       onClick={() => onOpenDetail(entry)}
@@ -300,7 +302,7 @@ export default function ScheduleWeekView({ date, lens, refreshKey, selectedBooki
                       {source.typed && <span className={styles.typeName}>{source.tag}</span>}
                       <span className={styles.resource}>{lens === 'artist' ? artist : station}</span>
                       {statusKey && <span className={pending ? styles.pendingTag : styles.status}>{t(statusKey)}</span>}
-                      {unpaid && <span className={styles.unpaidTag}>Payment to record</span>}
+                      {unpaid && <span className={styles.unpaidTag}>To finish</span>}
                     </button>
                   );
                 })}

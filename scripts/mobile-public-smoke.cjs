@@ -46,7 +46,7 @@ async function check(page, name){
    await page.goto(`${base}/studio-booking?s=local&guest=1`,{waitUntil:'networkidle'});
    await page.getByRole('heading',{name:'Northside Tattoo and Piercing Studio',exact:true}).waitFor();
    await check(page,`tattoo-booking-${width}`);
-   await page.getByLabel('Appointment type',{exact:true}).selectOption('piercing');
+   await page.getByLabel('Tattoo or piercing?',{exact:true}).selectOption('piercing');
    await check(page,`piercing-booking-${width}`);
    await page.goto(`${base}/consent?s=local`,{waitUntil:'networkidle'});
    // Guest first; the account form opens from "Create account". Check both screens.

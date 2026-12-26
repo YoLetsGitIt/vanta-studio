@@ -19,8 +19,8 @@ import PhotoViewerModal from '@/components/PhotoViewerModal';
 import FirstTip from '@/components/FirstTip';
 import { setBookingQuote, setBookingAppointmentType, getStations, getStudioArtists, getClientConsents, getNotes, addNote, deleteNote, getBookingConsentSubmissions, getClientConsentSubmissions, getStudioClients, getStudioClient, generateConsentLink, getStudioBookingPayment, getBookingWorkPhotos, recordStudioBookingPayment, getDepositReceipt, getDepositStatus, getOfferedTimes, listConsentTemplates, requestAvailability, dismissRescheduleRequest, approveRescheduleRequest, offerRescheduleTimes, markRefundSent } from '@/lib/api';
 import { useStationAvailability } from '@/lib/useStationAvailability';
-import { statusColors, statusLabel, capitalise as cap } from '@/lib/status';
-import { formatDob as fmtDob, hasArtist, ageFromDob } from '@/lib/format';
+import { statusColors, statusLabel, capitalise as cap, displayStatusOf } from '@/lib/status';
+import { formatDob as fmtDob, hasArtist, ageFromDob, formatPhone, formatMoney, formatDuration } from '@/lib/format';
 import { getCached, setCached } from '@/lib/cache';
 import { useLanguage } from '@/lib/i18n';
 import { showError, showFeedback } from '@/lib/feedback';
@@ -35,6 +35,7 @@ import { Pill, Section, Fact, SkeletonBar, DetailSkeleton, PanelBackdrop, detail
 import ConsentSubmissionCard, { ConsentFlagNotice } from '@/components/ConsentSubmissionCard';
 import { describeAvailability } from '@/lib/availability';
 import panelLayout from '@/components/ui/DetailPanelLayout.module.css';
+import { createPortal } from 'react-dom';
 const paidMoney = n => `$${Number(n).toLocaleString('en-AU', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 
@@ -309,9 +310,11 @@ export default function BookingDetailPanel({
   const rescheduleRequest = booking?.status === 'confirmed' ? booking?.reschedule_request ?? null : null;
   const refundOwed        = booking?.deposit_refund_required === true;
   const refundedAt        = booking?.deposit_refunded_at ?? null;
-  const refundOwedAmount  = `$${Number(booking?.deposit_refund_amount ?? booking?.deposit_amount ?? 0).toFixed(2).replace(/\.00$/, '')}`;
+  const refundOwedAmount  = formatMoney(booking?.deposit_refund_amount ?? booking?.deposit_amount ?? 0);
 
-  const displayStatus = isNoShow ? 'no_show' : status;
+  // "In progress" during the session, "To finish" once its end time has passed, "No-show".
+  const displayStatus = isNoShow ? 'no_show'
+    : displayStatusOf({ status, outcome: booking?.outcome, chosen_time: chosenTime, proposed_duration_minutes: booking?.proposed_duration_minutes, length_open: booking?.length_open }) ?? status;
   const sc = statusColors(displayStatus);
 
   // ── Station availability (pre-fetched so the picker is instant on Accept) ──
@@ -477,6 +480,12 @@ export default function BookingDetailPanel({
 
   // Date of birth from the booking, or else from the client's saved profile.
   const clientDob         = dob || clientProfile?.dob || null;
+  // Book again: New booking with this client (and their artist) filled in.
+  function bookAgain() {
+    const client = { id: booking?.client_id ?? null, name: clientName, email: email ?? '', phone: phone ?? '', dob: clientDob ? String(clientDob).slice(0, 10) : '' };
+    onClose?.();
+    window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', { detail: { slot: { client, artistId: hasArtist(booking?.artist_id) ? booking.artist_id : '' } } }));
+  }
   const clientAge         = ageFromDob(clientDob ? String(clientDob).slice(0, 10) : null);
   const designPreferences = parseStyles(clientProfile?.design_preferences);
   const allergies         = clientProfile?.allergies || null;
@@ -696,7 +705,7 @@ export default function BookingDetailPanel({
               return (
                 <label className="studio-type-chip" style={{ ...p.typeTag, ...p.typeChip, ...(current ? { borderColor: current.color, background: `color-mix(in srgb, ${current.color} 12%, var(--bg-card))`, color: 'var(--text)' } : {}) }}>
                   <span aria-hidden="true" style={{ ...p.typeDot, background: current?.color ?? 'transparent', border: current ? 'none' : '1.5px dashed var(--text-muted)' }} />
-                  <span>{typeSaving ? 'Saving…' : current?.name ?? 'Add type'}</span>
+                  <span>{typeSaving ? 'Saving…' : current?.name ?? 'Booking type'}</span>
                   <span aria-hidden="true" style={{ fontSize: '0.7rem', opacity: 0.7 }}>▾</span>
                   <select aria-label="Booking type" value={appointmentTypeId ?? ''} disabled={typeSaving} onChange={e => changeAppointmentType(e.target.value || null)} style={p.typeSelect}>
                     <option value="">No type</option>
@@ -709,9 +718,9 @@ export default function BookingDetailPanel({
   const heroTime = chosenTime ?? (offeredTimes ? null : proposedTime) ?? null;
   const heroCaption = chosenTime ? 'Appointment' : offeredTimes ? `Times offered · waiting for ${clientName !== '—' ? clientName.split(' ')[0] : 'the client'} to choose` : proposedTime ? 'Proposed time' : 'Time to be arranged';
   const offerDuration = offeredTimes && currentOffer?.duration_minutes
-    ? (currentOffer.duration_minutes < 60 ? `${currentOffer.duration_minutes} min` : `${currentOffer.duration_minutes / 60} hr${currentOffer.duration_minutes === 60 ? '' : 's'}`) : null;
+    ? formatDuration(currentOffer.duration_minutes) : null;
   const heroMeta = offeredTimes
-    ? [offerDuration, currentOffer?.artist_name, currentOffer?.deposit_amount ? `$${Number(currentOffer.deposit_amount).toFixed(2)} deposit to confirm` : null].filter(Boolean).join(' · ')
+    ? [offerDuration, currentOffer?.artist_name, currentOffer?.deposit_amount ? `${formatMoney(currentOffer.deposit_amount)} deposit to confirm` : null].filter(Boolean).join(' · ')
     : null;
   const depositTone = depositConfirmedAt ? 'success' : depositPaid ? 'warning' : 'danger';
   // What happened to this booking, oldest first, from the dates the booking keeps.
@@ -818,7 +827,7 @@ export default function BookingDetailPanel({
                 </button>
               )}
               {email && phone && <span className="studio-bdp-sep" aria-hidden="true" style={{ color: 'var(--text-ghost)' }}>·</span>}
-              {phone && <a href={`sms:${phone}`} style={p.contactLink} title="Send a text">{phone}</a>}
+              {phone && <a href={`sms:${phone}`} style={p.contactLink} title="Send a text">{formatPhone(phone)}</a>}
               {clientAge > 0 && (email || phone) && <span className="studio-bdp-sep" aria-hidden="true" style={{ color: 'var(--text-ghost)' }}>·</span>}
               {clientAge > 0 && (
                 <span className="studio-bdp-age" style={{ ...p.contactLink, cursor: 'default' }} title={fmtDob(String(clientDob).slice(0, 10))}>
@@ -1186,7 +1195,7 @@ export default function BookingDetailPanel({
                   // One line like the other rows: "Tattoo · ● Touch-up ⌄" (tap the type to change
                   // it); size, placement and colour under it when the booking has them.
                   <div className="studio-bdp-row studio-bdp-row--type">
-                    <span className="studio-bdp-row-label">Session</span>
+                    <span className="studio-bdp-row-label">Type</span>
                     <span className="studio-bdp-row-value studio-bdp-session">
                       <span className="studio-bdp-session-kind">{kind}</span>
                       <span aria-hidden="true" className="studio-bdp-session-sep">·</span>
@@ -1194,7 +1203,7 @@ export default function BookingDetailPanel({
                     </span>
                     {tattooDetails && <span className="studio-bdp-row-sub">{tattooDetails}</span>}
                   </div>
-                ) : <Row label="Session">{session}</Row>}
+                ) : <Row label="Type">{session}</Row>}
               </div>
             );
           }
@@ -1671,6 +1680,9 @@ export default function BookingDetailPanel({
           !depositLinkOut && status === 'awaiting_payment' && canSendLink && onSendLink && !canOfferTimes && { label: t('bdp_resend_link'), run: onSendLink, why: `Waiting for ${first} to pick a time and pay.` },
           canBookTime && !depositLinkOut && { label: 'Book a time', run: () => setBookTimeOpen(true), why: `Pick a time for ${first} yourself.` },
           status !== 'awaiting_payment' && canSendLink && onSendLink && !canOfferTimes && { label: status === 'awaiting_payment' ? t('bdp_resend_link') : t('bdp_send_link'), run: onSendLink, why: status === 'awaiting_payment' ? `Waiting for ${first} to pick a time and pay.` : `Send ${first} a link to pick a time.` },
+          // Over (done, no-show or cancelled): book their next one, with the same artist.
+          (isCompleted || rawStatus === 'cancelled') && clientName !== '—' && { label: 'Book again', run: bookAgain, variant: 'secondary',
+            why: isNoShow ? `${first} didn’t come. Book them in again if they get in touch.` : rawStatus === 'cancelled' ? `Cancelled. Book ${first} in again when they’re ready.` : `Done. Book ${first}’s next session${artistName ? ` with ${artistName.split(' ')[0]}` : ''}.` },
         ].filter(Boolean);
         const others = [
           depositOwed && { label: 'Cancel deposit', run: () => cancelDeposit(bookingId, () => setCancelledDepositId(bookingId)) },
@@ -1692,7 +1704,7 @@ export default function BookingDetailPanel({
         {more.length > 0 && (
           <span className="studio-bdp-more-wrap">
             <button type="button" className="studio-bdp-tuck" data-alone={main ? undefined : ''} aria-label="More actions" aria-expanded={actionsOpen} aria-haspopup="menu" onClick={() => setActionsOpen(v => !v)} disabled={actionLoading}>
-              {main ? <span aria-hidden="true">More</span> : <span aria-hidden="true">Actions</span>}
+              <span aria-hidden="true">More</span>
             </button>
             {actionsOpen && !isPhone && (
               <>
@@ -1709,7 +1721,10 @@ export default function BookingDetailPanel({
         )}
         {main && <Btn onClick={main.run} disabled={actionLoading} variant={main.variant ?? 'primary'} icon={main.icon}>{main.label}</Btn>}
       </div>
-      {actionsOpen && isPhone && more.length > 0 && (
+      {/* Drawn on the page, not inside the panel: the panel is a size container, which
+          traps fixed-position children, so inside it the sheet blacked out the screen and
+          couldn't be tapped on phones. */}
+      {actionsOpen && isPhone && more.length > 0 && typeof document !== 'undefined' && createPortal(
         <>
           <div className="studio-bdp-sheet-backdrop" onClick={() => setActionsOpen(false)} />
           <div className="studio-bdp-sheet" role="menu" aria-label="More actions">
@@ -1719,7 +1734,8 @@ export default function BookingDetailPanel({
             ))}
             <button type="button" className="studio-bdp-sheet-close" onClick={() => setActionsOpen(false)}>Close</button>
           </div>
-        </>
+        </>,
+        document.body,
       )}
         </>);
       })()}

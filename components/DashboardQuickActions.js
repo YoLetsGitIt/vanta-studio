@@ -5,7 +5,7 @@ import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
 import Field, { Input, Select, Textarea } from '@/components/ui/Field';
 import { createStudioReimbursement, getStudioClient, getStudioClients } from '@/lib/api';
-import { formatDob, initials } from '@/lib/format';
+import { formatDob, initials, formatPhone } from '@/lib/format';
 import { showError, showFeedback } from '@/lib/feedback';
 
 export default function DashboardQuickActions({ artists = [], className = '' }) {
@@ -93,7 +93,7 @@ function FindClientDialog({ onClose }) {
           {clients.map(client => (
             <button key={client.id ?? client.email ?? client.phone ?? client.name} type="button" disabled={detailLoading} onClick={() => selectClient(client)} style={styles.result}>
               <strong>{client.name || 'Unnamed client'}</strong>
-              <span style={styles.muted}>{[client.email, client.phone].filter(Boolean).join(' · ') || 'No contact details'}</span>
+              <span style={styles.muted}>{[client.email, formatPhone(client.phone)].filter(Boolean).join(' · ') || 'No contact details'}</span>
             </button>
           ))}
           {!query.trim() && <p style={styles.muted}>Start typing to search clients.</p>}

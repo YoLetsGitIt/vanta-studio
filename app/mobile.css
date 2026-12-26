@@ -30,7 +30,10 @@
   }
   .studio-dashboard-shell[data-header-hidden] .studio-mobile-header { transform: translateY(-100%); }
   .studio-dashboard-main { padding-top: var(--mobile-header-h, 61px); scroll-padding-top: var(--mobile-header-h, 61px); }
-  .studio-mobile-header > button { min-height: 44px; }
+  .studio-mobile-header > button, .studio-mobile-header-actions > button { min-height: 44px; }
+  .studio-mobile-header-actions { display: flex; align-items: center; gap: 8px; }
+  .studio-mobile-search { display: inline-flex; align-items: center; justify-content: center; width: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; touch-action: manipulation; }
+  .studio-mobile-search:active { background: var(--bg-row-active); }
   .studio-mobile-nav {
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex-shrink: 0;
     padding: 4px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);

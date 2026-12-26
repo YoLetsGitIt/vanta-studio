@@ -65,7 +65,7 @@ export default function PracticeCoach() {
       })], ['Look at the booking', open]],
     },
     session: {
-      title: 'Mark it complete',
+      title: 'Finish the session',
       body: `Open the booking and press Finish session. Record the final price, how ${first} paid the balance and a photo of the work. Any photo will do; it isn’t uploaded.`,
       actions: [['Open the booking', open], ['Do this step for me', () => updatePractice(s => applyPractice(s, 'outcome', { outcome: 'completed', final_price: s.booking.estimated_quote }))]],
     },

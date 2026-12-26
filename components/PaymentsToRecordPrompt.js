@@ -31,7 +31,7 @@ const somethingOpen = () => Boolean(document.querySelector('dialog[open]') || do
 
 export default function PaymentsToRecordPrompt({ userId, paymentRecording, enabled }) {
   const [items, setItems] = useState(null);
-  const recording = useRef(false); // they pressed Record: show the rest once it's done
+  const recording = useRef(false); // they pressed Finish session: show the rest once it's done
   const awaySince = useRef(null);
 
   const check = useCallback(async ({ force = false } = {}) => {
@@ -111,8 +111,10 @@ export default function PaymentsToRecordPrompt({ userId, paymentRecording, enabl
   const n = items.length;
   return (
     <Dialog
-      title={n === 1 ? 'A payment to record' : `${n} payments to record`}
-      description="These sessions are finished, but what the client paid hasn’t been recorded. Payouts wait until it is."
+      title={n === 1 ? 'A session to finish' : `${n} sessions to finish`}
+      description={n === 1
+        ? `${(items[0]?.name || 'This client').split(' ')[0]}’s session is over but hasn’t been finished. Payouts wait until it is.`
+        : 'These sessions are over but haven’t been finished. Payouts wait until they are.'}
       onClose={notNow}
       dismissDisabled
       maxWidth={520}
@@ -125,7 +127,7 @@ export default function PaymentsToRecordPrompt({ userId, paymentRecording, enabl
               <p className={st.name}>{item.name}{item.walkIn && <span className={st.tag}>Walk-in</span>}</p>
               <p className={st.meta}>{[item.artist, when(item.at)].filter(Boolean).join(' · ')}</p>
             </div>
-            <button type="button" className="studio-button studio-button--sm" onClick={() => record(item)}>Record</button>
+            <button type="button" className="studio-button studio-button--sm" onClick={() => record(item)}>Finish session</button>
           </li>
         ))}
       </ul>

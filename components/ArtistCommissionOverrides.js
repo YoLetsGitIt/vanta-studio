@@ -130,7 +130,7 @@ export default function ArtistCommissionOverrides({ styles: s, defaults }) {
           </p>
         </div>
         {artists !== null && !editing && available.length > 0 && overrides.length > 0 && (
-          <Button size="sm" variant="secondary" style={{ whiteSpace: 'nowrap', flexShrink: 0 }} onClick={() => { setError(''); setEditing({ artistId: '', studio: '', personal: '', isNew: true }); }}>Add artist</Button>
+          <Button size="sm" variant="secondary" style={{ whiteSpace: 'nowrap', flexShrink: 0 }} onClick={() => { setError(''); setEditing({ artistId: '', studio: '', personal: '', isNew: true }); }}>Set an artist’s rate</Button>
         )}
       </div>
 
@@ -141,7 +141,7 @@ export default function ArtistCommissionOverrides({ styles: s, defaults }) {
             ? <p style={o.emptyText}>Add artists to your studio to give them their own rate.</p>
             : <>
                 <p style={o.emptyText}>Set a different share for an artist, for example a resident on a lower rate.</p>
-                <Button size="sm" variant="secondary" onClick={() => { setError(''); setEditing({ artistId: '', studio: '', personal: '', isNew: true }); }}>Add artist</Button>
+                <Button size="sm" variant="secondary" onClick={() => { setError(''); setEditing({ artistId: '', studio: '', personal: '', isNew: true }); }}>Set an artist’s rate</Button>
               </>}
         </div>
       ) : (

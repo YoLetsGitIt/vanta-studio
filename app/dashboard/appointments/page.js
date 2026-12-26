@@ -5,11 +5,14 @@ import { useSearchParams } from 'next/navigation';
 import { listStudioBookings, getStudioArtists, getStripeStatus } from '@/lib/api';
 import { loadBooking } from '@/lib/bookingCache';
 import { getCached, setCached, invalidatePrefix } from '@/lib/cache';
-import { statusColors, statusLabel } from '@/lib/status';
-import { getBookingStyle } from '@/lib/bookingType';
+import { statusColors, statusLabel, displayStatusOf } from '@/lib/status';
+import { unusualSourceLabel } from '@/lib/bookingType';
+import { sessionPhase } from '@/lib/paymentsToRecord.mjs';
+import BookingsEmpty from '@/components/BookingsEmpty';
 import { hasArtist } from '@/lib/format';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
 import RejectBookingModal from '@/components/RejectBookingModal';
+import CancelBookingDialog from '@/components/CancelBookingDialog';
 import BookingDetailPanel from '@/components/BookingDetailPanel';
 import { useLanguage } from '@/lib/i18n';
 import SendSelectionLinkModal from '@/components/SendSelectionLinkModal';
@@ -21,22 +24,44 @@ import BookingsPhoneList, { usePhoneLayout } from '@/components/BookingsPhoneLis
 import { piercingLabel } from '@/lib/appointmentTypes';
 
 const STATUS_FILTERS = [
-  // One word per thing: Request, To confirm, Waiting on client, Upcoming, Past.
+  // One word per thing: Request, To confirm, Waiting on client, Upcoming, To finish, Past.
+  // Upcoming is booked sessions that haven't ended; To finish, ones that have ended and
+  // nobody has finished (lib/paymentsToRecord sessionPhase, the rule every screen uses).
   { value: 'pending',                              tKey: 'status_pending',            tone: 'warning' },
   { value: 'requires_confirmation',                tKey: 'status_needs_confirmation', tone: 'info' },
   { value: 'awaiting_payment',                     tKey: 'status_awaiting_payment',   tone: 'danger' },
   { value: 'confirmed',                            tKey: 'status_tab_upcoming',       tone: 'success' },
+  { value: 'to_finish',                            tKey: 'status_tab_to_finish',      tone: 'warning' },
   { value: 'completed,cancelled,deposit_expired',  tKey: 'status_tab_past',           tone: 'neutral' },
 ];
 
 const COMPLETED_TAB = 'completed,cancelled,deposit_expired';
-
-const CONFIRMED_SUB_FILTERS = [
-  { value: 'all',            label: 'All' },
-  { value: 'record_payment', label: 'Payment to record' },
-];
-
 const CONFIRMED_TAB = 'confirmed';
+const TO_FINISH_TAB = 'to_finish';
+
+// Each tab's natural order: requests newest first; bookings by their day, soonest first
+// for what's coming, most recent first for what's past.
+const DEFAULT_SORT = { pending: 'desc', requires_confirmation: 'asc', awaiting_payment: 'asc', confirmed: 'asc', to_finish: 'desc', [COMPLETED_TAB]: 'desc' };
+const sortLabelKey = (tab, dir) => (tab === 'pending' ? (dir === 'desc' ? 'sort_newest' : 'sort_oldest') : (dir === 'asc' ? 'sort_soonest' : 'sort_latest'));
+// Where a tab's list starts: Upcoming from a day ago (sessions still in progress), To finish
+// from now backwards. The server pages on from there.
+const DAY_MS = 24 * 3600e3;
+const isoSeconds = ms => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+function startCursor(tab, dir, now = Date.now()) {
+  if (tab === CONFIRMED_TAB && dir === 'asc') return isoSeconds(now - DAY_MS);
+  if (tab === TO_FINISH_TAB && dir === 'desc') return isoSeconds(now);
+  return '';
+}
+// Stop paging once a page has gone past the tab's end (into the past for Upcoming, into the
+// future for To finish).
+function pastTabEnd(tab, dir, list, now = Date.now()) {
+  const last = list[list.length - 1];
+  const at = last?.chosen_time ? new Date(last.chosen_time).getTime() : null;
+  if (at == null) return false;
+  if (tab === CONFIRMED_TAB && dir === 'desc') return at < now - DAY_MS;
+  if (tab === TO_FINISH_TAB && dir === 'asc') return at > now;
+  return false;
+}
 
 const COMPLETED_SUB_FILTERS = [
   { value: 'all',             label: 'All',             status: COMPLETED_TAB,      outcome: '' },
@@ -48,8 +73,9 @@ const COMPLETED_SUB_FILTERS = [
 
 const DEFAULT_FILTER = 'pending';
 
-function filterForStatus(status) {
+function filterForStatus(status, booking = null) {
   if (status === 'completed' || status === 'cancelled' || status === 'deposit_expired') return COMPLETED_TAB;
+  if (status === 'confirmed' && booking && sessionPhase(booking) === 'to_finish') return TO_FINISH_TAB;
   return STATUS_FILTERS.some(f => f.value === status) ? status : null;
 }
 
@@ -65,8 +91,7 @@ function AppointmentsInner() {
     : DEFAULT_FILTER;
   const [activeFilter, setActiveFilter] = useState(initialFilter);
   const [completedSubFilter, setCompletedSubFilter] = useState('all');
-  const [confirmedSubFilter, setConfirmedSubFilter] = useState('all');
-  const [sortDir, setSortDir] = useState('desc');
+  const [sortDir, setSortDir] = useState(() => DEFAULT_SORT[initialFilter] ?? 'desc');
   const [search, setSearch] = useState('');
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -97,7 +122,7 @@ function AppointmentsInner() {
   const activeSub = activeFilter === COMPLETED_TAB
     ? (COMPLETED_SUB_FILTERS.find(f => f.value === completedSubFilter) ?? COMPLETED_SUB_FILTERS[0])
     : null;
-  const effectiveStatus  = activeSub ? activeSub.status  : activeFilter;
+  const effectiveStatus  = activeSub ? activeSub.status  : activeFilter === TO_FINISH_TAB ? CONFIRMED_TAB : activeFilter;
   const effectiveOutcome = activeSub ? activeSub.outcome  : '';
 
   function showToast(msg) {
@@ -108,7 +133,7 @@ function AppointmentsInner() {
   function selectFilter(value) {
     setActiveFilter(value);
     setCompletedSubFilter('all');
-    setConfirmedSubFilter('all');
+    setSortDir(DEFAULT_SORT[value] ?? 'desc');
     setSelected(null);
   }
 
@@ -119,7 +144,7 @@ function AppointmentsInner() {
 
   const load = useCallback(async (bust = false) => {
     if (bust) invalidatePrefix('bookings:');
-    const key = `bookings:summary:${effectiveStatus}:${effectiveOutcome}:${sortDir}`;
+    const key = `bookings:summary:${activeFilter}:${effectiveStatus}:${effectiveOutcome}:${sortDir}`;
     const cached = getCached(key);
     if (cached) {
       setBookings(cached.bookings);
@@ -131,9 +156,9 @@ function AppointmentsInner() {
     setError('');
     setNextCursor('');
     try {
-      const data = await listStudioBookings(effectiveStatus, '', sortDir, effectiveOutcome, true);
+      const data = await listStudioBookings(effectiveStatus, startCursor(activeFilter, sortDir), sortDir, effectiveOutcome, true);
       const b = data.bookings ?? [];
-      const next = data.next_cursor ?? '';
+      const next = pastTabEnd(activeFilter, sortDir, b) ? '' : data.next_cursor ?? '';
       setCached(key, { bookings: b, next });
       setBookings(b);
       setNextCursor(next);
@@ -142,7 +167,7 @@ function AppointmentsInner() {
     } finally {
       setLoading(false);
     }
-  }, [effectiveStatus, effectiveOutcome, sortDir]);
+  }, [activeFilter, effectiveStatus, effectiveOutcome, sortDir]);
 
   useEffect(() => {
     if (!requestedBookingId || loading) return;
@@ -161,8 +186,8 @@ function AppointmentsInner() {
         // Opened via a link (e.g. a client's booking history): show the tab this booking lives in.
         if (selected === requestedBookingId && deepLinkTabSet.current !== requestedBookingId) {
           deepLinkTabSet.current = requestedBookingId;
-          const tab = filterForStatus(booking.status);
-          if (tab) { setActiveFilter(tab); setCompletedSubFilter('all'); setConfirmedSubFilter('all'); }
+          const tab = filterForStatus(booking.status, booking);
+          if (tab) { setActiveFilter(tab); setCompletedSubFilter('all'); setSortDir(DEFAULT_SORT[tab] ?? 'desc'); }
         }
       },
       onError: showError,
@@ -184,7 +209,7 @@ function AppointmentsInner() {
     try {
       const data = await listStudioBookings(effectiveStatus, nextCursor, sortDir, effectiveOutcome, true);
       const more = data.bookings ?? [];
-      const next = data.next_cursor ?? '';
+      const next = pastTabEnd(activeFilter, sortDir, more) ? '' : data.next_cursor ?? '';
       setBookings(prev => [...prev, ...more]);
       setNextCursor(next);
     } catch (e) {
@@ -288,17 +313,16 @@ function AppointmentsInner() {
 
   const filteredBookings = useMemo(() => {
     let list = bookings;
-    if (activeFilter === CONFIRMED_TAB && confirmedSubFilter === 'record_payment') {
-      const now = new Date();
-      list = list.filter(b => b.chosen_time && new Date(b.chosen_time) < now);
-    }
+    const now = Date.now();
+    if (activeFilter === CONFIRMED_TAB) list = list.filter(b => sessionPhase(b, now) !== 'to_finish');
+    if (activeFilter === TO_FINISH_TAB) list = list.filter(b => sessionPhase(b, now) === 'to_finish');
     if (!search.trim()) return list;
     const q = search.trim().toLowerCase();
     return list.filter(b =>
       b.requester_name?.toLowerCase().includes(q) ||
       b.requester_email?.toLowerCase().includes(q)
     );
-  }, [bookings, search, activeFilter, confirmedSubFilter]);
+  }, [bookings, search, activeFilter]);
 
   const selectedSummary = selected ? bookings.find(b => b.id === selected) : null;
   const sendLinkBooking = sendLinkTarget === selectedBooking?.id
@@ -344,10 +368,9 @@ function AppointmentsInner() {
         />
       )}
       {cancelTarget && (
-        <RejectBookingModal
-          title={t('cancel_booking_title')} tip="first-cancel"
-          placeholder="Reason for cancellation…"
-          confirmLabel={t('cancel_booking_confirm')}
+        <CancelBookingDialog
+          bookingId={cancelTarget}
+          booking={selectedBooking?.id === cancelTarget ? selectedBooking : bookings.find(b => b.id === cancelTarget)}
           saving={actionLoading}
           onConfirm={confirmCancel}
           onCancel={() => setCancelTarget(null)}
@@ -390,10 +413,11 @@ function AppointmentsInner() {
           filters={STATUS_FILTERS}
           activeFilter={activeFilter}
           onFilter={selectFilter}
-          subFilters={activeFilter === CONFIRMED_TAB ? CONFIRMED_SUB_FILTERS : activeFilter === COMPLETED_TAB ? COMPLETED_SUB_FILTERS : null}
-          activeSub={activeFilter === CONFIRMED_TAB ? confirmedSubFilter : completedSubFilter}
-          onSub={value => { if (activeFilter === CONFIRMED_TAB) setConfirmedSubFilter(value); else setCompletedSubFilter(value); setSelected(null); }}
+          subFilters={activeFilter === COMPLETED_TAB ? COMPLETED_SUB_FILTERS : null}
+          activeSub={completedSubFilter}
+          onSub={value => { setCompletedSubFilter(value); setSelected(null); }}
           sortDir={sortDir}
+          sortLabel={t(sortLabelKey(activeFilter, sortDir)).replace(/^[↓↑]\s*/, '')}
           onSort={toggleSort}
           search={search}
           onSearch={setSearch}
@@ -402,7 +426,8 @@ function AppointmentsInner() {
           bookings={filteredBookings}
           selectedId={selected}
           onSelect={id => setSelected(prev => prev === id ? null : id)}
-          labelFor={b => (b.status === 'confirmed' && b.chosen_time && new Date(b.chosen_time) < new Date() ? 'Payment to record' : undefined)}
+          labelFor={() => undefined}
+          empty={<BookingsEmpty tab={activeFilter} search={search.trim()} t={t} />}
           nextCursor={nextCursor}
           onLoadMore={loadMore}
           loadingMore={loadingMore}
@@ -433,26 +458,10 @@ function AppointmentsInner() {
             ))}
           </div>
           <button onClick={toggleSort} style={s.sortBtn}>
-            {t(sortDir === 'desc' ? 'sort_newest' : 'sort_oldest')}
+            {sortDir === 'desc' ? '↓' : '↑'} {t(sortLabelKey(activeFilter, sortDir)).replace(/^[↓↑]\s*/, '')}
           </button>
         </div>
       </div>
-
-      {activeFilter === CONFIRMED_TAB && (
-        <div className="studio-scroll-tabs studio-booking-subfilters" style={s.subFilterRow}>
-          {CONFIRMED_SUB_FILTERS.map(f => (
-            <button
-              key={f.value}
-              onMouseDown={e => e.preventDefault()}
-              onClick={() => { setConfirmedSubFilter(f.value); setSelected(null); }}
-              aria-pressed={confirmedSubFilter === f.value}
-              style={{ ...s.subFilterBtn, ...(confirmedSubFilter === f.value ? s.subFilterActive : {}) }}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      )}
 
       {activeFilter === COMPLETED_TAB && (
         <div className="studio-scroll-tabs studio-booking-subfilters" style={s.subFilterRow}>
@@ -474,7 +483,7 @@ function AppointmentsInner() {
         {loading && <SkeletonList />}
         {error && <StatePanel title={error} tone="error" compact />}
         {!loading && !error && filteredBookings.length === 0 && (
-          <StatePanel title={t(search ? 'appt_no_results' : 'appt_none')} compact />
+          <BookingsEmpty tab={activeFilter} search={search.trim()} t={t} />
         )}
         {!loading && filteredBookings.map(b => (
           <BookingRow
@@ -482,7 +491,6 @@ function AppointmentsInner() {
             booking={b}
             selected={selected === b.id}
             onSelect={() => setSelected(prev => prev === b.id ? null : b.id)}
-            labelOverride={b.status === 'confirmed' && b.chosen_time && new Date(b.chosen_time) < new Date() ? 'Payment to record' : undefined}
           />
         ))}
         {nextCursor && !loading && (
@@ -555,7 +563,8 @@ function SkeletonList() {
 
 function BookingRow({ booking: b, selected, onSelect, labelOverride }) {
   const { t } = useLanguage();
-  const displayStatus = b.status === 'completed' && b.outcome === 'no_show' ? 'no_show' : b.status;
+  // "In progress" and "To finish" by the session's end time; "No-show" for one who didn't come.
+  const displayStatus = displayStatusOf(b);
   const sc = statusColors(displayStatus);
   const dateStr = b.chosen_time || b.proposed_time_primary;
   const d = dateStr ? new Date(dateStr) : null;
@@ -572,7 +581,7 @@ function BookingRow({ booking: b, selected, onSelect, labelOverride }) {
     hasArtist(b.artist_id) ? b.artist_name : t('bdp_artist_unspecified'),
   ].filter(Boolean);
 
-  const bookingStyle = getBookingStyle(b.source);
+  const sourceLabel = unusualSourceLabel(b.source);
   const price = b.estimated_quote > 0 ? `$${Number(b.estimated_quote).toLocaleString()}` : null;
 
   return (
@@ -622,11 +631,13 @@ function BookingRow({ booking: b, selected, onSelect, labelOverride }) {
         {sessionParts.length > 0 && (
           <span className="studio-booking-meta" style={s.rowMeta}>{sessionParts.join(' · ')}</span>
         )}
-        <div className="studio-booking-tags" style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.1rem' }}>
-          <span style={{ ...s.sourceTag, background: 'var(--bg-chip)', color: 'var(--text-muted)', borderColor: 'var(--border)' }}>
-            {bookingStyle.tag}
-          </span>
-        </div>
+        {sourceLabel && (
+          <div className="studio-booking-tags" style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.1rem' }}>
+            <span style={{ ...s.sourceTag, background: 'var(--bg-chip)', color: 'var(--text-muted)', borderColor: 'var(--border)' }}>
+              {sourceLabel}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Right */}

@@ -13,7 +13,7 @@ import { getStudioArtists, approveStudioArtist, rejectStudioArtist, setArtistLas
 import { periodRange, isoDay } from '@/lib/reportPeriods.mjs';
 import { getCached, setCached, invalidatePrefix } from '@/lib/cache';
 import { APPROVAL_STATUS_COLORS } from '@/lib/status';
-import { initials } from '@/lib/format';
+import { initials, formatPhone, formatDuration } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { markGuideSeen } from '@/lib/guides';
 import { getStudioSession } from '@/lib/viewAs';
@@ -461,7 +461,7 @@ function ArtistAppScreen({ step }) {
   );
 }
 
-const hoursText = m => { const h = m / 60; return `${Number.isInteger(h) ? h : h.toFixed(1)} ${h === 1 ? 'hr' : 'hrs'}`; };
+const hoursText = m => formatDuration(m);
 
 // This week's sessions and hours, whether they take bookings, and what they're owed.
 function ArtistWeek({ artist, week, owed }) {
@@ -664,7 +664,7 @@ function ArtistDetail({ artist, onBack, onApprove, onReject, onRemove, onToggleA
                   )}
                 </div>
                 <span style={s.detailEmail}>{artist.email}</span>
-                {artist.notJoined && artist.phone && <span style={s.detailEmail}>{artist.phone}</span>}
+                {artist.notJoined && artist.phone && <span style={s.detailEmail}>{formatPhone(artist.phone)}</span>}
                 {artist.instagram && <span style={s.detailInstagram}>@{artist.instagram}</span>}
               </div>
             </div>

@@ -23,13 +23,14 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/schedule`, { waitUntil: 'networkidle' });
-      const prompt = page.getByRole('dialog', { name: /payments to record/ });
+      const prompt = page.getByRole('dialog', { name: /sessions to finish/ });
       if (busy) {
         await page.waitForTimeout(2500);
         assert.equal(await prompt.count(), 0, 'waits while a session is on');
       } else {
         await prompt.waitFor();
-        assert.equal(await prompt.getByRole('heading').first().innerText(), '3 payments to record');
+        assert.equal(await prompt.getByRole('heading').first().innerText(), '3 sessions to finish');
+        assert.equal(await prompt.getByRole('button', { name: 'Finish session', exact: true }).count(), 3, 'one button, Finish session');
         assert.deepEqual(await prompt.locator('li p:first-child').allInnerTexts(), ['Jordan Park', 'Riley Chen\nWalk-in', 'Alexandra Montgomery']);
         await prompt.getByRole('button', { name: 'Not now', exact: true }).click();
         await prompt.waitFor({ state: 'detached' });
@@ -41,6 +42,6 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       assert.deepEqual(errors, []);
       await context.close();
     }
-    console.log('PASS payments to record prompt');
+    console.log('PASS sessions to finish prompt');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

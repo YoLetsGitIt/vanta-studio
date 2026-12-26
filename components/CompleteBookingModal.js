@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button';
 import Field, { Input, Select } from '@/components/ui/Field';
 import FinishSessionModal from '@/components/FinishSessionModal';
 import PaymentMethodPicker, { paymentRow } from '@/components/PaymentMethodPicker';
+import { formatMoney } from '@/lib/format';
 
 // mode="record": record what was paid for a booking that's already completed (no
 // follow-up option); initialSplits prefill a correction. openSince: when a walk-in whose
@@ -64,7 +65,7 @@ function PaymentModal({ outcome = 'completed', mode = 'complete', initialPrice, 
       if (!filled.length) { setError('Choose how the client paid.'); return; }
       if (filled.some(s => !s.method)) { setError('Choose a method for each payment.'); return; }
       if (filled.some(s => !(parseFloat(s.amount) > 0))) { setError('Enter an amount for each payment.'); return; }
-      if (total > 0 && !balanced) { setError(`Payments add up to $${splitsTotal.toFixed(2)}, not the final price of $${total.toFixed(2)}.`); return; }
+      if (total > 0 && !balanced) { setError(`Payments add up to ${formatMoney(splitsTotal)}, not the final price of ${formatMoney(total)}.`); return; }
     }
 
     setError('');
@@ -93,7 +94,7 @@ function PaymentModal({ outcome = 'completed', mode = 'complete', initialPrice, 
       ) : (
         <>
           <Button variant="secondary" onClick={onCancel} disabled={saving}>{t('cancel')}</Button>
-          <Button onClick={handleSubmit} loading={saving} loadingLabel={t('saving')}>{recording ? 'Save payment' : t('confirm')}</Button>
+          <Button onClick={handleSubmit} loading={saving} loadingLabel={t('saving')}>{recording ? 'Save payment' : isNoShow ? 'Record no-show' : 'Finish session'}</Button>
         </>
       )}
     >
@@ -128,10 +129,10 @@ function PaymentModal({ outcome = 'completed', mode = 'complete', initialPrice, 
               padding: 'var(--space-3) var(--space-4)', marginBottom: 'var(--space-4)',
               background: 'var(--bg-input)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', fontSize: '0.875rem',
             }}>
-              <span style={{ color: 'var(--text-muted)' }}>Price</span><span style={{ fontWeight: 600, textAlign: 'right' }}>${total.toFixed(2)}</span>
-              <span style={{ color: 'var(--text-muted)' }}>Deposit paid</span><span style={{ fontWeight: 600, textAlign: 'right', color: 'var(--color-success)' }}>−${deposit.toFixed(2)}</span>
+              <span style={{ color: 'var(--text-muted)' }}>Price</span><span style={{ fontWeight: 600, textAlign: 'right' }}>{formatMoney(total)}</span>
+              <span style={{ color: 'var(--text-muted)' }}>Deposit paid</span><span style={{ fontWeight: 600, textAlign: 'right', color: 'var(--color-success)' }}>−{formatMoney(deposit)}</span>
               <span style={{ fontWeight: 600 }}>{left < -0.005 ? 'Over the price by' : 'Left to collect'}</span>
-              <span style={{ fontWeight: 700, textAlign: 'right', fontSize: '1rem' }}>{Math.abs(left) < 0.005 ? '✓ Paid in full' : `$${Math.abs(left).toFixed(2)}`}</span>
+              <span style={{ fontWeight: 700, textAlign: 'right', fontSize: '1rem' }}>{Math.abs(left) < 0.005 ? '✓ Paid in full' : formatMoney(Math.abs(left))}</span>
             </div>
           )}
 
@@ -143,7 +144,7 @@ function PaymentModal({ outcome = 'completed', mode = 'complete', initialPrice, 
               </p>
               <PaymentMethodPicker splits={splits} total={total} labelledBy={labelId} onChange={rows => { setSplits(rows); setError(''); }} />
               {multiSplit && deposit != null && total > 0 && (
-                <p style={{ margin: 'var(--space-2) 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>Split the whole ${total.toFixed(2)}, deposit included.</p>
+                <p style={{ margin: 'var(--space-2) 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>Split the whole {formatMoney(total)}, deposit included.</p>
               )}
             </div>
           )}

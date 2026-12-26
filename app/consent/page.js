@@ -165,6 +165,9 @@ function ConsentForm({ onStyle }) {
     cutoff.setFullYear(cutoff.getFullYear() - 18);
     return birth > cutoff;
   })();
+  // Under 18, and a form here doesn't take under-18 clients ("Accept clients under 18" off).
+  const minorTurnedAway = isMinor && (info?.templates ?? []).some(t => !t.requires_minor_guardian);
+  const minorMessage = tr('{studio} doesn’t take clients under 18, so this form can’t be signed. If your date of birth is wrong, fix it and try again.', { studio: info?.studio_name || '' });
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -172,6 +175,7 @@ function ConsentForm({ onStyle }) {
     if (!signerName.trim()) { setSubmitErr(tr('Please enter your full name.')); return; }
     if (!session && !validEmail(guestEmail)) { setSubmitErr(guestEmail.trim() ? tr(EMAIL_ERROR) : tr('Please provide your email address.')); return; }
     if (!dob) { setSubmitErr(tr('Please enter your date of birth.')); return; }
+    if (minorTurnedAway) { setSubmitErr(minorMessage); return; }
     if (phone.replace(/\D/g, '').length < 7) { setSubmitErr(tr('Please enter a valid phone number.')); return; }
     if (templates.some(t => addressFieldOf(t))) {
       const problem = addressProblem(address, templates.some(t => addressFieldOf(t)?.required));
@@ -309,6 +313,7 @@ function ConsentForm({ onStyle }) {
             <div>
               <p style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Date of birth')} <span style={{ color: 'var(--color-danger)' }}>*</span></p>
               <DateOfBirthInput style={s.input} value={dob} onChange={setDob} />
+              {minorTurnedAway && <p role="alert" style={{ margin: '0.4rem 0 0', fontSize: '0.85rem', lineHeight: 1.45, color: 'var(--color-danger)' }}>{minorMessage}</p>}
             </div>
             <div>
               <label htmlFor="consent-email" style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Email')}</label>

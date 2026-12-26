@@ -23,7 +23,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       await page.goto(`${base}/dashboard/clients`, { waitUntil: 'networkidle' });
       await page.locator('nav[aria-label="Needs action"]').first().getByRole('link', { name: /Needs action/ }).waitFor();
       await page.goto(`${base}/dashboard/needs-action`, { waitUntil: 'networkidle' });
-      // Walk-ins to finish sit under Finish up, each marked "Walk-in", with how long it's waited.
+      // Walk-ins to finish sit under To finish, each marked "Walk-in", with how long it's waited.
       const group = page.locator('section[aria-labelledby="na-finish"]');
       await group.waitFor();
       assert.equal(await group.getByText(/^Walk-in/).count(), 2);
@@ -32,10 +32,10 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       assert.match(await stopped.innerText(), /Robin Stopped/);
       assert.equal(await page.locator('main [data-booking-id="running"], main [data-booking-id="waiting"]').count(), 0);
       if (process.env.STUDIO_QA_OUTPUT) await page.screenshot({ path: `${process.env.STUDIO_QA_OUTPUT}/walkins-to-finish.png` });
-      // The Needs action page: Record opens straight on Mark as Complete.
+      // The Needs action page: Finish session opens straight on the Finish session dialog.
       await page.goto(`${base}/dashboard/needs-action?show=finish`, { waitUntil: 'networkidle' });
       const row = page.locator('main li').filter({ hasText: 'Robin Stopped' });
-      await row.getByRole('button', { name: 'Record', exact: true }).click();
+      await row.getByRole('button', { name: 'Finish session', exact: true }).click();
       assert.equal(await page.getByRole('dialog').last().getByLabel('Session length').inputValue(), '360');
       assert.deepEqual(errors, []);
       await context.close();

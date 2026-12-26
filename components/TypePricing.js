@@ -15,7 +15,7 @@ const money = n => `$${Number(n).toLocaleString('en-AU', { maximumFractionDigits
 export function withLength(options, minutes) {
   return !minutes || options.includes(minutes) ? options : [...options, minutes].sort((a, b) => a - b);
 }
-export const lengthLabel = m => (m === 480 ? 'Full day (8 hrs)' : m % 60 ? formatTypeLength(m) : `${m / 60} hour${m === 60 ? '' : 's'}`);
+export const lengthLabel = m => (m === 480 ? 'Full day (8 h)' : formatTypeLength(m));
 
 export function useTypePricing({ booking, artistId, duration, setDuration, setQuote, setDeposit, setDepositAmount, depositsReady = true }) {
   const { active, byId } = useAppointmentTypes();

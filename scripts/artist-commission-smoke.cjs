@@ -30,7 +30,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3058';
       assert.match(await card.innerText(), /Artists’ own & Vanta app[\s\S]*Studio rate/i);
 
       // Add Sam with only a personal rate.
-      await card.getByRole('button', { name: 'Add artist', exact: true }).first().click();
+      await card.getByRole('button', { name: 'Set an artist’s rate', exact: true }).first().click();
       await card.getByLabel('Artist', { exact: true }).selectOption('artist-0');
       await card.getByLabel('Artists’ own & Vanta app: studio share for this artist').fill('15');
       await card.getByRole('button', { name: 'Save', exact: true }).click();

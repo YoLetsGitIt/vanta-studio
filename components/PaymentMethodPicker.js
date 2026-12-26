@@ -5,6 +5,7 @@
 // price (its amount is left to the caller); Split shows a row per method with an amount,
 // and when one amount is typed the other untyped row takes what's left.
 import styles from './PaymentMethodPicker.module.css';
+import { formatMoney } from '@/lib/format';
 
 export const PAYMENT_METHODS = [
   { value: 'card', label: 'Card' },
@@ -75,7 +76,7 @@ export default function PaymentMethodPicker({ splits, onChange, total = 0, label
             <button type="button" className={styles.add} onClick={() => onChange([...splits, paymentRow()])}>+ Another payment</button>
             {total > 0 && (
               <span className={styles.sum} data-bad={!balanced || undefined} role="status">
-                {balanced ? `✓ Adds up to $${splitsTotal.toFixed(2)}` : `$${splitsTotal.toFixed(2)} of $${total.toFixed(2)}`}
+                {balanced ? `✓ Adds up to ${formatMoney(splitsTotal)}` : `${formatMoney(splitsTotal)} of ${formatMoney(total)}`}
               </span>
             )}
           </div>

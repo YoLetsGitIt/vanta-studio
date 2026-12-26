@@ -86,7 +86,7 @@ const pending = { id: 'req-1', requester_name: 'Minseo Park', requester_email: '
       // With the artist chosen, three times are suggested from their open times, on days
       // the client is free (Mon and Wed), and say so.
       await dialog.getByLabel('Option 3 date').waitFor();
-      await dialog.getByText(/next open times for 2 hours, in Minseo’s availability where it fits/).waitFor();
+      await dialog.getByText(/next open times for 2 h, in Minseo’s availability where it fits/).waitFor();
       for (const n of [1, 2, 3]) {
         const d = await dialog.getByLabel(`Option ${n} date`).inputValue();
         assert.ok([1, 3].includes(new Date(`${d}T00:00:00`).getDay()), `Suggestion ${n} on a day both are free`);
@@ -195,7 +195,7 @@ const pending = { id: 'req-1', requester_name: 'Minseo Park', requester_email: '
       await offered.waitFor();
       assert.equal(await offered.getByRole('listitem').count(), 2);
       await page.getByText(/Times offered · waiting for Minseo to choose/).waitFor();
-      await page.getByText(withDeposit ? '2 hrs · Sam Anderson · $80.00 deposit to confirm' : '2 hrs · Sam Anderson', { exact: true }).waitFor();
+      await page.getByText(withDeposit ? '2 h · Sam Anderson · $80 deposit to confirm' : '2 h · Sam Anderson', { exact: true }).waitFor();
       await page.getByRole('button', { name: 'Edit times', exact: true }).waitFor();
       // The studio can see whether the email went out.
       if (withDeposit) {
@@ -223,7 +223,7 @@ const pending = { id: 'req-1', requester_name: 'Minseo Park', requester_email: '
       await page.getByRole('button', { name: 'Offer times', exact: true }).click();
       const reply = page.getByRole('dialog', { name: 'Offer times' });
       await reply.getByLabel('Option 3 date').waitFor();
-      await reply.getByText(/next open times for 1 hour\. Change any of them on the calendar\./).waitFor();
+      await reply.getByText(/next open times for 1 h\. Change any of them on the calendar\./).waitFor();
       for (const n of [1, 2, 3]) {
         const d = await reply.getByLabel(`Option ${n} date`).inputValue();
         assert.ok([1, 3, 4].includes(new Date(`${d}T00:00:00`).getDay()), `Suggestion ${n} in the artist's hours`);

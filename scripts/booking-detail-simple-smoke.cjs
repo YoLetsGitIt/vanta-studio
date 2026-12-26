@@ -1,5 +1,5 @@
 // Booking details on a phone: the appointment, then one list of rows (price, deposit,
-// consent, allergies, and Session: the appointment type with the session under it); "Deposit: None", the source pill and long
+// consent, allergies, and Type: tattoo or piercing and the booking type, with the details under it); "Deposit: None", the source pill and long
 // explanations are left out; notes, timeline, marketing and other bookings wait behind
 // "More details", which opens and closes them; No show and Cancel wait behind More, on phones and computers, under one next step. Desktop keeps the details in view. Booking details have no
 // SMS reminder switch, and email marketing is shown read only. All requests mocked.
@@ -39,15 +39,15 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
         assert.equal(await visible('Marketing'), false, 'marketing waits behind More details');
         await panel.locator('.studio-bdp-row', { hasText: 'Price' }).waitFor();
         // What the session is shows without opening More details.
-        const sessionText = await panel.locator('.studio-bdp-row', { hasText: 'Session' }).innerText();
+        const sessionText = await panel.locator('.studio-bdp-row--type').innerText();
         assert.match(sessionText, /Tattoo/); assert.match(sessionText, /Upper arm/);
         assert.equal(await panel.getByText(/Small/).count(), 0, "the old session_type size isn't shown");
         assert.equal(await panel.locator('.studio-detail-section', { hasText: 'Payment' }).count(), 0, 'no Payment card');
-        // The appointment type is the Session row's answer (not beside the status), with the session under it.
+        // The booking type is the Type row's answer (not beside the status), with the session under it.
         const sessionRow = panel.locator('.studio-bdp-row--type');
         await sessionRow.getByLabel('Booking type').waitFor({ state: 'attached' });
         // One line: the kind, then the type; size, placement and colour under it.
-        assert.match(await sessionRow.innerText(), /Session[\s\S]*Tattoo[\s\S]*Add type[\s\S]*Upper arm/);
+        assert.match(await sessionRow.innerText(), /Type[\s\S]*Tattoo[\s\S]*Booking type[\s\S]*Upper arm/);
         assert.equal(await sessionRow.locator('.studio-type-chip').evaluate(el => getComputedStyle(el).borderTopWidth), '0px', 'no bordered chip');
         assert.equal(await panel.locator('.studio-bdp-header').getByLabel('Booking type').count(), 0, 'no type chip in the header');
         // The main step, with No show and Cancel behind •••.

@@ -12,7 +12,7 @@ import { ATTENTION_CHANGED_EVENT } from '@/components/GlobalBookingPanel';
 import { loadBooking } from '@/lib/bookingCache';
 import { getSupabase } from '@/lib/supabase';
 import { getStudioSession } from '@/lib/viewAs';
-import { toISODate } from '@/lib/format';
+import { toISODate, formatMoney } from '@/lib/format';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts';
@@ -22,7 +22,7 @@ import { getBookingSourceLabel } from '@/lib/bookingType';
 import css from './ReportsPage.module.css';
 import FirstTip from '@/components/FirstTip';
 import ReportsOverview, { Change } from '@/components/ReportsOverview';
-import { PERIODS, periodRange } from '@/lib/reportPeriods.mjs';
+import { PERIODS, periodRange, isoDay } from '@/lib/reportPeriods.mjs';
 
 // Reports: Overview (bookings and clients) for everyone; Money, Payouts and Performance
 // are password-protected, but only for the initial entry each browser session — unlock state persists in
@@ -35,7 +35,7 @@ const PERIOD_KEY = 'vanta-reports-period';
 
 function fmt(n) {
   if (n == null || n === '') return '—';
-  return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatMoney(n);
 }
 // Whole dollars, for overview tables where cents are noise.
 function fmtWhole(n) {
@@ -159,6 +159,16 @@ export default function ReportsPage({ defaultTab = 'overview' }) {
     return () => { current = false; };
   }, [startDate, endDate, range.prevStart, range.prevEnd]);
 
+  // A studio that has never had a booking sees what Reports will show, not a page of zeros.
+  const [everBooked, setEverBooked] = useState(null);
+  useEffect(() => {
+    if (!stats || everBooked !== null) return;
+    if ((stats.appointments?.total ?? 0) > 0) { setEverBooked(true); return; }
+    getStudioRevenueStats('2020-01-01', isoDay(new Date()))
+      .then(all => setEverBooked((all?.appointments?.total ?? 0) > 0))
+      .catch(() => setEverBooked(true));
+  }, [stats, everBooked]);
+
   function choosePeriod(key) {
     if (key === 'custom') setCustom({ start: startDate, end: endDate });
     setPeriod(key);
@@ -248,7 +258,7 @@ export default function ReportsPage({ defaultTab = 'overview' }) {
           </button>
         ))}
         {unlocked && (
-          <button onClick={handleLock} className={css.lock} style={st.lockBtn} title="Lock">
+          <button onClick={handleLock} className={css.lock} style={st.lockBtn} title="Hide the money tabs on this screen">
             {t('revenue_lock')}
           </button>
         )}
@@ -305,9 +315,17 @@ export default function ReportsPage({ defaultTab = 'overview' }) {
         {(tab === 'money' || tab === 'overview') && loading && <p role="status" style={st.msg}>{t('loading')}</p>}
         {error && <p role="alert" style={{ ...st.msg, color: 'var(--color-danger)' }}>{error}</p>}
 
-        {tab === 'overview' && !loading && !error && stats && (
+        {tab === 'overview' && !loading && !error && stats && (everBooked === false ? (
+          <section className="studio-empty-next" aria-labelledby="reports-empty-title">
+            <h2 id="reports-empty-title">Reports fill in as you take bookings</h2>
+            <p>Once bookings come in, this page shows how many, what they brought in, and how each period compares with the one before.</p>
+            <div className="studio-empty-next-actions">
+              <button type="button" className="studio-button" onClick={() => window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', { detail: {} }))}>{t('sched_new_booking')}</button>
+            </div>
+          </section>
+        ) : (
           <ReportsOverview stats={stats} prev={prevStats} vs={range.vs} />
-        )}
+        ))}
 
         {tab === 'money' && !loading && !error && stats && (
           <FinancialContent s={s} prev={prevStats?.summary ?? null} vs={range.vs} weeklyChart={weeklyChart} daily={salesChart.daily} startDate={startDate} endDate={endDate} isLight={isLight} />

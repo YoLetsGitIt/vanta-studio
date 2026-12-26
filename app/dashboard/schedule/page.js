@@ -32,7 +32,8 @@ function dayFromLoadedRange(dateStr) {
 import { getCached, setCached, invalidatePrefix, cachedWithPrefix } from '@/lib/cache';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
 import RejectBookingModal from '@/components/RejectBookingModal';
-import { initials, toISODate, hasArtist } from '@/lib/format';
+import CancelBookingDialog from '@/components/CancelBookingDialog';
+import { initials, toISODate, hasArtist, formatDuration } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { showError } from '@/lib/feedback';
 import { bookingActions } from '@/lib/bookingActions';
@@ -97,10 +98,7 @@ function isSameMonth(a, b) { return a.getFullYear() === b.getFullYear() && a.get
 const MONTH_CHIP_LIMIT = 3;
 
 function fmtDuration(mins) {
-  if (!mins) return '';
-  const h = Math.floor(mins / 60), m = mins % 60;
-  if (h === 0) return `${m}m`;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+  return mins ? formatDuration(mins) : '';
 }
 
 function fmtTime(iso) {
@@ -313,10 +311,12 @@ function BookingOverlays({ actions: a }) {
         />
       )}
       {a.cancelTarget && (
-        <RejectBookingModal
-          title={t('cancel_booking_title')} tip="first-cancel"
-          placeholder="Reason for cancellation…"
-          confirmLabel={t('cancel_booking_confirm')}
+        <CancelBookingDialog
+          bookingId={a.cancelTarget}
+          booking={a.detailBooking?.id === a.cancelTarget ? a.detailBooking : a.selectedEntry ? {
+            requester_name: a.selectedEntry.clientName, requester_email: a.selectedEntry.requesterEmail,
+            chosen_time: a.selectedEntry.chosenTime, artist_name: a.selectedEntry.artistName,
+          } : null}
           saving={a.actionLoading}
           onConfirm={a.confirmCancel}
           onCancel={() => a.setCancelTarget(null)}
@@ -351,7 +351,7 @@ function BookingOverlays({ actions: a }) {
               <option value={240}>4 hours</option>
               <option value={300}>5 hours</option>
               <option value={360}>6 hours</option>
-              <option value={480}>Full day (8 hrs)</option>
+              <option value={480}>Full day (8 h)</option>
             </select>
             <label style={labelStyle}>{t('appt_quote')}</label>
             <input
@@ -822,8 +822,9 @@ function DayView({ date, showAll, setShowAll }) {
                   >
                     <span className="studio-day-block-name" style={{ ...s.blockClient, color: nameColor }}>{b.clientName}</span>
                     {b.walkIn?.kind === 'waiting' && height >= 28 && <span className="studio-day-block-tag" style={s.blockMeta}>{b.walkIn.label}</span>}
-                    {height >= 28 && unpaid && <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: 'var(--color-warning)', lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Payment to record</span>}
-                    {height >= 28 && !unpaid && ss.tag && !unconfirmed && b.walkIn?.kind !== 'waiting' && (
+                    {height >= 28 && unpaid && <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: 'var(--color-warning)', lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>To finish</span>}
+                    {height >= 28 && b.status === 'completed' && b.outcome === 'no_show' && <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: 'var(--text-muted)', lineHeight: 1, letterSpacing: '0.03em' }}>{t('bdp_no_show')}</span>}
+                    {height >= 28 && !unpaid && ss.tag && !unconfirmed && b.walkIn?.kind !== 'waiting' && !(b.status === 'completed' && b.outcome === 'no_show') && (
                       <span className="studio-day-block-tag" style={{ fontSize: '0.6rem', fontWeight: 700, color: ss.tagColor, lineHeight: 1, letterSpacing: '0.03em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ss.tag}</span>
                     )}
                     {height >= 44 && <span className="studio-day-block-time" style={s.blockMeta}>{b.walkIn ? b.walkIn.kind === 'finalise' ? `${slotTime(startMin)} · ${b.walkIn.label}` : `${b.walkIn.since ?? 'Since'} ${slotTime(startMin)} · ${b.walkIn.label}` : `${timeRange} · ${fmtDuration(durMin)}`}</span>}
@@ -1496,7 +1497,8 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
           const now = nowTick >= at.getTime() && nowTick < end.getTime() && e.status !== 'cancelled';
           const past = !now && end.getTime() <= nowTick;
           const unpaid = recordsPayments && scheduleEntryNeedsPayment(e, nowTick); // over, payment not recorded
-          const statusKey = { awaiting_payment: 'status_awaiting_payment', requires_confirmation: 'status_needs_confirmation', completed: 'status_completed', cancelled: 'status_cancelled' }[e.status];
+          const statusKey = e.status === 'completed' && e.outcome === 'no_show' ? 'bdp_no_show'
+            : { awaiting_payment: 'status_awaiting_payment', requires_confirmation: 'status_needs_confirmation', completed: 'status_completed', cancelled: 'status_cancelled' }[e.status];
           // Under the name: the appointment type (in its colour), or Walk-in. The session,
           // station and other sources are in the booking itself.
           const tag = ss.typed ? ss.tag : String(e.source ?? '').toLowerCase() === 'walkin' ? ss.tag : null;
@@ -1522,8 +1524,8 @@ function PhoneAgenda({ date, setDate, onView, locale }) {
                   )}
                   {now && <span className={`${ps.tag} ${ps.nowTag}`}>Now</span>}
                   {open && open.kind !== 'running' && open.kind !== 'waiting' && <span className={ps.tag} style={{ color: 'var(--text)', background: 'var(--bg-chip)' }}>{open.label}</span>}
-                  {statusKey && <span className={ps.tag} style={{ color: statusColors(e.status).text, background: statusColors(e.status).bg }}>{t(statusKey)}</span>}
-                  {unpaid && <span className={ps.tag} style={{ color: 'var(--color-warning)', background: 'var(--color-warning-surface)' }}>Payment to record</span>}
+                  {statusKey && <span className={ps.tag} style={{ color: statusColors(e.outcome === 'no_show' ? 'no_show' : e.status).text, background: statusColors(e.outcome === 'no_show' ? 'no_show' : e.status).bg }}>{t(statusKey)}</span>}
+                  {unpaid && <span className={ps.tag} style={{ color: 'var(--color-warning)', background: 'var(--color-warning-surface)' }}>To finish</span>}
                 </span>
               </span>
               <svg className={ps.chev} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>

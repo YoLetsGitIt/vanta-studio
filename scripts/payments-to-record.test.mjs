@@ -39,3 +39,17 @@ assert.equal(shouldPrompt({ items: [1], busy: true, snoozedUntil: null, now }), 
 assert.equal(shouldPrompt({ items: [1], busy: false, snoozedUntil: now + 1, now }), false);
 assert.equal(shouldPrompt({ items: [], busy: false, snoozedUntil: null, now }), false);
 console.log('payments to record: ok');
+
+// One rule for where a session stands: upcoming, in progress, then to finish from its end time.
+{
+  const { sessionPhase } = await import('../lib/paymentsToRecord.mjs');
+  const at14 = Date.parse('2026-12-26T14:00:00+11:00');
+  const at = (when, extra = {}) => ({ status: 'confirmed', chosen_time: when, proposed_duration_minutes: 120, ...extra });
+  assert.equal(sessionPhase(at('2026-12-26T15:00:00+11:00'), at14), 'upcoming');
+  assert.equal(sessionPhase(at('2026-12-26T13:00:00+11:00'), at14), 'in_progress', 'still in the chair: not to finish yet');
+  assert.equal(sessionPhase(at('2026-12-26T11:00:00+11:00'), at14), 'to_finish');
+  assert.equal(sessionPhase(at('2026-12-26T11:00:00+11:00', { length_open: true }), at14), 'in_progress', 'an open walk-in runs until stopped');
+  assert.equal(sessionPhase(at('2026-12-26T11:00:00+11:00', { status: 'completed', outcome: 'completed' }), at14), null);
+  assert.equal(sessionPhase({ status: 'pending' }, at14), null);
+  console.log('PASS session phase');
+}

@@ -10,7 +10,7 @@ const TATTOO_STYLES = [
   'Illustrative', 'New School', 'Biomechanical', 'Lettering', 'Minimalist',
 ];
 import { statusColors, capitalise } from '@/lib/status';
-import { formatDob, ageFromDob } from '@/lib/format';
+import { formatDob, ageFromDob, formatPhone, formatMoney, hasArtist } from '@/lib/format';
 import { invalidate } from '@/lib/cache';
 import { COUNTRIES, splitPhone, joinPhone } from '@/lib/phoneCountries';
 import DateOfBirthInput from '@/components/ui/DateOfBirthInput';
@@ -331,7 +331,7 @@ function ClientsInner() {
                     {client.imported && <span style={{ ...s.badge, ...s.badgeGrey }}>{t('clients_imported')}</span>}
                   </div>
                   <span style={s.clientMeta}>
-                    {[client.email, client.phone].filter(Boolean).join(' · ') || 'No contact details'}
+                    {[client.email, formatPhone(client.phone)].filter(Boolean).join(' · ') || 'No contact details'}
                   </span>
                 </div>
                 <div className="studio-client-stats" style={s.clientStats}>
@@ -684,7 +684,7 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
                 {[
                   [nextBooking ? shortDay(nextBooking.chosen_time) : 'None', 'Next booking'],
                   [lastVisit ? shortDay(lastVisit) : 'None', 'Last visit'],
-                  [`$${spent.toLocaleString('en-AU', { maximumFractionDigits: spent % 1 ? 2 : 0, minimumFractionDigits: spent % 1 ? 2 : 0 })}`, 'Total spent'],
+                  [formatMoney(spent), 'Total spent'],
                   [noShows, noShows === 1 ? 'No-show' : 'No-shows', noShows > 0],
                 ].map(([value, label, warn], i) => (
                   <div key={label} style={{ ...s.headerStat, ...(i > 0 ? s.headerStatDivided : { paddingLeft: 0 }) }}>
@@ -696,7 +696,17 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
             )}
           </div>
         </div>
-        <button type="button" aria-label="Close client details" onClick={onClose} style={s.closeBtn}>✕</button>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', flexShrink: 0 }}>
+          <button type="button" className="studio-button studio-button--sm" onClick={() => {
+            // Book again: New booking with this client, and the artist they saw last.
+            const last = [...client.bookings].filter(b => b.chosen_time).sort((a, b) => new Date(b.chosen_time) - new Date(a.chosen_time))[0];
+            window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', { detail: { slot: {
+              client: { id: client.id, name: client.name, email: client.email ?? '', phone: client.phone ?? '', dob: client.dob ? String(client.dob).slice(0, 10) : '' },
+              artistId: last && hasArtist(last.artist_id) ? last.artist_id : '',
+            } } }));
+          }}>{client.bookings.length ? t('clients_book_again') : t('sched_new_booking')}</button>
+          <button type="button" aria-label="Close client details" onClick={onClose} style={s.closeBtn}>✕</button>
+        </div>
       </div>
       <div className={panelLayout.body} style={s.panelBody}>
         <div className={panelLayout.cards}>
@@ -735,7 +745,7 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
           <Fact label="Phone">
             {client.phone ? (
               <button onClick={() => { const a = document.createElement('a'); a.href = `sms:${client.phone}`; a.click(); }} style={s.phoneBtn}>
-                {client.phone} <span aria-hidden="true">↗</span>
+                {formatPhone(client.phone)} <span aria-hidden="true">↗</span>
               </button>
             ) : <span style={{ color: 'var(--text-muted)' }}>{t('clients_no_phone')}</span>}
           </Fact>

@@ -109,9 +109,12 @@ async function routes(context, calls) {
           const global = page.getByRole('complementary', { name: 'Riley Chen booking details' });
           await global.getByRole('button', { name: 'More actions' }).click();
           await page.getByRole('menuitem', { name: 'Cancel booking' }).click();
-          const dialog = page.getByRole('dialog', { name: 'Cancel booking' });
-          await dialog.getByText(/refunded everything they paid \(\$103\.50, including the platform fee\)/).waitFor({ timeout: 10000 });
-          await dialog.getByText(/you cover the \$3\.50 platform fee/).waitFor({ timeout: 10000 });
+          // It says what will happen: the refund, the email with the reason, the artist told.
+          const dialog = page.getByRole('dialog', { name: 'Cancel Riley’s booking' });
+          await dialog.getByText('Riley gets $103.50 back automatically: the $100 deposit and the $3.50 platform fee, which you cover.').waitFor({ timeout: 10000 });
+          await dialog.getByText(/We email Riley that it’s cancelled, with your reason\./).waitFor();
+          await dialog.getByRole('button', { name: 'The client asked to cancel' }).click();
+          assert.equal(await dialog.getByRole('textbox').inputValue(), 'The client asked to cancel');
           if (shots) await page.screenshot({ path: `${shots}/cancel-dialog.png` });
 
           // ── Settings: cancellation policy ──

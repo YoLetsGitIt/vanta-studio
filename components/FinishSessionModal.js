@@ -20,11 +20,11 @@ const MIN_LENGTH = 15;
 const MAX_LENGTH = 720;
 const clampLength = m => Math.min(MAX_LENGTH, Math.max(MIN_LENGTH, m));
 
-// "90" → "1 hr 30 min", as in the app.
+// "90" → "1 h 30 min", the way Studio writes every duration.
 export function formatMinutes(minutes) {
   const h = Math.floor(minutes / 60), m = minutes % 60;
   if (!h) return `${m} min`;
-  return m ? `${h} hr ${m} min` : `${h} hr`;
+  return m ? `${h} h ${m} min` : `${h} h`;
 }
 // "150" or "150.50" for the price field ("0" when it's free); '' when there's none.
 const priceText = p => (p == null || !(p >= 0) ? '' : Number.isInteger(p) ? String(p) : p.toFixed(2));
@@ -255,7 +255,7 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
           {status && <p className={styles.status} role="status">{status}</p>}
           <div className={styles.buttons}>
             <Button variant="secondary" onClick={onCancel} disabled={busy}>Cancel</Button>
-            <Button onClick={confirm} disabled={Boolean(missing) || busy} loading={busy} loadingLabel={uploading ? 'Uploading…' : 'Saving…'} className={styles.confirm}>Confirm</Button>
+            <Button onClick={confirm} disabled={Boolean(missing) || busy} loading={busy} loadingLabel={uploading ? 'Uploading…' : 'Saving…'} className={styles.confirm}>Finish session</Button>
           </div>
         </div>
       )}>

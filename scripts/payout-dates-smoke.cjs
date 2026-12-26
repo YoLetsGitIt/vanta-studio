@@ -52,7 +52,7 @@ const session = (id, day, name, cut) => ({ booking_id: id, chosen_time: `${day}T
       const range = dialog.getByRole('group', { name: 'Pay for' });
       assert.deepEqual(await range.getByRole('button').allInnerTexts(), ['Everything owed', 'Last week', 'Last month', 'Choose dates'], `${width}: choices`);
       assert.equal(await range.getByRole('button', { name: 'Everything owed' }).getAttribute('aria-pressed'), 'true');
-      await dialog.getByRole('button', { name: 'Record payout of $600.00' }).waitFor();
+      await dialog.getByRole('button', { name: 'Record payout of $600' }).waitFor();
       await dialog.getByText('Sessions 17 Nov – 23 Nov').waitFor(); // history keeps the dates
 
       // Last week: the sessions on those days, their total and the reimbursement.
@@ -63,9 +63,9 @@ const session = (id, day, name, cut) => ({ booking_id: id, chosen_time: `${day}T
       await dialog.getByText('2 sessions').waitFor();
       const other = dialog.getByRole('checkbox', { name: 'Add reimbursements and other amounts owed' });
       assert.equal(await other.isChecked(), true, 'reimbursements added by default');
-      await dialog.getByRole('button', { name: 'Record payout of $350.00' }).waitFor();
+      await dialog.getByRole('button', { name: 'Record payout of $350' }).waitFor();
       await other.uncheck();
-      const pay = dialog.getByRole('button', { name: 'Record payout of $300.00' });
+      const pay = dialog.getByRole('button', { name: 'Record payout of $300' });
       await pay.waitFor();
       const overflow = await dialog.evaluate(el => el.scrollWidth > el.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1);
       assert.equal(overflow, false, `${width}: no sideways scroll`);

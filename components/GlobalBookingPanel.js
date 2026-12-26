@@ -8,8 +8,9 @@ import { useEffect, useState } from 'react';
 import BookingDetailPanel from '@/components/BookingDetailPanel';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
 import RejectBookingModal from '@/components/RejectBookingModal';
+import CancelBookingDialog from '@/components/CancelBookingDialog';
 import SendSelectionLinkModal from '@/components/SendSelectionLinkModal';
-import { getStudioArtists, getStripeStatus, getCancelPreview } from '@/lib/api';
+import { getStudioArtists, getStripeStatus } from '@/lib/api';
 import { fetchBooking, forgetBookings, loadBooking, startBookingPrefetch } from '@/lib/bookingCache';
 import { bookingActions } from '@/lib/bookingActions';
 import { canCollectDeposits } from '@/lib/deposits';
@@ -34,26 +35,7 @@ export default function GlobalBookingPanel() {
   const [artists, setArtists] = useState([]);
   const [depositsReady, setDepositsReady] = useState(false);
   const [modal, setModal] = useState(null); // 'complete' | 'noShow' | 'reject' | 'cancel' | 'sendLink'
-  // What cancelling does to the client's deposit, shown in the cancel dialog.
-  const [cancelNotice, setCancelNotice] = useState(null);
   const [autoNext, setAutoNext] = useState(null); // { id, token } while the next step should run on load
-  useEffect(() => {
-    if (modal !== 'cancel' || !booking?.id) { setCancelNotice(null); return; }
-    let live = true;
-    getCancelPreview(booking.id).then(p => {
-      if (!live || p.deposit !== 'refund') return;
-      const money = n => `$${Number(n).toFixed(2).replace(/\.00$/, '')}`;
-      const amount = money(p.refund_amount);
-      // The studio cancelling: the whole refund is the studio's to cover, booking fee included.
-      const covered = p.fee_covered > 0 ? ` It comes out of your Stripe balance, so you cover the ${money(p.fee_covered)} platform fee.` : '';
-      setCancelNotice(p.paid_through_vanta
-        ? (p.fee_absorbed
-          ? `The client will be refunded their ${amount} deposit automatically. It comes out of your Stripe balance.`
-          : `The client will be refunded everything they paid (${amount}, including the platform fee) automatically.${covered}`)
-        : `The client paid their ${amount} deposit to you directly, so you’ll need to send it back. It will be listed under Refunds to send.`);
-    }).catch(() => {});
-    return () => { live = false; };
-  }, [modal, booking?.id]);
 
   useEffect(() => {
     startBookingPrefetch();
@@ -172,11 +154,9 @@ export default function GlobalBookingPanel() {
           <RejectBookingModal saving={saving} onConfirm={reason => act(() => bookingActions.reject(id, reason), 'Booking rejected')} onCancel={() => setModal(null)} />
         )}
         {modal === 'cancel' && (
-          <RejectBookingModal
-            title={t('cancel_booking_title')} tip="first-cancel"
-            placeholder="Reason for cancellation…"
-            confirmLabel={t('cancel_booking_confirm')}
-            notice={cancelNotice}
+          <CancelBookingDialog
+            bookingId={id}
+            booking={booking}
             saving={saving}
             onConfirm={reason => act(() => bookingActions.cancel(id, reason), 'Booking cancelled')}
             onCancel={() => setModal(null)}

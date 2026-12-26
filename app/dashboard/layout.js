@@ -19,6 +19,7 @@ import { useHideHeaderOnScroll } from '@/lib/useHideHeaderOnScroll';
 import SidebarCalendar from '@/components/SidebarCalendar';
 import SidebarNeedsAction from '@/components/SidebarNeedsAction';
 import DeskActions from '@/components/DeskActions';
+import GlobalSearch, { SearchTrigger, openSearch } from '@/components/GlobalSearch';
 import GuideRunner from '@/components/GuideRunner';
 import PracticeCoach from '@/components/PracticeCoach';
 import { installPracticeFetch } from '@/lib/practice';
@@ -376,10 +377,16 @@ function DashboardShell({ children }) {
           </Link>
           {STUDIO_VERSION && <Link href="/dashboard/whats-new" className="studio-version-link" aria-label={`Vanta Studio ${STUDIO_VERSION}: what’s new`} title="What’s new">{STUDIO_VERSION}</Link>}
         </span>
-        <button type="button" data-guide="new-appointment" className="studio-button studio-button--sm studio-mobile-new" aria-label={t('new_appointment')} onClick={() => { setAppointmentSlot(null); setAppointmentPanelOpen(true); }}>
-          <PlusIcon />{t('new_short')}
-        </button>
+        <span className="studio-mobile-header-actions">
+          <button type="button" className="studio-mobile-search" aria-label="Search clients and bookings" onClick={openSearch}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          </button>
+          <button type="button" data-guide="new-appointment" className="studio-button studio-button--sm studio-mobile-new" aria-label={t('new_appointment')} onClick={() => { setAppointmentSlot(null); setAppointmentPanelOpen(true); }}>
+            <PlusIcon />{t('new_short')}
+          </button>
+        </span>
       </header>
+      <GlobalSearch />
       <style>{TOUR_HIGHLIGHT_CSS}</style>
       <div className="studio-dashboard-body" style={s.body}>
         <aside className="studio-dashboard-sidebar" style={s.sidebar}>
@@ -395,6 +402,7 @@ function DashboardShell({ children }) {
           </div>
 
           <div className="studio-dashboard-sidebar-middle" style={s.sidebarMiddle}>
+            <SearchTrigger />
             <DeskActions />
             <SidebarCalendar />
             <SidebarNeedsAction paymentRecording={paymentRecording} />

@@ -13,6 +13,8 @@ import DesktopOnly from '@/components/DesktopOnly';
 import st from './help.module.css';
 
 const SETUP_CALL_URL = process.env.NEXT_PUBLIC_SETUP_CALL_URL || '';
+// Where studios reach Vanta (the same address as Studio's landing page and sign-up).
+const SUPPORT_EMAIL = 'support@vanta.tattoo';
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 export default function HelpPage() {
@@ -49,7 +51,7 @@ export default function HelpPage() {
           <div>
             <p className={st.eyebrow}>Try it</p>
             <h2 id="practice-title" className={st.h2}>Run a practice booking</h2>
-            <p className={st.lead}>Take a pretend booking from request to payout using the real screens: confirm it, see the deposit and consent come in, mark it complete and watch it reach payouts. Nothing is saved and nobody is emailed. It disappears when you finish.</p>
+            <p className={st.lead}>Take a pretend booking from request to payout using the real screens: confirm it, see the deposit and consent come in, finish the session and watch it reach payouts. Nothing is saved and nobody is emailed. It disappears when you finish.</p>
           </div>
           <button type="button" className="studio-button" onClick={practice} disabled={starting}>{starting ? 'Starting…' : 'Start practice booking'}</button>
         </section>
@@ -111,12 +113,16 @@ export default function HelpPage() {
       <section className={st.row} aria-labelledby="ask-title">
         <div>
           <h2 id="ask-title" className={st.h2}>Still stuck?</h2>
-          <p className={st.lead}>{SETUP_CALL_URL ? 'Book a free 15-minute call and we’ll set it up with you.' : 'Setup checklist and the ready-to-book check are on the Setup page.'}</p>
+          <p className={st.lead}>
+            Email us at <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Help with Vanta Studio')}`} className="vanta-link">{SUPPORT_EMAIL}</a> and we’ll get back to you.
+            {SETUP_CALL_URL ? ' Or book a free 15-minute call and we’ll set it up with you.' : ''}
+          </p>
         </div>
         <div className={st.rowActions}>
+          <a className="studio-button" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Help with Vanta Studio')}`}>Email us</a>
+          {SETUP_CALL_URL && <a className="studio-button studio-button--secondary" href={SETUP_CALL_URL} target="_blank" rel="noreferrer">Book a setup call</a>}
           <Link className="studio-button studio-button--secondary" href="/dashboard/setup">Setup</Link>
-          <Link className="studio-button studio-button--secondary" href="/dashboard/whats-new">What’s new</Link>
-          {SETUP_CALL_URL && <a className="studio-button" href={SETUP_CALL_URL} target="_blank" rel="noreferrer">Book a setup call</a>}
+          <Link className="studio-button studio-button--ghost" href="/dashboard/whats-new">What’s new</Link>
         </div>
       </section>
 

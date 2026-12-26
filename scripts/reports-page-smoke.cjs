@@ -103,7 +103,7 @@ const stats = (big) => ({
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.goto(`${base}/dashboard/artists`, { waitUntil: 'networkidle' });
     const sam = page.getByLabel("Sam Anderson's week");
-    await sam.getByText('2 sessions · 3.5 hrs').waitFor();
+    await sam.getByText('2 sessions · 3 h 30 min').waitFor();
     await sam.getByText('Taking bookings').waitFor();
     await sam.getByText('$900 owed').waitFor();
     await page.getByLabel("Jamie Lee's week").getByText('Nothing booked').waitFor();

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { dismissDuplicateClients, getDuplicateClients, mergeDuplicateClients } from '@/lib/api';
 import { showError } from '@/lib/feedback';
+import { formatPhone } from '@/lib/format';
 
 // Clients sharing a phone number. Certain matches are merged automatically, so what
 // reaches here needs a person to decide: a parent and child can share a phone.
@@ -65,7 +66,7 @@ export default function DuplicateClientsReview({ onMerged }) {
                 <div style={st.people}>
                   <Person client={keep} />
                   <Person client={merge} />
-                  <span style={st.detail}>{keep.phone}</span>
+                  <span style={st.detail}>{formatPhone(keep.phone)}</span>
                 </div>
                 <div style={st.actions}>
                   <button type="button" disabled={Boolean(busy)} onClick={() => act(key, () => dismissDuplicateClients(pair.a.id, pair.b.id))} style={st.secondary}>Different people</button>

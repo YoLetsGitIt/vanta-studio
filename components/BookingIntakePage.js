@@ -289,6 +289,8 @@ function IntakeInner({ mode, onStyle }) {
     cutoff.setFullYear(cutoff.getFullYear() - 18);
     return birth > cutoff;
   })();
+  // Under 18 at a studio that doesn't take under-18 clients: they can't book here.
+  const minorTurnedAway = isMinor && studio?.accepts_minors === false;
 
   function setTemplateAnswer(templateId, fieldId, value) {
     setTemplateState(prev => ({
@@ -333,6 +335,8 @@ function IntakeInner({ mode, onStyle }) {
     if (guest && !validEmail(bookingEmail)) return miss(bookingEmail ? tr(EMAIL_ERROR) : tr('Please provide your email address.'), 'input[type="email"]');
     if (!phoneNum.trim()) return miss(tr('Please provide your phone number.'), '#booking-phone');
     if (!dob) return miss(tr('Please provide your date of birth.'), '[data-need="dob"]');
+    // The studio doesn't take clients under 18 ("Accept clients under 18" is off).
+    if (minorTurnedAway) return miss(tr('Sorry, {studio} doesn’t book clients under 18.', { studio: studio?.name || '' }), '[data-need="dob"]');
     if (walkIn && !artistId) return miss(tr('Please choose your artist.'), '[data-need="artist"]');
     if (instantMode && !instantChoice) return miss(tr('Please choose your appointment.'), '[data-need="time"]');
     if (instantMode && !instantStart) return miss(tr('Please choose a time.'), '[data-need="time"]');
@@ -631,6 +635,7 @@ function IntakeInner({ mode, onStyle }) {
             </div>
             <Field label={tr('Date of birth')} required>
               <div data-need="dob"><DateOfBirthInput style={s.input} value={dob} onChange={setDob} /></div>
+              {minorTurnedAway && <p role="alert" style={{ margin: '0.4rem 0 0', fontSize: '0.85rem', lineHeight: 1.45, color: 'var(--color-danger)' }}>{tr('Sorry, {studio} doesn’t book clients under 18.', { studio: studio?.name || '' })}</p>}
             </Field>
             <Field label={tr('Email')}>
               {guest
@@ -669,7 +674,7 @@ function IntakeInner({ mode, onStyle }) {
 
           {/* ── Your tattoo ── */}
           <Section title={tr('Your appointment')}>
-            {!walkIn && <Field label={tr('Appointment type')}>
+            {!walkIn && <Field label={tr('Tattoo or piercing?')}>
               <select style={{ ...s.input, ...s.select }} value={appointmentType} onChange={e => { setAppointmentType(e.target.value); setPlacements([]); }}>
                 <option value="tattoo">{tr('Tattoo')}</option>
                 <option value="piercing">{tr('Piercing')}</option>

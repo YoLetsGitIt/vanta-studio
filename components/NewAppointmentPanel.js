@@ -10,7 +10,7 @@ import { useStationAvailability } from '@/lib/useStationAvailability';
 import { useNewAppointmentData } from '@/lib/useNewAppointmentData';
 import { DEPOSIT_METHODS } from '@/components/MarkDepositReceivedButton';
 import { invalidatePrefix } from '@/lib/cache';
-import { formatDob, ageFromDob } from '@/lib/format';
+import { formatDob, ageFromDob, formatPhone, formatDuration, formatMoney } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { requestConfirmation, showError, showFeedback } from '@/lib/feedback';
 import { bookingActions } from '@/lib/bookingActions';
@@ -20,16 +20,16 @@ import styles from './NewAppointmentPanel.module.css';
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 
 const DURATION_OPTIONS = [
-  { label: '30 min', value: 30 },
-  { label: '1 hr',   value: 60 },
-  { label: '1.5 hr', value: 90 },
-  { label: '2 hr',   value: 120 },
-  { label: '2.5 hr', value: 150 },
-  { label: '3 hr',   value: 180 },
-  { label: '4 hr',   value: 240 },
-  { label: '5 hr',   value: 300 },
-  { label: '6 hr',   value: 360 },
-  { label: '8 hr',   value: 480 },
+  { label: '30 min',     value: 30 },
+  { label: '1 h',        value: 60 },
+  { label: '1 h 30 min', value: 90 },
+  { label: '2 h',        value: 120 },
+  { label: '2 h 30 min', value: 150 },
+  { label: '3 h',        value: 180 },
+  { label: '4 h',        value: 240 },
+  { label: '5 h',        value: 300 },
+  { label: '6 h',        value: 360 },
+  { label: '8 h',        value: 480 },
 ];
 
 function nextAppointmentSlot() {
@@ -271,7 +271,9 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
     setScheduleTouched(Boolean(initialSlot?.date && initialSlot?.time));
     setPaymentFolded(false);
     setFoldTried([]);
-  }, [open, initialSlot?.date, initialSlot?.time, initialSlot?.artistId, initialSlot?.stationId]);
+    // Book again (from a client or a finished booking): that client is already chosen.
+    if (initialSlot?.client?.name) pickClient(initialSlot.client);
+  }, [open, initialSlot?.date, initialSlot?.time, initialSlot?.artistId, initialSlot?.stationId, initialSlot?.client?.name, initialSlot?.client?.email]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Clear a saved validation/API error once the user changes the fields that
   // produced it. Current validationError remains derived and updates instantly.
@@ -508,7 +510,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
     : presetBasis.value === 'hourly' ? `${artistName}’s hourly rate, $${Number(artistRates[artistId].hourly_rate).toLocaleString('en-AU')} × ${formatTypeLength(durationMins)}.`
     : `${artistName}’s ${presetBasis.label.toLowerCase()}.`;
   const stepSummary = {
-    client: clientName ? [clientName, ageOf(clientMode === 'search' ? selectedClient?.dob : clientDob), clientMode === 'search' ? (selectedClient?.email || selectedClient?.phone) : (clientEmail.trim() || clientPhone.trim())].filter(Boolean).join(' · ') : null,
+    client: clientName ? [clientName, ageOf(clientMode === 'search' ? selectedClient?.dob : clientDob), clientMode === 'search' ? (selectedClient?.email || formatPhone(selectedClient?.phone)) : (clientEmail.trim() || formatPhone(clientPhone.trim()))].filter(Boolean).join(' · ') : null,
     appointment: [appointmentType && (isPiercing ? 'Piercing' : 'Tattoo'), artistName].filter(Boolean).join(' · ') || null,
     schedule: sectionDone.schedule ? [preset?.name, chosenDateTime?.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), durationName, stationName].filter(Boolean).join(' · ') : null,
     payment: depositMode ? [{ none: 'No deposit', later: stripeConnected ? 'Deposit to collect' : 'Deposit due later', paid: `Deposit paid${depositMethod ? ` by ${DEPOSIT_METHODS.find(m => m.value === depositMethod)?.phrase}` : ''}` }[depositMode] + (depositEnabled && deposit > 0 ? ` $${deposit.toFixed(2)}` : ''), quote > 0 ? `$${quote.toFixed(2)} quoted` : null].filter(Boolean).join(' · ') : null,
@@ -516,7 +518,9 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   const essentialsComplete = Boolean(clientName && artistId && bookingDate && startTime && durationMins && stationId && !artistConflict);
   // The station is picked automatically and the artist can come from the clicked slot, so
   // neither counts as an edit on its own.
-  const dirty = Boolean(selectedClient || firstName || lastName || clientEmail || clientPhone || clientDob || (artistId && artistId !== (initialSlot?.artistId || '')) || appointmentType || size || finalPrice || depositAmount || depositMode || notes || presetId);
+  // A client filled in by Book again isn't an edit either.
+  const clientPrefilled = Boolean(initialSlot?.client?.name && selectedClient?.name === initialSlot.client.name);
+  const dirty = Boolean((!clientPrefilled && (selectedClient || firstName || lastName || clientEmail || clientPhone || clientDob)) || (artistId && artistId !== (initialSlot?.artistId || '')) || appointmentType || size || finalPrice || depositAmount || depositMode || notes || presetId);
   dirtyRef.current = dirty;
   const bodyRef = useRef(null);
   const lastStep = useRef(activeStep);
@@ -744,7 +748,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                       <div style={{ minWidth: 0 }}>
                         <span style={bd.selectedClientName}>{selectedClient.name}</span>
                         <span style={bd.selectedClientSub}>
-                          {[selectedClient.email, selectedClient.phone, selectedClient.dob ? `${formatDob(selectedClient.dob)}${ageOf(selectedClient.dob) ? ` (${ageOf(selectedClient.dob)})` : ''}` : null].filter(Boolean).join(' · ')}
+                          {[selectedClient.email, formatPhone(selectedClient.phone), selectedClient.dob ? `${formatDob(selectedClient.dob)}${ageOf(selectedClient.dob) ? ` (${ageOf(selectedClient.dob)})` : ''}` : null].filter(Boolean).join(' · ')}
                         </span>
                       </div>
                       <button type="button" style={bd.deselectBtn} onClick={clearSelectedClient} aria-label="Remove selected client">✕</button>
@@ -779,7 +783,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                           {filteredClients.map((c, i) => (
                             <button key={c.id ?? c.email ?? `${c.name}-${i}`} type="button" style={bd.dropdownItem} onClick={() => pickClient(c)}>
                               <span style={bd.dropdownName}>{c.name}</span>
-                              <span style={bd.dropdownSub}>{[c.email, c.phone, ageOf(c.dob)].filter(Boolean).join(' · ')}</span>
+                              <span style={bd.dropdownSub}>{[c.email, formatPhone(c.phone), ageOf(c.dob)].filter(Boolean).join(' · ')}</span>
                             </button>
                           ))}
                           {clientSearch.trim() && (
@@ -858,7 +862,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
               <FormSection id="appointment-section-title" step="appointment" title={t('nap_appointment')} state={stepState('appointment')} done={sectionDone.appointment} summary={stepSummary.appointment} missing={foldTriedFor('appointment')} expanded={isOpen('appointment')} onToggle={() => toggleStep('appointment')} onTyping={trackTyping} onPicked={setPickedStep}>
                 <div className={styles.fieldRow}>
                   {!studioKind && <div style={bd.field}>
-                    <span id="new-appointment-type" style={bd.label}>Service</span>
+                    <span id="new-appointment-type" style={bd.label}>Tattoo or piercing</span>
                     <div className={styles.choices} role="radiogroup" aria-labelledby="new-appointment-type">
                       {[['tattoo', 'Tattoo'], ['piercing', 'Piercing']].map(([value, label]) => (
                         <button key={value} type="button" role="radio" aria-checked={appointmentType === value} onClick={() => { setAppointmentType(value); if (value === 'piercing' && !durationMins) setDurationMins(30); }}><span aria-hidden="true" className={styles.radio} />{label}</button>
@@ -1042,7 +1046,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                 <div className={styles.summary}>
                   <div className={styles.summaryHeading}>
                     <strong>{clientName}</strong>
-                    {quote > 0 && <strong>${quote.toFixed(2)}</strong>}
+                    {quote > 0 && <strong>{formatMoney(quote)}</strong>}
                   </div>
                   <span>{[
                     !appointmentType ? null : isPiercing ? 'Piercing' : 'Tattoo',

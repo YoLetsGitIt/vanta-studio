@@ -7,8 +7,8 @@
 // Sizes are in rem so the whole list grows with the phone's text size.
 import styles from './BookingsPhoneList.module.css';
 import StatePanel from '@/components/ui/StatePanel';
-import { statusColors, statusLabel } from '@/lib/status';
-import { getBookingStyle } from '@/lib/bookingType';
+import { statusColors, statusLabel, displayStatusOf } from '@/lib/status';
+import { unusualSourceLabel } from '@/lib/bookingType';
 import { hasArtist } from '@/lib/format';
 import { useSideScroll } from '@/lib/useSideScroll';
 import { piercingLabel } from '@/lib/appointmentTypes';
@@ -58,8 +58,8 @@ function SortIcon({ desc }) {
 
 export default function BookingsPhoneList({
   t, title, filters, activeFilter, onFilter, subFilters, activeSub, onSub,
-  sortDir, onSort, search, onSearch, loading, error, bookings, selectedId, onSelect,
-  labelFor, nextCursor, onLoadMore, loadingMore,
+  sortDir, sortLabel, onSort, search, onSearch, loading, error, bookings, selectedId, onSelect,
+  labelFor, nextCursor, onLoadMore, loadingMore, empty = null,
 }) {
   const groups = groupByDay(bookings);
   const tabRow = useSideScroll();
@@ -69,9 +69,9 @@ export default function BookingsPhoneList({
       <div className={styles.top}>
         <div className={styles.titleRow}>
           <h1 className={styles.title}>{title}</h1>
-          <button type="button" className={styles.sort} onClick={onSort} aria-label={`Sort: ${t(sortDir === 'desc' ? 'sort_newest' : 'sort_oldest')}`}>
+          <button type="button" className={styles.sort} onClick={onSort} aria-label={`Sort: ${sortLabel}`}>
             <SortIcon desc={sortDir === 'desc'} />
-            <span>{sortDir === 'desc' ? 'Newest' : 'Oldest'}</span>
+            <span>{sortLabel}</span>
           </button>
         </div>
         <label className={styles.search}>
@@ -107,7 +107,7 @@ export default function BookingsPhoneList({
           </div>
         )}
         {error && <StatePanel title={error} tone="error" compact />}
-        {!loading && !error && bookings.length === 0 && <StatePanel title={t(search ? 'appt_no_results' : 'appt_none')} compact />}
+        {!loading && !error && bookings.length === 0 && (empty ?? <StatePanel title={t(search ? 'appt_no_results' : 'appt_none')} compact />)}
         {!loading && groups.map(group => (
           <section key={group.key} className={styles.group} aria-label={group.label}>
             <h2 className={styles.groupLabel}>{group.label}</h2>
@@ -125,21 +125,21 @@ export default function BookingsPhoneList({
 }
 
 function Row({ b, t, tab, selected, onSelect, label }) {
-  const displayStatus = b.status === 'completed' && b.outcome === 'no_show' ? 'no_show' : b.status;
+  const displayStatus = displayStatusOf(b);
   const sc = statusColors(displayStatus);
   const at = b.chosen_time || b.proposed_time_primary;
   // Without an appointment time yet, the time it was requested (in grey).
   const d = at ? new Date(at) : b.created_at ? new Date(b.created_at) : null;
   const [time, meridiem] = d ? d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase().split(' ') : [null, null];
   // In a tab of one status the status goes without saying; labels like "Record payment" still show.
-  const statusText = label ?? (tab === b.status ? null : statusLabel(displayStatus));
+  const statusText = label ?? (tab === displayStatus ? null : statusLabel(displayStatus));
   const details = [
     piercingLabel(b.session_type),
     b.body_location || null,
     hasArtist(b.artist_id) ? b.artist_name : t('bdp_artist_unspecified'),
   ].filter(Boolean).join(' · ');
   const price = b.estimated_quote > 0 ? `$${Number(b.estimated_quote).toLocaleString()}` : null;
-  const source = getBookingStyle(b.source).tag;
+  const source = unusualSourceLabel(b.source);
   return (
     <button type="button" className={`studio-booking-row ${styles.row}`} data-phone-row data-booking-id={b.id} aria-expanded={selected} data-selected={selected || undefined} onClick={onSelect}>
       <span className={styles.when}>
@@ -148,13 +148,17 @@ function Row({ b, t, tab, selected, onSelect, label }) {
       <span className={styles.main}>
         <span className={styles.name}>{b.requester_name || 'Client'}</span>
         {details && <span className={styles.details}>{details}</span>}
-        <span className={styles.status}>
-          <span className={styles.statusLabel} style={{ color: sc.text }}>
-            <span className={styles.dot} style={{ background: sc.text }} aria-hidden="true" />
-            {statusText}
+        {(statusText || source) && (
+          <span className={styles.status}>
+            {statusText && (
+              <span className={styles.statusLabel} style={{ color: sc.text }}>
+                <span className={styles.dot} style={{ background: sc.text }} aria-hidden="true" />
+                {statusText}
+              </span>
+            )}
+            {source && <span className={styles.source}>{statusText ? '· ' : ''}{source}</span>}
           </span>
-          {source && <span className={styles.source}>{statusText ? '· ' : ''}{source}</span>}
-        </span>
+        )}
       </span>
       <span className={styles.end}>
         {price && <span className={styles.price}>{price}</span>}

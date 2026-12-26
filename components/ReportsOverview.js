@@ -6,10 +6,12 @@ import { Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { useLanguage } from '@/lib/i18n';
 import { getBookingSourceLabel, getBookingStyle } from '@/lib/bookingType';
 import { change } from '@/lib/reportPeriods.mjs';
+import { formatMoney } from '@/lib/format';
 
-function fmt(n) {
+// $12,400, and cents only when there are some; averages in whole dollars.
+function fmt(n, opts) {
   if (n == null || n === '') return '—';
-  return '$' + Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatMoney(n, opts);
 }
 function formatDate(d) {
   if (!d) return '—';
@@ -51,10 +53,13 @@ export default function ReportsOverview({ stats, prev, vs }) {
           {tile('Requests', 'pending')}
           {tile(t('status_cancelled'), 'cancelled', undefined, { lowerIsBetter: true })}
           {tile('No-shows', 'no_shows', undefined, { lowerIsBetter: true })}
-          {tile('Average booking', 'avg_value', fmt(a?.avg_value))}
+          {tile('Average booking', 'avg_value', fmt(a?.avg_value, { round: true }))}
           {tile('Booking revenue', 'revenue', fmt(a?.revenue))}
         </div>
-        {a?.by_source?.length > 0 && <SourceBreakdown data={a.by_source} />}
+        {a?.by_source?.length > 0 && <>
+          <h3 style={{ margin: '1.5rem 0 0', fontSize: '0.95rem', fontWeight: 600, color: 'var(--text)' }}>Where bookings came from</h3>
+          <SourceBreakdown data={a.by_source} />
+        </>}
       </section>
 
       <section style={st.section}>
@@ -81,7 +86,7 @@ export default function ReportsOverview({ stats, prev, vs }) {
                       <td style={st.td}>{cl.total_visits}</td>
                       <td style={st.td}>{formatDate(cl.last_visit)}</td>
                       <td style={{ ...st.td, color: 'var(--text)' }}>{fmt(cl.lifetime_spend)}</td>
-                      <td style={st.td}>{fmt(cl.avg_spend)}</td>
+                      <td style={st.td}>{fmt(cl.avg_spend, { round: true })}</td>
                     </tr>
                   ))}
                 </tbody>

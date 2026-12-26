@@ -1,4 +1,4 @@
-/* Mark as complete, laid out as the app's sheet: small caps labels, then the field. */
+/* Finish session, laid out as the app's sheet: small caps labels, then the field. */
 .body { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 1.5rem; }
 .section { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
 .label { margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }

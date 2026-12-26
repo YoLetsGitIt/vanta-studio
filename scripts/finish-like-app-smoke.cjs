@@ -1,4 +1,4 @@
-// The studio's Mark as Complete follows the app's steps: What was it? (the artist's types,
+// The studio's Finish session follows the app's steps: What was it? (the artist's types,
 // the booked one picked and folded, Change to pick another), Session length (a slider; an
 // hourly type's price follows it), Final price with the deposit and what's left, Payment
 // method (split across methods), Sold aftercare? (off; on asks how much), Photo (optional). Confirm waits until it's ready and sends
@@ -47,23 +47,23 @@ function png() {
       await dialog.getByText('Record how long it took and how it was paid.').waitFor();
 
       // Booked as Small tattoo: picked, folded, its length and price kept.
-      await dialog.getByRole('button', { name: /^Small tattoo, 2 hr · \$300\. Change$/ }).waitFor();
+      await dialog.getByRole('button', { name: /^Small tattoo, 2 h · \$300\. Change$/ }).waitFor();
       assert.equal(await dialog.getByLabel('Session length').inputValue(), '120');
       assert.equal(await dialog.getByLabel('Final price').inputValue(), '300');
       await dialog.getByText('Left to collect').waitFor();
       assert.ok(await dialog.getByText('$200', { exact: true }).isVisible(), `${width}: 300 - 100 deposit`);
       await page.getByRole('status').filter({ hasText: 'Choose how the client paid.' }).waitFor();
-      assert.ok(await dialog.getByRole('button', { name: 'Confirm' }).isDisabled(), `${width}: confirm waits`);
+      assert.ok(await dialog.getByRole('button', { name: 'Finish session', exact: true }).isDisabled(), `${width}: confirm waits`);
 
       // Change to Half day: priced from the hourly rate, following the length.
       await dialog.getByRole('button', { name: /Change$/ }).click();
       await dialog.getByRole('radio', { name: /Half day/ }).click();
-      await dialog.getByText('4 hr', { exact: true }).waitFor();
+      await dialog.getByText('4 h', { exact: true }).waitFor();
       assert.equal(await dialog.getByLabel('Final price').inputValue(), '600');
       const slider = dialog.getByLabel('Session length');
       await slider.focus();
       for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
-      await dialog.getByText('5 hr', { exact: true }).waitFor();
+      await dialog.getByText('5 h', { exact: true }).waitFor();
       assert.equal(await dialog.getByLabel('Final price').inputValue(), '750', `${width}: 5 h × $150`);
 
       // Payment as buttons. Paid partly by card, partly cash: Split, and the other row takes what's left.
@@ -79,7 +79,7 @@ function png() {
       await dialog.getByLabel('Payment 2 amount').fill('200');
       await page.getByRole('status').filter({ hasText: 'Payments need to add up to the final price.' }).waitFor();
       await dialog.getByLabel('Payment 2 amount').fill('250');
-      await dialog.getByText('✓ Adds up to $750.00').waitFor();
+      await dialog.getByText('✓ Adds up to $750').waitFor();
 
       // Sold aftercare? Off to start; on, Confirm waits for how much.
       const aftercare = dialog.getByRole('group', { name: 'Sold aftercare?' });
@@ -88,7 +88,7 @@ function png() {
       assert.equal(await aftercare.getByRole('button', { name: 'Not sold' }).getAttribute('aria-pressed'), 'false', `${width}: not sold not picked`);
       await aftercare.getByRole('button', { name: 'Sold', exact: true }).click();
       await page.getByRole('status').filter({ hasText: 'Enter how much aftercare was sold.' }).waitFor();
-      assert.ok(await dialog.getByRole('button', { name: 'Confirm' }).isDisabled(), `${width}: confirm waits for the amount`);
+      assert.ok(await dialog.getByRole('button', { name: 'Finish session', exact: true }).isDisabled(), `${width}: confirm waits for the amount`);
       await dialog.getByLabel('Aftercare sold, in dollars').fill('45');
 
       // A photo of the work.
@@ -97,7 +97,7 @@ function png() {
       assert.equal(await dialog.getByRole('radio').count(), 0, `${width}: the list stays folded on the picked type`);
       if (shots) await page.screenshot({ path: `${shots}/finish-${width}.png`, fullPage: false });
 
-      await dialog.getByRole('button', { name: 'Confirm' }).click();
+      await dialog.getByRole('button', { name: 'Finish session', exact: true }).click();
       await dialog.waitFor({ state: 'detached' });
       assert.equal(put, 1, `${width}: photo uploaded once`);
       assert.deepEqual({ ...outcome, payment_splits: undefined }, { outcome: 'completed', final_price: 750, duration_minutes: 300, appointment_type_id: 't-half', work_photos: ['fin-1/p.jpg'], aftercare: 'sold', aftercare_sold_amount: 45, payment_splits: undefined });
