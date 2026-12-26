@@ -9,10 +9,11 @@ import { SkeletonBar } from '@/components/ui/DetailParts';
 import ArtistPerformanceModal from '@/components/ArtistPerformanceModal';
 import BookingDetailPanel from '@/components/BookingDetailPanel';
 import { ATTENTION_CHANGED_EVENT } from '@/components/GlobalBookingPanel';
-import { loadBooking } from '@/lib/bookingCache';
+import { loadBooking, peekBooking, fetchBooking } from '@/lib/bookingCache';
+import { depositOf, recordedSplits } from '@/components/PaymentStep';
 import { getSupabase } from '@/lib/supabase';
 import { getStudioSession } from '@/lib/viewAs';
-import { toISODate, formatMoney } from '@/lib/format';
+import { toISODate, formatMoney, formatDuration } from '@/lib/format';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts';
@@ -42,7 +43,7 @@ function fmtWhole(n) {
   if (n == null || n === '') return '—';
   return '$' + Math.round(Number(n)).toLocaleString('en-US');
 }
-function fmtHours(h) { return h ? Number(h).toFixed(1) + 'h' : '—'; }
+function fmtHours(h) { return h > 0 ? formatDuration(Math.round(Number(h) * 60)) : '—'; }
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
@@ -693,7 +694,9 @@ function PayoutsSection({ payouts, ready, onPay, onHistory }) {
 function PerformanceSection({ payouts, stats, loading, onOpen }) {
   const { t } = useLanguage();
   const byArtist = new Map((stats?.by_artist ?? []).map(a => [a.artist_id, a]));
-  const aftercare = (stats?.by_artist ?? []).some(a => a.aftercare_sales > 0);
+  // Columns nobody has figures for (no deposits taken, no lengths set) are left out.
+  const any = key => (stats?.by_artist ?? []).some(a => Number(a[key]) > 0);
+  const show = { avg: any('avg_ticket'), deposits: any('deposits_collected'), hours: any('estimated_hours'), perHour: any('sales_per_hour'), aftercare: any('aftercare_sales') };
   const owedTo = new Map(payouts.map(p => [p.artist_id, p.outstanding]));
   const seen = new Set(byArtist.keys());
   const rows = [
@@ -719,11 +722,11 @@ function PerformanceSection({ payouts, stats, loading, onOpen }) {
                   <th style={st.th}>{t('revenue_artist')}</th>
                   <th style={{ ...st.th, ...st.num }} className={css.wide}>{t('revenue_tattoos')}</th>
                   <th style={{ ...st.th, ...st.num }}>{t('revenue_gross_sales')}</th>
-                  <th style={{ ...st.th, ...st.num }} className={css.wider}>{t('revenue_avg_ticket')}</th>
-                  <th style={{ ...st.th, ...st.num }} className={css.wider}>Deposits</th>
-                  <th style={{ ...st.th, ...st.num }} className={css.wider} title={t('revenue_hours_note')}>{t('revenue_hours')}</th>
-                  <th style={{ ...st.th, ...st.num }} className={css.wider}>{t('revenue_sales_hr')}</th>
-                  {aftercare && <th style={{ ...st.th, ...st.num }} className={css.wider}>Aftercare</th>}
+                  {show.avg && <th style={{ ...st.th, ...st.num }} className={css.wider}>{t('revenue_avg_ticket')}</th>}
+                  {show.deposits && <th style={{ ...st.th, ...st.num }} className={css.wider}>Deposits</th>}
+                  {show.hours && <th style={{ ...st.th, ...st.num }} className={css.wider} title={t('revenue_hours_note')}>{t('revenue_hours')}</th>}
+                  {show.perHour && <th style={{ ...st.th, ...st.num }} className={css.wider}>{t('revenue_sales_hr')}</th>}
+                  {show.aftercare && <th style={{ ...st.th, ...st.num }} className={css.wider}>Aftercare</th>}
                   <th style={st.th}><span style={st.srOnly}>Actions</span></th>
                 </tr>
               </thead>
@@ -733,11 +736,11 @@ function PerformanceSection({ payouts, stats, loading, onOpen }) {
                     <td style={{ ...st.tdName, ...middle }}>{r.name}</td>
                     <td style={num} className={css.wide}>{cell(r, 24, a => a.session_count || '—')}</td>
                     <td style={{ ...num, fontWeight: 650 }}>{cell(r, 56, a => fmtWhole(a.gross_sales))}</td>
-                    <td style={num} className={css.wider}>{cell(r, 40, a => fmtWhole(a.avg_ticket))}</td>
-                    <td style={num} className={css.wider}>{cell(r, 40, a => fmtWhole(a.deposits_collected))}</td>
-                    <td style={num} className={css.wider}>{cell(r, 32, a => fmtHours(a.estimated_hours))}</td>
-                    <td style={num} className={css.wider}>{cell(r, 40, a => (a.sales_per_hour > 0 ? fmtWhole(a.sales_per_hour) : '—'))}</td>
-                    {aftercare && <td style={num} className={css.wider}>{cell(r, 40, a => (a.aftercare_sales > 0 ? fmtWhole(a.aftercare_sales) : '—'))}</td>}
+                    {show.avg && <td style={num} className={css.wider}>{cell(r, 40, a => fmtWhole(a.avg_ticket))}</td>}
+                    {show.deposits && <td style={num} className={css.wider}>{cell(r, 40, a => fmtWhole(a.deposits_collected))}</td>}
+                    {show.hours && <td style={num} className={css.wider}>{cell(r, 32, a => fmtHours(a.estimated_hours))}</td>}
+                    {show.perHour && <td style={num} className={css.wider}>{cell(r, 40, a => (a.sales_per_hour > 0 ? fmtWhole(a.sales_per_hour) : '—'))}</td>}
+                    {show.aftercare && <td style={num} className={css.wider}>{cell(r, 40, a => (a.aftercare_sales > 0 ? fmtWhole(a.aftercare_sales) : '—'))}</td>}
                     <td style={{ ...st.tdActions, ...middle }}>
                       <button type="button" className={css.quiet} onClick={e => { e.stopPropagation(); open(r); }} aria-label={`Performance for ${r.name}`} style={st.quietBtn}>View</button>
                     </td>
@@ -747,7 +750,7 @@ function PerformanceSection({ payouts, stats, loading, onOpen }) {
             </table>
           </div>
         </div>
-        {stats?.by_artist?.some(a => a.estimated_hours > 0) && <p style={st.note}>{t('revenue_hours_note')}</p>}
+        {show.hours && <p style={st.note}>{t('revenue_hours_note')}</p>}
       </>}
     </Section>
   );
@@ -1167,6 +1170,17 @@ function MissingPayments({ artist, requirement, onRecorded, activeId, onOpenBook
   const [entries, setEntries] = useState(null); // null = loading
   const [error, setError] = useState('');
   const [recording, setRecording] = useState(null); // entry being recorded
+  // What its deposit did, for Record payment's receipt (undefined until the booking loads).
+  const [recordingDeposit, setRecordingDeposit] = useState(undefined);
+  useEffect(() => {
+    setRecordingDeposit(undefined);
+    if (!recording) return undefined;
+    const cached = peekBooking(recording.booking_id);
+    if (cached) { setRecordingDeposit(depositOf(cached)); return undefined; }
+    let live = true;
+    fetchBooking(recording.booking_id).then(b => { if (live) setRecordingDeposit(depositOf(b)); }).catch(() => {});
+    return () => { live = false; };
+  }, [recording]);
   const [saving, setSaving] = useState(false);
 
   function load() {
@@ -1251,7 +1265,8 @@ function MissingPayments({ artist, requirement, onRecorded, activeId, onOpenBook
       {recording && (
         <CompleteBookingModal mode="record" saving={saving}
           initialPrice={recording.gross}
-          initialSplits={(recording.splits ?? []).filter(x => x.recorded_by === 'artist')}
+          initialSplits={recordedSplits((recording.splits ?? []).filter(x => x.recorded_by === 'artist'), recording.payment_method, recording.gross)}
+          deposit={recordingDeposit}
           onCancel={() => setRecording(null)}
           onConfirm={(_price, splits) => save(splits)} />
       )}

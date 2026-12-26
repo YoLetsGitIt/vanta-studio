@@ -7,6 +7,7 @@ import { getArtistBusy, getArtistWorkSchedule } from '@/lib/api';
 import { artistHoursOn } from '@/lib/artist-days.mjs';
 import { freeStartsOn } from '@/lib/suggestTimes.mjs';
 import { formatTime } from '@/lib/availability';
+import { formatDuration } from '@/lib/format';
 
 const SHOWN = 8;
 
@@ -34,7 +35,7 @@ export default function FreeTimes({ artistId, date, duration, studioId = '', exc
   return (
     <div style={s.wrap}>
       <span id="free-times-label" style={s.label}>
-        {!data.hours.length ? 'Not working here that day' : starts.length ? `Free for ${duration >= 60 ? `${duration / 60} hr${duration === 60 ? '' : 's'}` : `${duration} min`}` : 'No free time that day'}
+        {!data.hours.length ? 'Not working here that day' : starts.length ? `Free for ${formatDuration(duration)}` : 'No free time that day'}
       </span>
       {starts.length > 0 && (
         <div role="group" aria-labelledby="free-times-label" style={s.chips}>

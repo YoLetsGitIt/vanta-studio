@@ -10,6 +10,7 @@ import ChangeArtistModal from '@/components/ChangeArtistModal';
 import SendQuoteModal from '@/components/SendQuoteModal';
 import EditBookingModal from '@/components/EditBookingModal';
 import CompleteBookingModal from '@/components/CompleteBookingModal';
+import { depositOf, recordedSplits } from '@/components/PaymentStep';
 import { paymentLabel } from '@/components/PaymentMethodPicker';
 import { useBookingManagement } from '@/lib/bookingManagement';
 import { useConsentDelivery } from '@/lib/consentDelivery';
@@ -1627,7 +1628,8 @@ export default function BookingDetailPanel({
         return (
           <CompleteBookingModal mode="record" saving={recordSaving}
             initialPrice={finalPrice ?? quote}
-            initialSplits={studioSplits.length ? studioSplits : artistSplits}
+            initialSplits={recordedSplits(studioSplits.length ? studioSplits : artistSplits, paymentMethod, finalPrice)}
+            deposit={depositCancelled ? null : depositOf({ ...booking, deposit_paid_at: depositPaidAt })}
             onCancel={() => setRecordOpen(false)}
             onConfirm={async (_price, splits) => {
               setRecordSaving(true);

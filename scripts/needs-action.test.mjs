@@ -7,11 +7,11 @@ const ago = hours => new Date(now - hours * 3600000).toISOString();
 
 assert.equal(ageLabel(null, now), '');
 assert.equal(ageLabel(ago(0.2), now), '12 min');
-assert.equal(ageLabel(ago(1), now), '1 hr');
-assert.equal(ageLabel(ago(5), now), '5 hrs');
+assert.equal(ageLabel(ago(1), now), '1 h');
+assert.equal(ageLabel(ago(5), now), '5 h');
 assert.equal(ageLabel(ago(24), now), '1 day');
 assert.equal(ageLabel(ago(24 * 3), now), '3 days');
-assert.equal(ageLabel(ago(24 * 20), now), '2 wks');
+assert.equal(ageLabel(ago(24 * 20), now), '2 weeks');
 assert.equal(ageLabel(ago(24 * 90), now), '3 months');
 assert.equal(ageLabel(new Date(now + 60000).toISOString(), now), '1 min', 'clock skew never goes negative');
 

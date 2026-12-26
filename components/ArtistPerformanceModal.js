@@ -10,7 +10,7 @@ import { SkeletonBar } from '@/components/ui/DetailParts';
 import { getArtistEarningsBreakdown, getStudioRevenueStats } from '@/lib/api';
 import { artistPerformance, compareArtist, rangeBefore } from '@/lib/artistPerformance.mjs';
 import { getBookingSourceLabel } from '@/lib/bookingType';
-import { toISODate } from '@/lib/format';
+import { toISODate, formatDuration, formatMoney } from '@/lib/format';
 import { PERIODS, periodRange } from '@/lib/reportPeriods.mjs';
 import styles from './ArtistPerformanceModal.module.css';
 
@@ -21,8 +21,7 @@ const RANGES = [
 ];
 
 const money = n => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
-const moneyExact = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const formatMetric = (key, v) => (key === 'session_count' ? String(Math.round(v)) : key === 'estimated_hours' ? `${(Number(v) || 0).toFixed(1)}h` : money(v));
+const formatMetric = (key, v) => (key === 'session_count' ? String(Math.round(v)) : key === 'estimated_hours' ? formatDuration(Math.round((Number(v) || 0) * 60)) : money(v));
 const moneyAxis = v => '$' + (v >= 1000 ? `${Math.round(v / 100) / 10}k` : v);
 function niceRange(start, end) {
   const d = v => new Date(`${v}T12:00:00`);
@@ -59,7 +58,7 @@ function MetricCard({ metric: m, compared }) {
         <div className={styles.bulletFill} style={{ width: `${scale(m.value)}%` }} />
         {m.of > 1 && <div className={styles.bulletAvg} style={{ left: `${scale(m.avg)}%` }} />}
       </dd>
-      {m.of > 1 && <dd className={styles.metricFoot}>Studio avg {formatMetric(m.key, m.avg)}</dd>}
+      {m.of > 1 && <dd className={styles.metricFoot}>Studio average {formatMetric(m.key, m.avg)}</dd>}
     </div>
   );
 }
@@ -71,7 +70,7 @@ function TrendTooltip({ active, payload, label }) {
     <div style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', borderRadius: 8, padding: '0.45rem 0.6rem', fontSize: 12, color: 'var(--text)' }}>
       <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>{label}</div>
       <div style={{ fontWeight: 650 }}>{money(row.sales)}</div>
-      <div style={{ color: 'var(--text-muted)' }}>{row.tattoos} {row.tattoos === 1 ? 'tattoo' : 'tattoos'}</div>
+      <div style={{ color: 'var(--text-muted)' }}>{row.tattoos} {row.tattoos === 1 ? 'session' : 'sessions'}</div>
     </div>
   );
 }
@@ -116,7 +115,10 @@ export default function ArtistPerformanceModal({ artist, startDate, endDate, qui
     return () => { live = false; };
   }, [rangeKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const studioReady = studio?.key === rangeKey && !studio.failed;
-  const metrics = useMemo(() => (studioReady ? compareArtist(studio.current, artist.artist_id, studio.previous) : null), [studioReady, studio, artist.artist_id]);
+  // Figures nobody in the studio has (no deposits taken, no lengths set) are left out.
+  const metrics = useMemo(() => (studioReady
+    ? compareArtist(studio.current, artist.artist_id, studio.previous).filter(m => m.top > 0 || m.key === 'session_count' || m.key === 'gross_sales')
+    : null), [studioReady, studio, artist.artist_id]);
 
   const data = useMemo(() => (entries ? artistPerformance(entries, range.start, range.end, { compare: range.compare }) : null), [entries, range]);
   const compared = Boolean(data?.previous);
@@ -156,7 +158,7 @@ export default function ArtistPerformanceModal({ artist, startDate, endDate, qui
           </p>
           <p className={styles.summaryLine}>
             <span>Artist earnings <strong>{money(data.current.earnings)}</strong></span>
-            {artist.outstanding != null && <span>Owed (all time) <strong>{moneyExact(artist.outstanding)}</strong></span>}
+            {artist.outstanding != null && <span>Owed (all time) <strong>{formatMoney(artist.outstanding)}</strong></span>}
           </p>
 
           <section className={styles.card} aria-label="Sales trend">
@@ -191,7 +193,7 @@ export default function ArtistPerformanceModal({ artist, startDate, endDate, qui
               <h3 className={styles.cardHead}>Busiest days</h3>
               <div className={styles.week}>
                 {data.weekdays.map(d => (
-                  <div key={d.label} className={styles.dayCol} title={`${d.label}: ${d.count} ${d.count === 1 ? 'tattoo' : 'tattoos'}, ${money(d.sales)}`}>
+                  <div key={d.label} className={styles.dayCol} title={`${d.label}: ${d.count} ${d.count === 1 ? 'session' : 'sessions'}, ${money(d.sales)}`}>
                     {d.count > 0 && <span className={styles.dayCount}>{d.count}</span>}
                     <div className={`${styles.dayBar} ${d === data.busiest ? styles.dayBarTop : ''}`} style={{ height: `${(d.count / topDay) * 56}px` }} />
                     <span className={styles.dayLabel}>{d.label.charAt(0)}<span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{d.label.slice(1)}</span></span>

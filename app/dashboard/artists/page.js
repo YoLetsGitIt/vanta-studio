@@ -8,17 +8,19 @@ import Dialog from '@/components/ui/Dialog';
 
 import { useState, useEffect, useCallback, Suspense, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import { getStudioArtists, approveStudioArtist, rejectStudioArtist, setArtistLastDay, setArtistAcceptingBookings, getStudioArtistStats, getStudioScheduleRange, getArtistWorkSchedule, updateArtistWorkSchedule, getMyStudioAccount, getPayoutSummaries, inviteArtist } from '@/lib/api';
 import { periodRange, isoDay } from '@/lib/reportPeriods.mjs';
 import { getCached, setCached, invalidatePrefix } from '@/lib/cache';
 import { APPROVAL_STATUS_COLORS } from '@/lib/status';
-import { initials, formatPhone, formatDuration } from '@/lib/format';
+import { initials, formatPhone, formatDuration, formatMoney } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { markGuideSeen } from '@/lib/guides';
 import { getStudioSession } from '@/lib/viewAs';
 import { showError, showFeedback } from '@/lib/feedback';
 import { piercingLabel } from '@/lib/appointmentTypes';
+import { openBookingPanel } from '@/components/GlobalBookingPanel';
 
 const APP_STORE_URL = 'https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738';
 
@@ -683,7 +685,7 @@ function ArtistDetail({ artist, onBack, onApprove, onReject, onRemove, onToggleA
                 <StatCard label={t('artists_total_sessions')} value={stats ? stats.totalBookings : '—'} />
                 <StatCard label={t('status_completed')} value={stats ? stats.completed : '—'} />
                 <StatCard label={t('artists_upcoming_stat')} value={stats ? stats.upcoming : '—'} />
-                <StatCard label={t('artists_revenue')} value={stats ? `$${Math.round(stats.totalRevenue).toLocaleString()}` : '—'} />
+                <StatCard label={t('artists_revenue')} value={stats ? formatMoney(stats.totalRevenue ?? 0, { round: true }) : '—'} />
               </div>
 
             {artist.bio && (
@@ -803,7 +805,9 @@ function ArtistDetail({ artist, onBack, onApprove, onReject, onRemove, onToggleA
               {schedule !== null && schedule.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.5rem' }}>
                   {schedule.map(e => (
-                    <div key={e.bookingId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0.75rem', background: 'var(--bg-chip)', border: '1px solid var(--border-faint)', borderRadius: 7 }}>
+                    <button type="button" key={e.bookingId} data-booking-id={e.bookingId} className="studio-artist-booking"
+                      aria-label={`${e.clientName}, ${new Date(e.chosenTime).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}. Open booking`}
+                      onClick={() => openBookingPanel(e.bookingId, { requester_name: e.clientName, chosen_time: e.chosenTime, status: e.status, artist_id: artist.artistId ?? artist.id, artist_name: artist.name })}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
                         <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text)' }}>{e.clientName}</span>
                         {piercingLabel(e.sessionType) && <span style={{ fontSize: '0.72rem', color: 'var(--text-ghost)' }}>{piercingLabel(e.sessionType)}</span>}
@@ -817,7 +821,7 @@ function ArtistDetail({ artist, onBack, onApprove, onReject, onRemove, onToggleA
                           {e.stationName ? ` · ${e.stationName}` : ''}
                         </span>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
@@ -885,6 +889,17 @@ function ArtistDetail({ artist, onBack, onApprove, onReject, onRemove, onToggleA
               </div>
               {/* Own commission rate (same data as Settings → Payments) */}
               <ArtistCommissionCard artistId={artist.artistId ?? artist.id} artistName={artist.name} />
+              {/* Their booking types and rates live in Settings → Booking types, opened on this artist. */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', padding: '0.85rem 1rem', borderBottom: '1px solid var(--border-faint)' }}>
+                <div>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text)' }}>Booking types and rates</span>
+                  <p style={{ margin: '0.15rem 0 0', fontSize: '0.7rem', color: 'var(--text-ghost)', lineHeight: 1.4 }}>What clients can book with {artist.name ? artist.name.split(' ')[0] : 'them'}, and the prices</p>
+                </div>
+                <Link href={`/dashboard/settings?tab=types&artist=${encodeURIComponent(artist.artistId ?? artist.id)}`} aria-label={`Booking types and rates for ${artist.name || 'this artist'}`}
+                  style={{ fontSize: '0.75rem', fontWeight: 600, padding: '0.3rem 0.65rem', borderRadius: 7, border: '1px solid var(--border-strong)', color: 'var(--text-muted)', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+                  Open
+                </Link>
+              </div>
               {/* Last day */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.85rem 1rem' }}>
                 <div>

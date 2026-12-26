@@ -2,15 +2,16 @@
 
 // Finish session, step for step as the artist does it in the app (CompleteBookingSheet):
 // what it was (the artist's booking types there, or Custom), how long it took, the final
-// price, the deposit already paid and what's left, how it was paid (split across methods if
-// need be), and a photo of the finished work. Confirm stays off until it's ready, with the
+// price, what the deposit did and what's left, how it was paid (split across methods if
+// need be; PaymentStep, shared with Record payment), and a photo of the finished work. Confirm stays off until it's ready, with the
 // reason shown above it. Then "Sold aftercare?" (no unless they say so) and how much.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
 import { getStudioBooking, getStudioFinishTypes, prepareWorkPhoto, uploadStudioWorkPhoto } from '@/lib/api';
 import { formatMoney, priceFor } from '@/lib/appointmentTypes';
-import PaymentMethodPicker, { paymentRow } from '@/components/PaymentMethodPicker';
+import { paymentRow } from '@/components/PaymentMethodPicker';
+import PaymentStep, { depositOf } from '@/components/PaymentStep';
 import styles from './FinishSessionModal.module.css';
 
 const STEP = 15;
@@ -61,8 +62,6 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
   const scheduledMinutes = walkIn ? null : clampLength(Number(booking?.proposed_duration_minutes) || 60);
   const sessionStart = booking?.chosen_time ? new Date(booking.chosen_time) : null;
   const sessionUntil = booking?.open_until ? new Date(booking.open_until) : null;
-  const depositPaidAt = booking?.deposit_paid_at ?? booking?.deposit_confirmed_at ?? null;
-  const depositPaid = depositPaidAt && Number(booking?.deposit_amount) > 0 ? Number(booking.deposit_amount) : null;
   const startPrice = booking?.final_price ?? booking?.estimated_quote;
 
   const firstLength = useMemo(() => scheduledMinutes
@@ -160,7 +159,6 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
   const total = Number(finalPrice) || 0;
   const isFree = finalPrice.trim() !== '' && Number(finalPrice) === 0;
   const splitsTotal = splits.reduce((n, s) => n + (Number(s.amount) || 0), 0);
-  const multi = splits.length > 1;
   const balanced = Math.abs(total - splitsTotal) < 0.01;
   const needsChoice = loading || (presets.length > 0 && choice == null);
 
@@ -223,9 +221,6 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
 
   const busy = saving || uploading;
   const status = uploading ? 'Uploading the photo…' : saving ? 'Saving…' : missing;
-  const balance = total - (depositPaid ?? 0);
-  const paidInFull = depositPaid && total > 0 && Math.abs(balance) < 0.005;
-  const over = depositPaid && total > 0 && balance < -0.005;
 
   const row = (key, title, detail, color, selected, onPick) => (
     <li key={key}>
@@ -283,35 +278,8 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
             </section>
           )}
 
-          <section className={styles.section}>
-            <label className={styles.label} htmlFor="finish-price">Final price</label>
-            <div className={styles.money}>
-              <span aria-hidden="true">$</span>
-              <input id="finish-price" inputMode="decimal" placeholder="0.00" value={finalPrice} onChange={e => { setFinalPrice(e.target.value); setError(''); }} />
-            </div>
-            {total > 0 && (
-              <div className={styles.balance} data-state={paidInFull ? 'paid' : over ? 'over' : undefined} aria-label="What’s left to collect">
-                <div className={styles.balanceRow}><span>Price</span><strong>{formatMoney(total)}</strong></div>
-                <div className={styles.balanceRow}>
-                  <span>{depositPaid != null ? `Deposit paid${depositPaidAt ? ` · ${new Date(depositPaidAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}` : ''}` : 'Deposit'}</span>
-                  {depositPaid != null ? <strong className={styles.paid}>−{formatMoney(depositPaid)}</strong> : <strong>None</strong>}
-                </div>
-                <div className={styles.balanceTotal}>
-                  <span>{over ? 'Over the price by' : 'Left to collect'}</span>
-                  {paidInFull ? <strong className={styles.paid}>✓ Paid in full</strong> : <strong>{formatMoney(Math.abs(balance))}</strong>}
-                </div>
-              </div>
-            )}
-          </section>
-
-          {isFree ? <p className={styles.hint}>Free session. There’s no payment to record.</p> : (
-            <section className={styles.section}>
-              <h3 className={styles.label} id="finish-method">Payment method</h3>
-              <PaymentMethodPicker splits={splits} total={total} labelledBy="finish-method"
-                onChange={rows => { setSplits(rows); setError(''); }} />
-              {multi && depositPaid != null && total > 0 && <p className={styles.hint}>Split the whole {formatMoney(total)}, deposit included.</p>}
-            </section>
-          )}
+          <PaymentStep id="finish" price={finalPrice} onPrice={v => { setFinalPrice(v); setError(''); }}
+            splits={splits} onSplits={rows => { setSplits(rows); setError(''); }} deposit={depositOf(booking)} />
 
           <section className={styles.section}>
             <h3 className={styles.label} id="finish-aftercare">Sold aftercare?</h3>

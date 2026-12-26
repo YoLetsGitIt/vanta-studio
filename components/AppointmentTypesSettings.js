@@ -96,6 +96,11 @@ export default function AppointmentTypesSettings({ styles: s }) {
   const artists = useStudioArtists();
   const [query, setQuery] = useState('');
   const [menuOf, setMenuOf] = useState(null); // the artist whose menu is open
+  // Opened from an artist's page (?artist=…): start on their menu.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('artist');
+    if (id) setMenuOf(id);
+  }, []);
   const [editing, setEditing] = useState(null); // null | { type } | { for }
 
   const ready = !loading && !error && artists;

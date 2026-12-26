@@ -28,7 +28,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3036';
       await group.waitFor();
       assert.equal(await group.getByText(/^Walk-in/).count(), 2);
       const stopped = group.locator('li').filter({ has: page.locator('[data-booking-id="stopped"]') });
-      assert.match(await stopped.innerText(), /7 hrs/);
+      assert.match(await stopped.innerText(), /\b7 h\b/);
       assert.match(await stopped.innerText(), /Robin Stopped/);
       assert.equal(await page.locator('main [data-booking-id="running"], main [data-booking-id="waiting"]').count(), 0);
       if (process.env.STUDIO_QA_OUTPUT) await page.screenshot({ path: `${process.env.STUDIO_QA_OUTPUT}/walkins-to-finish.png` });

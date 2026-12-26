@@ -47,6 +47,7 @@
 .balanceTotal strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .balance[data-state="over"] .balanceTotal strong { color: var(--color-warning); }
 .paid { color: var(--color-success) !important; }
+.unpaid { color: var(--color-warning) !important; }
 
 /* Sold aftercare? */
 .segmented {

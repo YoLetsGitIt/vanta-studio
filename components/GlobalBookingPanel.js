@@ -127,7 +127,7 @@ export default function GlobalBookingPanel() {
           onSendLink={full ? () => setModal('sendLink') : undefined}
           bookTimeArtists={artists}
           depositsReady={depositsReady}
-          autoNext={!loading && autoNext?.id === id ? autoNext.token : null}
+          autoNext={!loading && autoNext && autoNext.id === id ? autoNext.token : null}
           onBooked={() => refresh(true)}
         />
       </div>

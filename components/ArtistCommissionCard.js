@@ -16,7 +16,7 @@ const toRate = text => (String(text).trim() === '' ? null : Number(text));
 // [field, label in the editor, short label in the summary]
 const KINDS = [
   ['studio_cut_percent', 'Studio bookings & walk-ins', 'Studio bookings & walk-ins'],
-  ['personal_cut_percent', 'Artist’s own, Vanta app & imported', 'Artist’s own'],
+  ['personal_cut_percent', 'Artist’s own, Vanta app & imported', 'Artist’s own bookings'],
 ];
 
 export default function ArtistCommissionCard({ artistId, artistName }) {
@@ -68,7 +68,9 @@ export default function ArtistCommissionCard({ artistId, artistName }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
         <div>
           <span style={label}>Commission</span>
-          <p style={{ ...small, marginTop: '0.15rem' }}>Studio’s share of {artistName ? `${artistName.split(' ')[0]}’s` : 'their'} bookings</p>
+          {/* Whose rates these are: the studio rates everyone has, or this artist's own. */}
+          <p style={{ ...small, marginTop: '0.15rem' }}>{!loaded || !defaults ? 'The studio’s share of their bookings'
+            : KINDS.some(([key]) => override?.[key] != null) ? `Set just for ${artistName ? artistName.split(' ')[0] : 'this artist'}` : 'The studio rates'}</p>
         </div>
         {loaded && !editing && defaults && (
           <button type="button" onClick={() => { setError(''); setEditing(Object.fromEntries(KINDS.map(([key]) => [key, toInput(override?.[key])]))); }}
@@ -81,15 +83,19 @@ export default function ArtistCommissionCard({ artistId, artistName }) {
 
       {!loaded ? <span style={small}>Loading…</span> : !editing ? (
         defaults && (
-          <dl style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-            {KINDS.map(([key, , name]) => (
-              <div key={key} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.75rem' }}>
-                <dt style={{ color: 'var(--text-muted)' }}>{name}</dt>
-                <dd style={{ margin: 0, fontWeight: 650, color: override?.[key] != null ? 'var(--text)' : 'var(--text-ghost)', whiteSpace: 'nowrap' }}>
-                  {override?.[key] != null ? pct(override[key]) : `${pct(defaults[key])} studio rate`}
-                </dd>
-              </div>
-            ))}
+          <dl style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            {KINDS.map(([key, , name]) => {
+              const own = override?.[key] != null;
+              const mixed = !own && KINDS.some(([k]) => override?.[k] != null);
+              return (
+                <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem', fontSize: '0.75rem' }}>
+                  <dt style={{ color: 'var(--text-muted)' }}>{name}</dt>
+                  <dd style={{ margin: 0, fontWeight: 650, color: 'var(--text)' }}>
+                    Studio keeps {pct(own ? override[key] : defaults[key])}{mixed && <span style={{ fontWeight: 500, color: 'var(--text-ghost)' }}> · studio rate</span>}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         )
       ) : (
@@ -107,7 +113,7 @@ export default function ArtistCommissionCard({ artistId, artistName }) {
               </span>
             </label>
           ))}
-          <p style={small}>Leave blank to use the studio rate.</p>
+          <p style={small}>Leave blank to use the studio rate. The artist keeps the rest.</p>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
             <button type="submit" disabled={busy}
               style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.4rem 0.85rem', borderRadius: 7, border: '1px solid var(--accent)', background: 'var(--accent)', color: 'var(--accent-contrast)', cursor: busy ? 'default' : 'pointer', fontFamily: 'inherit' }}>

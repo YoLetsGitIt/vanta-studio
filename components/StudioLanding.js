@@ -123,8 +123,8 @@ function BookingVisual({ containerRef }) {
 }
 
 const scheduleRows = [
-  { artist: 'Alex Morgan', station: 'Station A', booking: '10:00 — Full sleeve', size: 'is-long', detail: '2 hrs · Deposit $150 paid · Reference photos on file' },
-  { artist: 'Mia Chen', station: 'Station B', booking: '13:00 — Fine line', size: 'is-mid', detail: '1 hr · Deposit $80 paid · First session' },
+  { artist: 'Alex Morgan', station: 'Station A', booking: '10:00 — Full sleeve', size: 'is-long', detail: '2 h · Deposit $150 paid · Reference photos on file' },
+  { artist: 'Mia Chen', station: 'Station B', booking: '13:00 — Fine line', size: 'is-mid', detail: '1 h · Deposit $80 paid · First session' },
   { artist: 'Sam Taylor', station: 'Station C', booking: '16:00 — Flash session', size: 'is-short', detail: '30 min · No deposit required · Walk-in flash' },
 ];
 

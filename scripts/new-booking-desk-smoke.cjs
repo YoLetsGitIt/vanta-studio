@@ -43,7 +43,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       await openStep('Schedule');
       await page.locator('#new-appointment-date').fill(day);
       await page.locator('#new-appointment-duration').selectOption('60');
-      const free = page.getByRole('group', { name: /Free for 1 hr/ });
+      const free = page.getByRole('group', { name: /Free for 1 h\b/ });
       await free.waitFor();
       const times = await free.getByRole('button').allInnerTexts();
       assert.ok(times.some(t => /10(:00)?\s?am/i.test(t)) && !times.some(t => /12(:00)?\s?pm/i.test(t)), `free times: ${times}`);
