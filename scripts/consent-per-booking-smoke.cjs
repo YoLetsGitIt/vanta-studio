@@ -1,6 +1,6 @@
 // Consent is per booking: a request shows no consent yet; a confirmed booking shows its
 // own form's state with the one thing to do (Send link, Resend, or open it here when the
-// studio has clients sign in the studio); after the session it says "No consent on file".
+// studio has clients sign in the studio); after the session, one quiet line (nothing to do).
 // Links are made for the booking. Settings has the three ways to send it. All faked.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
@@ -59,7 +59,8 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
 
       // After the session: nothing to send.
       panel = await open('done');
-      await panel.getByText('No consent on file').first().waitFor();
+      await panel.getByText(/No consent form was signed for this booking\.|None signed/).first().waitFor();
+      assert.equal(await panel.getByText('No consent on file').count(), 0, 'no red heading after the session');
       assert.equal(await panel.getByRole('button', { name: /Send (consent )?link|Resend|Send it again/ }).count(), 0, 'No Send link after the session');
 
       // Clients sign in the studio: the form opens here, made for the booking, not emailed.

@@ -33,6 +33,7 @@ import { getCached, setCached, invalidatePrefix, cachedWithPrefix } from '@/lib/
 import CompleteBookingModal from '@/components/CompleteBookingModal';
 import RejectBookingModal from '@/components/RejectBookingModal';
 import CancelBookingDialog from '@/components/CancelBookingDialog';
+import ReassignArtistDialog from '@/components/ReassignArtistDialog';
 import { initials, toISODate, hasArtist, formatDuration } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { showError } from '@/lib/feedback';
@@ -401,33 +402,9 @@ function BookingOverlays({ actions: a }) {
         </div>
       )}
       {a.reassignTarget && (
-        <div className="studio-legacy-overlay" style={overlayStyle} onClick={() => a.setReassignTarget(null)}>
-          <div className="studio-legacy-modal" style={modalStyle} onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 1rem', fontSize: '0.95rem', fontWeight: 700, color: 'var(--text)' }}>
-              {t('appt_reassign')}
-            </h3>
-            <label style={labelStyle}>{t('appt_new_artist')}</label>
-            <select value={a.reassignArtistId} onChange={e => a.setReassignArtistId(e.target.value)} style={{ ...inputStyle, cursor: 'pointer', colorScheme: 'auto', marginBottom: '0.75rem' }}>
-              <option value="">{t('appt_select_artist')}</option>
-              {a.studioArtists.map(ar => (
-                <option key={ar.artistId ?? ar.id} value={ar.artistId ?? ar.id}>{ar.name}</option>
-              ))}
-            </select>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', cursor: 'pointer' }}>
-              <input type="checkbox" checked={a.reassignResend} onChange={e => a.setReassignResend(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />
-              <span style={{ fontSize: '0.85rem', color: 'var(--text-dim)' }}>{t('appt_resend_link')}</span>
-            </label>
-            <div style={{ display: 'flex', gap: '0.6rem' }}>
-              <button style={cancelBtnStyle} onClick={() => a.setReassignTarget(null)}>{t('cancel')}</button>
-              <button
-                style={{ ...saveBtnStyle, opacity: (!a.reassignArtistId || a.reassignSaving) ? 0.5 : 1 }}
-                onClick={a.confirmReassign} disabled={!a.reassignArtistId || a.reassignSaving}
-              >
-                {t(a.reassignSaving ? 'saving' : 'appt_reassign_btn')}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ReassignArtistDialog booking={a.detailBooking?.id === a.reassignTarget ? a.detailBooking : a.selectedEntry}
+          artists={a.studioArtists} artistId={a.reassignArtistId} onArtist={a.setReassignArtistId} resend={a.reassignResend} onResend={a.setReassignResend}
+          saving={a.reassignSaving} onConfirm={a.confirmReassign} onClose={() => a.setReassignTarget(null)} />
       )}
     </>
   );

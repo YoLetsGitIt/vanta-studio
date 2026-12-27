@@ -878,6 +878,10 @@ textarea {
 @media (max-width: 760px) { .studio-empty-week { margin: var(--space-2) var(--space-3) 0; } }
 
 /* An empty list's one line (a tab with nothing waiting). */
+/* Booking panel: the quoted price beside the final one, small; a small text button under a row. */
+.studio-bdp-was { margin-left: 6px; font-size: 0.8em; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+.studio-bdp-textlink { min-height: 32px; padding: 0; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.8125rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.studio-bdp-textlink:disabled { cursor: default; text-decoration: none; color: var(--text-muted); }
 /* An artist's upcoming bookings: each row opens the booking. */
 .studio-artist-booking { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; width: 100%; min-height: 44px; padding: 0.5rem 0.75rem; background: var(--bg-chip); border: 1px solid var(--border-faint); border-radius: 7px; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease; }
 .studio-artist-booking:active { background: var(--bg-row-hover); }
