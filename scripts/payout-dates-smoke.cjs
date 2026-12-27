@@ -10,7 +10,12 @@ const { setup } = require('./polish-fixtures.cjs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3029';
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const today = new Date();
+// Today in the studio's time zone, as the page sees it (the browser runs in Melbourne
+// time; CI's own clock is UTC, a day behind on Sunday evenings UTC).
+const today = (() => {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
+  return new Date(y, m - 1, d);
+})();
 const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7) - 7);
 const lastWeek = [iso(monday), iso(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6))];
 

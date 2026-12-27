@@ -1,8 +1,8 @@
 'use client';
 
-// Settings → Walk-ins, laid out like the consent form builder: the walk-in link and QR
+// Settings → Bookings & walk-ins, laid out like the consent form builder: the walk-in link and QR
 // code in their own card, then the form builder (fields on the left, a preview on the
-// right that follows the scroll, and Save form at the bottom).
+// right that follows the scroll, and Save at the bottom once something changes).
 // Name, date of birth, email, phone and the artist are always asked; consent forms are
 // always included.
 import { useEffect, useState } from 'react';
@@ -64,7 +64,7 @@ export default function WalkInFormSettings({ styles: s, url, studioName, logoUrl
   return (
     <>
       {url && (
-        <section className="settings-span-12" style={s.card} aria-labelledby="walkin-link-title">
+        <section id="walkins" data-settings-section="walkins" className="settings-span-12" style={s.card} aria-labelledby="walkin-link-title">
           <h2 id="walkin-link-title" style={s.sectionTitle}>Walk-in link</h2>
           <p style={s.sectionDesc}>Print the QR code or share the link. Clients who walk in pick their artist, fill in their details and sign your consent forms, and they’re booked in straight away.</p>
           <div style={s.linkBlock}>
@@ -130,9 +130,11 @@ export default function WalkInFormSettings({ styles: s, url, studioName, logoUrl
             {fields === null ? '' : dirty ? 'Unsaved changes' : 'All changes saved'}
           </span>
           {dirty && <button type="button" style={{ ...s.cancelBtn, flex: "none" }} disabled={saving} onClick={() => setFields(saved)}>Discard</button>}
-          <button type="button" style={s.saveBtn} onClick={save} disabled={saving || !dirty}>
-            {saving ? 'Saving…' : 'Save form'}
-          </button>
+          {dirty && (
+            <button type="button" style={s.saveBtn} onClick={save} disabled={saving}>
+              {saving ? 'Saving…' : 'Save'}
+            </button>
+          )}
         </div>
       </section>
     </>

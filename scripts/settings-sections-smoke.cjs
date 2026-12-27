@@ -6,11 +6,10 @@ const { setup } = require('./polish-fixtures.cjs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3058';
 const expected = {
   studio: ['Profile', 'Hours', 'Stations'],
-  requests: ['Who confirms booking times', 'Booking form'],
-  walkins: ['Walk-in link'],
+  requests: ['Who confirms booking times', 'Cancelling and moving', 'Booking form', 'Walk-in link'],
   consent: [],
   messages: ['Emails'],
-  payments: ['Deposits', 'Cancelling and moving', 'Commission', 'Recording payments'],
+  payments: ['Deposits', 'Commission', 'Recording payments'],
   account: ['New booking notifications'],
 };
 
@@ -26,15 +25,15 @@ const expected = {
       const found = await page.locator('section h2').allInnerTexts();
       for (const h of heads) assert(found.some(f => f.toLowerCase() === h.toLowerCase()), `${tab}: missing "${h}" in ${found}`);
     }
-    // Stations moved to Studio; walk-ins and consent are no longer on Booking requests.
+    // Stations are on Studio and emails on Communication; walk-ins are on Bookings & walk-ins.
     await page.goto(`${base}/dashboard/settings?tab=requests`, { waitUntil: 'networkidle' });
     const requests = (await page.locator('section h2').allInnerTexts()).map(h => h.toLowerCase());
-    assert(!requests.includes('stations') && !requests.includes('walk-in form') && !requests.includes('emails'));
+    assert(!requests.includes('stations') && !requests.includes('emails') && requests.includes('walk-in link'));
     // Old links still land on the right place.
-    await page.goto(`${base}/dashboard/settings?tab=bookings`, { waitUntil: 'networkidle' });
-    assert.equal(await page.locator('[role="tab"][aria-selected="true"]').innerText(), 'Booking requests');
-    await page.getByRole('tab', { name: 'Walk-ins' }).click();
-    await page.waitForURL(/tab=walkins/);
+    for (const old of ['bookings', 'walkins', 'policies']) {
+      await page.goto(`${base}/dashboard/settings?tab=${old}`, { waitUntil: 'networkidle' });
+      assert.equal(await page.locator('[role="tab"][aria-selected="true"]').innerText(), 'Bookings & walk-ins', `?tab=${old}`);
+    }
     assert.deepEqual(errors, []);
     console.log('PASS desktop settings tabs and legacy links');
     await desktop.close();
@@ -45,7 +44,7 @@ const expected = {
     await p.goto(`${base}/dashboard/settings`, { waitUntil: 'networkidle' });
     const list = p.getByRole('navigation', { name: 'Settings sections' });
     await list.waitFor();
-    assert.equal(await list.getByRole("button").count(), 8);
+    assert.equal(await list.getByRole("button").count(), 7);
     assert.equal(await p.locator('.studio-settings-page section').count(), 0, 'Only the list shows until a section is chosen');
     await list.getByRole('button', { name: /^Communication/ }).click();
     await p.getByRole('heading', { name: 'Communication', level: 1 }).waitFor();

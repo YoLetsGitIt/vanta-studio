@@ -878,6 +878,10 @@ textarea {
 @media (max-width: 760px) { .studio-empty-week { margin: var(--space-2) var(--space-3) 0; } }
 
 /* An empty list's one line (a tab with nothing waiting). */
+/* Settings: the bar a card shows while it has unsaved changes (Unsaved changes · Discard · Save). */
+.settings-savebar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.25rem; padding-top: 0.75rem; border-top: 1px solid var(--border-faint); }
+.settings-savebar-note { margin-right: auto; font-size: 0.82rem; color: var(--text-secondary); }
+[class*="footer"] > .settings-savebar { flex: 1; margin-top: 0; padding-top: 0; border-top: 0; }
 /* Booking panel: the quoted price beside the final one, small; a small text button under a row. */
 .studio-bdp-was { margin-left: 6px; font-size: 0.8em; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
 .studio-bdp-textlink { min-height: 32px; padding: 0; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.8125rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

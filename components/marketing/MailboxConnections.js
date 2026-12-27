@@ -40,7 +40,7 @@ export default function MailboxConnections({ onChanged, onConnections }) {
  return <section className={styles.card} aria-labelledby="mailbox-connections">
   <h2 className={styles.cardTitle} id="mailbox-connections">{mt("Connect an email account")}</h2>
   <p className={styles.desc}>{mt("Send from your Gmail or Google Workspace account. Sign in with Google and approve sending.")}</p>
-  <p className={styles.hint}>{mt("Connected mailboxes send up to 100 emails per 24 hours through Vanta; remaining emails wait in the queue. Your provider’s limits also apply. Connected mailboxes show submission status rather than delivery, open, or click statistics.")}</p>
+  <p className={styles.hint}>{mt("A connected mailbox sends up to 100 emails a day through Vanta, and the rest wait their turn. Your email provider’s own limits apply too. You’ll see that each email was sent, but not whether it was delivered, opened or clicked.")}</p>
   {error && <p className={styles.error} role="alert">{error}</p>}
   {!data && !error && <p role="status">{mt("Loading email connections…")}</p>}
   {/* Outlook isn't offered (not set up on the server); an existing Outlook connection still shows so it can be disconnected. */}

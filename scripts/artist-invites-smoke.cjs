@@ -57,6 +57,9 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3058';
       await dialog.getByText('Waiting to join (1)').waitFor();
 
       await dialog.getByRole('button', { name: 'Get a new code' }).click();
+      // Asked in Studio's own dialog (not the browser's), then done.
+      const confirm = page.getByRole('alertdialog').or(page.getByRole('dialog', { name: 'Get a new studio code?' })).first();
+      await confirm.getByRole('button', { name: 'Get a new code' }).click();
       await dialog.getByText('New studio code created. The old code no longer works.').waitFor();
       await code.getByText('X2Q-9RT', { exact: true }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'No sideways scroll');

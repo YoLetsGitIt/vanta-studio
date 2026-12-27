@@ -1,5 +1,5 @@
-// Settings → Booking requests → Booking form: the form colours can be changed right there
-// (the same shared colours as Studio → Logo and colours), saved as you go.
+// Settings → Bookings & walk-ins → Booking form: the form colours can be changed right there
+// (the same shared colours as Studio → Logo and colours), saved with Save once they change.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 const { setup } = require('./polish-fixtures.cjs');
@@ -23,7 +23,11 @@ const shots = process.env.STUDIO_QA_OUTPUT;
     await group.waitFor();
     const hex = group.getByRole('textbox', { name: 'Form highlight hex colour' });
     await hex.fill('#ff3366');
-    await group.getByText('Saved', { exact: true }).waitFor();
+    await page.waitForTimeout(800);
+    assert.equal(puts.length, 0, 'not saved behind your back');
+    const bar = group.getByRole('group', { name: 'Unsaved changes' });
+    await bar.getByRole('button', { name: 'Save', exact: true }).click();
+    await bar.waitFor({ state: 'hidden' });
     assert.equal(puts.at(-1).accent_color, '#ff3366');
     assert.equal(await group.getByText('Request booking').count(), 0, 'no example card here: the preview shows it');
     if (shots) await page.getByRole('region', { name: /Booking form/ }).or(page.locator('section[aria-labelledby="booking-form-title"]')).first().screenshot({ path: `${shots}/booking-form-colours.png` });

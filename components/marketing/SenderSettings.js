@@ -88,7 +88,14 @@ export default function SenderSettings({ settings = {}, onSaved, onReload }) {
           <Textarea rows={2} value={form.footer_address} maxLength={300} onChange={e => set({ footer_address: e.target.value })} />
         </Field>
         {error && <p className={styles.error} role="alert">{error}</p>}
-        <div className={styles.actions}><Button onClick={save} loading={saving} loadingLabel={mt("Saving…")} disabled={!dirty}>{mt("Save")}</Button></div>
+        {/* Like every Settings card: Unsaved changes · Discard · Save, only once something changed. */}
+        {dirty && (
+          <div className="settings-savebar" role="group" aria-label={mt("Unsaved changes")}>
+            <span className="settings-savebar-note">{mt("Unsaved changes")}</span>
+            <Button size="sm" variant="secondary" onClick={() => { setError(''); setForm(settings); }} disabled={saving}>{mt("Discard")}</Button>
+            <Button size="sm" onClick={save} loading={saving} loadingLabel={mt("Saving…")}>{mt("Save")}</Button>
+          </div>
+        )}
       </section>
     </>
   );

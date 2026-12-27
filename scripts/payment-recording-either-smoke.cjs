@@ -26,7 +26,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3029';
       await choices.getByRole('radio', { name: /Studio or artist/ }).click();
       assert.equal(await choices.getByRole('radio', { name: /Studio or artist/ }).getAttribute('aria-checked'), 'true');
       await choices.getByText('Whoever finishes the session records it. One is enough.').waitFor();
-      await page.locator('section[aria-labelledby="recording-title"]').getByRole('button', { name: 'Save changes' }).click();
+      await page.locator('section[aria-labelledby="recording-title"]').getByRole('button', { name: 'Save', exact: true }).click();
       for (let i = 0; i < 20 && !patches.length; i++) await page.waitForTimeout(150);
       assert.equal(patches.at(-1)?.payment_recording_requirement, 'either', `${width}: saved either`);
       assert.deepEqual(errors, []);

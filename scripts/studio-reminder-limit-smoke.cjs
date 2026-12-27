@@ -45,7 +45,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036',out=process.env.
   await seven.click();await day.click();await state([false,false,false]);await persist([false,false,false]);
   await three.click();await state([false,true,false]);await persist([false,true,false]);
   // Previously saved all-three settings can be corrected without silently changing a choice.
-  studio={...studio,send_reminder_7d:true,send_reminder_3d:true,send_reminder_24h:true};await page.reload({waitUntil:'networkidle'});await card.waitFor();await state([true,true,true]);assert.ok(await save.isDisabled());
+  studio={...studio,send_reminder_7d:true,send_reminder_3d:true,send_reminder_24h:true};await page.reload({waitUntil:'networkidle'});await card.waitFor();await state([true,true,true]);assert.equal(await save.count(),0,'nothing to save until a reminder is turned off');
   assert.ok(await card.getByRole('status').getByText('Turn off a reminder before saving. You can select up to 2.',{exact:true}).isVisible());
   await three.click();await state([true,false,true]);await persist([true,false,true]);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);

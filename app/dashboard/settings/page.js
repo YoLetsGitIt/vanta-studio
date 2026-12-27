@@ -225,16 +225,17 @@ const SHORT_LINK_BASE = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://vanta
 const SETTINGS_TABS = [
   { id: 'studio',   label: 'Studio',           hint: 'Profile, logo, opening hours and stations' },
   { id: 'types',    label: 'Booking types', hint: 'What each artist offers and charges' },
-  { id: 'requests', label: 'Booking requests', hint: 'Who confirms times, booking form, link and widget' },
-  { id: 'walkins',  label: 'Walk-ins',         hint: 'Walk-in link, QR code and form fields' },
+  { id: 'requests', label: 'Bookings & walk-ins', hint: 'Booking link, who confirms, cancelling, booking and walk-in forms' },
   { id: 'consent',  label: 'Consent form',     hint: 'Build the form clients sign' },
   { id: 'messages', label: 'Communication',    hint: 'Usage, emails, reminders and SMS' },
-  { id: 'payments', label: 'Payments',         hint: 'Deposits, cancellations, commission and recording payments' },
+  { id: 'payments', label: 'Payments',         hint: 'Deposits, commission and recording payments' },
   { id: 'account',  label: 'Account',          hint: 'Account details, billing and preferences' },
 ];
 // Older links (setup checklist, tour, bookmarks) used a single Bookings tab.
 // The 7-tab layout (10 Dec 2026, undone) used booking and policies.
-const LEGACY_TABS = { bookings: 'requests', booking: 'requests', policies: 'payments' };
+const LEGACY_TABS = { bookings: 'requests', booking: 'requests', policies: 'requests', walkins: 'requests' };
+// …and scroll to the part of the page that used to be its own tab.
+const LEGACY_SECTIONS = { walkins: 'walkins', policies: 'cancelling' };
 
 function useIsMobile() {
   const [mobile, setMobile] = useState(false);
@@ -283,31 +284,31 @@ export default function SettingsPage() {
   const [forfeitPct, setForfeitPct] = useState('');
   // The studio's form colours (booking form + website widget, walk-in form, consent
   // form), edited in Studio → Logo and colours and saved a moment after the last change.
-  const [formStyleState, setFormStyleState] = useState('idle'); // idle | saving | saved | error
-  const formStyleTouched = useRef(false);
-  useEffect(() => {
-    if (!formStyleTouched.current) return undefined;
-    const valid = v => /^#[0-9a-f]{6}$/i.test(v);
-    if (!valid(widgetBgColor) || !valid(widgetAccentColor)) return undefined;
-    setFormStyleState('saving');
-    const timer = setTimeout(() => {
-      updateFormStyle({ bg_color: widgetBgColor, accent_color: widgetAccentColor })
-        .then(() => setFormStyleState('saved')).catch(() => setFormStyleState('error'));
-    }, 600);
-    return () => clearTimeout(timer);
-  }, [widgetBgColor, widgetAccentColor]);
-  const changeFormColour = setter => value => { formStyleTouched.current = true; setter(value); };
+  // The shared form colours save like every other setting: once they change, the card
+  // shows Unsaved changes · Discard · Save (the previews follow as you pick).
+  const [savedColours, setSavedColours] = useState(null); // { bg, accent } as last saved
+  useEffect(() => { if (!loading && !savedColours) setSavedColours({ bg: widgetBgColor, accent: widgetAccentColor }); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  const coloursDirty = !!savedColours && (widgetBgColor !== savedColours.bg || widgetAccentColor !== savedColours.accent);
+  const [coloursSaving, setColoursSaving] = useState(false);
+  const [coloursError, setColoursError] = useState('');
+  async function saveColours() {
+    if (!validHex(widgetBgColor) || !validHex(widgetAccentColor)) { setColoursError('Use a colour like #1a1510.'); return; }
+    setColoursSaving(true); setColoursError('');
+    try {
+      await updateFormStyle({ bg_color: widgetBgColor, accent_color: widgetAccentColor });
+      setSavedColours({ bg: widgetBgColor, accent: widgetAccentColor });
+      showFeedback('Saved', 'success');
+    } catch (e) { setColoursError(e.message || 'Couldn’t save the colours.'); }
+    finally { setColoursSaving(false); }
+  }
+  function discardColours() { setColoursError(''); setWidgetBgColor(savedColours.bg); setWidgetAccentColor(savedColours.accent); }
+  const changeFormColour = setter => value => setter(value);
   const validHex = v => /^#[0-9a-f]{6}$/i.test(v);
   // The shared form colours (booking form + widget, walk-in form, consent form): edited
-  // in Studio → Logo and colours and from the Booking form card; both save as you go.
+  // in Studio → Logo and colours and from the Booking form card.
   const formColoursEditor = () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '1rem' }}>
-        <h3 style={{ ...s.label, margin: 0 }}>Form colours</h3>
-        <span role="status" style={{ fontSize: '0.8rem', color: formStyleState === 'error' ? 'var(--color-danger)' : 'var(--text-muted)' }}>
-          {formStyleState === 'saving' ? 'Saving…' : formStyleState === 'saved' ? 'Saved' : formStyleState === 'error' ? 'Couldn’t save' : 'Saves as you go'}
-        </span>
-      </div>
+      <h3 style={{ ...s.label, margin: 0 }}>Form colours</h3>
       <div className="studio-form-row" style={s.colorRow}>
         {[['Background', widgetBgColor, setWidgetBgColor], ['Highlight', widgetAccentColor, setWidgetAccentColor]].map(([label, value, setter]) => (
           <div key={label} style={s.colorField}>
@@ -319,6 +320,14 @@ export default function SettingsPage() {
           </div>
         ))}
       </div>
+      {coloursDirty && (
+        <div className="settings-savebar" role="group" aria-label={t('Unsaved changes')}>
+          {coloursError && <span role="alert" style={s.errorText}>{coloursError}</span>}
+          <span className="settings-savebar-note">{t('Unsaved changes')}</span>
+          <Button size="sm" variant="secondary" onClick={discardColours} disabled={coloursSaving}>{t('Discard')}</Button>
+          <Button size="sm" onClick={saveColours} loading={coloursSaving} loadingLabel={t('saving')}>{t('save')}</Button>
+        </div>
+      )}
     </div>
   );
   const [sendReminder7d, setSendReminder7d] = useState(true);
@@ -355,8 +364,8 @@ export default function SettingsPage() {
     const hint = SETTINGS_TABS.find(tb => tb.id === id)?.hint ?? '';
     switch (id) {
       case 'studio': return name ? `${name} · profile, hours and stations` : hint;
-      case 'requests': return bookingManagement === 'studio' ? 'The studio confirms times · form, link and widget'
-        : bookingManagement === 'artist' ? 'Artists confirm times · form, link and widget' : hint;
+      case 'requests': return bookingManagement === 'studio' ? 'The studio confirms times · forms, links and walk-ins'
+        : bookingManagement === 'artist' ? 'Artists confirm times · forms, links and walk-ins' : hint;
       case 'consent': return consentTemplates.length ? 'Set up' : 'Not set up yet';
       case 'payments': return stripeStatus?.charges_enabled ? 'Stripe connected · commission and deposits' : hint;
       case 'account': return email ? `${email} · billing and notifications` : hint;
@@ -380,6 +389,16 @@ export default function SettingsPage() {
   useEffect(() => {
     const wanted = LEGACY_TABS[requestedTab] ?? requestedTab;
     if (SETTINGS_TABS.some(tb => tb.id === wanted)) setTabState(wanted);
+    // ?tab=requests#walkins (or an old ?tab=walkins): scroll to that section once it's there.
+    const section = LEGACY_SECTIONS[requestedTab] ?? (typeof window === 'undefined' ? '' : window.location.hash.slice(1));
+    if (!section) return undefined;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const el = document.getElementById(section);
+      if (el || ++tries > 20) clearInterval(timer);
+      el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 150);
+    return () => clearInterval(timer);
   }, [requestedTab]);
 
   function chooseTheme(next) {
@@ -417,7 +436,6 @@ export default function SettingsPage() {
 
   const [hours, setHours] = useState(defaultHours());
   const [hoursSaving, setHoursSaving] = useState(false);
-  const [hoursSaved, setHoursSaved] = useState(false);
 
   const [stations, setStations] = useState([]);
   const [stationLoading, setStationLoading] = useState(false);
@@ -550,29 +568,57 @@ export default function SettingsPage() {
 
   function handleSaveProfile(e) {
     e.preventDefault();
-    saveProfile();
+    saveSettings();
   }
 
-  // Settings → Payments: what was last saved, so each panel shows Save only when it
-  // has changes of its own.
-  const payNow = { walkinCut, personalCut, paymentRecordingReq, payForfeitedDeposits, depositRefundable, cancelWindow, rescheduleNotice, forfeitPct };
-  const [paySaved, setPaySaved] = useState(null);
-  useEffect(() => { if (!loading && !paySaved) setPaySaved(payNow); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
-  const payDirty = keys => !!paySaved && keys.some(k => String(payNow[k]) !== String(paySaved[k]));
-  async function savePayments(e) {
-    e?.preventDefault();
-    const snapshot = payNow;
-    if (await saveProfile()) setPaySaved(snapshot);
+  // Saving works one way everywhere in Settings: a card shows "Unsaved changes · Discard ·
+  // Save" only when it has changes of its own (and choices that save at once say Saved).
+  // These are the settings saved with the studio profile, and what was last saved.
+  const profileNow = { name, address, addressLat, addressLng, timezone, aftercareInstructions, piercingAftercareInstructions, widgetConsentTemplateId,
+    sendReminder7d, sendReminder3d, sendReminder24h, schedulingMode, walkinCut, personalCut, paymentRecordingReq, payForfeitedDeposits,
+    depositRefundable, cancelWindow, rescheduleNotice, forfeitPct };
+  const profileSetters = { name: setName, address: setAddress, addressLat: setAddressLat, addressLng: setAddressLng, timezone: setTimezone,
+    aftercareInstructions: setAftercareInstructions, piercingAftercareInstructions: setPiercingAftercareInstructions, widgetConsentTemplateId: setWidgetConsentTemplateId,
+    sendReminder7d: setSendReminder7d, sendReminder3d: setSendReminder3d, sendReminder24h: setSendReminder24h, schedulingMode: setSchedulingMode,
+    walkinCut: setWalkinCut, personalCut: setPersonalCut, paymentRecordingReq: setPaymentRecordingReq, payForfeitedDeposits: setPayForfeitedDeposits,
+    depositRefundable: setDepositRefundable, cancelWindow: setCancelWindow, rescheduleNotice: setRescheduleNotice, forfeitPct: setForfeitPct };
+  const [profileSaved, setProfileSaved] = useState(null);
+  useEffect(() => { if (!loading && !profileSaved) setProfileSaved(profileNow); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  const settingsDirty = keys => !!profileSaved && keys.some(k => String(profileNow[k]) !== String(profileSaved[k]));
+  const payDirty = settingsDirty;
+  function discardSettings(keys) {
+    setProfileError('');
+    keys.forEach(k => profileSetters[k]?.(profileSaved?.[k]));
   }
+  async function saveSettings(e) {
+    e?.preventDefault?.();
+    const snapshot = profileNow;
+    if (await saveProfile()) { setProfileSaved(snapshot); showFeedback('Saved', 'success'); }
+  }
+  const savePayments = saveSettings;
+  // The bar a card shows while it has unsaved changes.
+  const saveBar = (keys, { blocked = false } = {}) => settingsDirty(keys) && (
+    <div className="settings-savebar" role="group" aria-label={t('Unsaved changes')}>
+      {profileError && <span role="alert" style={s.errorText}>{profileError}</span>}
+      <span className="settings-savebar-note">{t('Unsaved changes')}</span>
+      <Button size="sm" variant="secondary" onClick={() => discardSettings(keys)} disabled={saving}>{t('Discard')}</Button>
+      <Button size="sm" onClick={saveSettings} loading={saving} loadingLabel={t('saving')} disabled={blocked}>{t('save')}</Button>
+    </div>
+  );
 
+  // Opening hours as last saved, so the card shows Save only once they change.
+  const [hoursAsSaved, setHoursAsSaved] = useState(null);
+  useEffect(() => { if (!loading && !hoursAsSaved) setHoursAsSaved(hours); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hoursDirty = !!hoursAsSaved && JSON.stringify(hours) !== JSON.stringify(hoursAsSaved);
   async function handleSaveHours() {
     setHoursSaving(true);
+    const snapshot = hours;
     try {
-      await updateStudioHours(hours);
-      setHoursSaved(true);
-      setTimeout(() => setHoursSaved(false), 2500);
-    } catch {
-      // silent — hours aren't critical to block on
+      await updateStudioHours(snapshot);
+      setHoursAsSaved(snapshot);
+      showFeedback('Saved', 'success');
+    } catch (e) {
+      showError(e);
     } finally {
       setHoursSaving(false);
     }
@@ -976,7 +1022,7 @@ export default function SettingsPage() {
           <p style={s.sectionDesc}>Your studio’s name and address, as clients see them.</p>
           <form onSubmit={handleSaveProfile} style={s.form}>
             <div style={s.field}>
-              <label htmlFor="studio-name" style={s.label}>Studio Name</label>
+              <label htmlFor="studio-name" style={s.label}>Studio name</label>
               <input id="studio-name" autoComplete="organization" style={s.input} value={name} onChange={e => setName(e.target.value)} placeholder="Studio name" />
             </div>
             <div style={s.field}>
@@ -1027,10 +1073,7 @@ export default function SettingsPage() {
                 </optgroup>
               </select>
             </div>
-            {profileError && <p role="alert" style={s.errorText}>{profileError}</p>}
-            <button type="submit" style={s.saveBtn} disabled={saving}>
-              {saving ? t('saving') : saved ? t('saved') : t('save_changes')}
-            </button>
+            {saveBar(['name', 'address', 'addressLat', 'addressLng', 'timezone'])}
           </form>
         </section>
 
@@ -1074,9 +1117,13 @@ export default function SettingsPage() {
               </div>
             ))}
           </div>
-          <button onClick={handleSaveHours} style={s.saveBtn} disabled={hoursSaving}>
-            {hoursSaving ? t('saving') : hoursSaved ? t('saved') : t('save_hours')}
-          </button>
+          {hoursDirty && (
+            <div className="settings-savebar" role="group" aria-label={t('Unsaved changes')}>
+              <span className="settings-savebar-note">{t('Unsaved changes')}</span>
+              <Button size="sm" variant="secondary" onClick={() => setHours(hoursAsSaved)} disabled={hoursSaving}>{t('Discard')}</Button>
+              <Button size="sm" onClick={handleSaveHours} loading={hoursSaving} loadingLabel={t('saving')}>{t('save')}</Button>
+            </div>
+          )}
         </section>
         </div>
         <div className="settings-span-5 settings-column">
@@ -1125,7 +1172,7 @@ export default function SettingsPage() {
                       <span style={s.stationName}>{st.name}</span>
                       {st.endDate && (
                         <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#f59e3a', background: 'rgba(245,158,58,0.1)', border: '1px solid rgba(245,158,58,0.25)', borderRadius: 20, padding: '0.12rem 0.5rem', whiteSpace: 'nowrap' }}>
-                          Last day {new Date(st.endDate + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}
+                          Retires {new Date(st.endDate + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}
                         </span>
                       )}
                     </div>
@@ -1133,8 +1180,8 @@ export default function SettingsPage() {
                       <Button size="sm" variant="ghost" onClick={() => setRenaming({ id: st.id, name: st.name })} disabled={stationLoading}>Rename</Button>
                       <Button size="sm" variant="ghost" onClick={() => setStationLastDayTarget({ id: st.id, endDate: st.endDate ?? null })}
                         disabled={stationLoading || stations.length <= 1}
-                        title={stations.length <= 1 ? 'Add another station before setting this station’s last day.' : undefined}>
-                        {st.endDate ? 'Change last day' : 'Set last day'}
+                        title={stations.length <= 1 ? 'Add another station before retiring this one.' : undefined}>
+                        {st.endDate ? 'Change retire date' : 'Retire from a date'}
                       </Button>
                       <Button size="sm" variant="ghost" className="studio-danger-ghost" onClick={() => handleRemoveStation(st.id)}
                         disabled={stationLoading || stations.length <= 1}
@@ -1190,41 +1237,41 @@ export default function SettingsPage() {
         {/* 1. How clients pay deposits */}
         <div className="settings-span-12 settings-cell"><DepositPaymentOptions styles={s} stripe={{ status: stripeStatus, connecting: stripeConnecting, error: stripeError, connect: handleStripeConnect, disconnect: handleStripeDisconnect }} /></div>
 
-        {/* 2. Cancelling and moving bookings */}
+        {/* 3. Commission: the studio's share, then each artist's own rate */}
         {(() => {
-          const keys = ['depositRefundable', 'cancelWindow', 'rescheduleNotice', 'payForfeitedDeposits', 'forfeitPct'];
-          const usual = 100 - (Number.isFinite(parseFloat(walkinCut)) ? Math.min(100, Math.max(0, parseFloat(walkinCut))) : 0);
+          const keys = ['walkinCut', 'personalCut', 'payForfeitedDeposits', 'forfeitPct'];
+          const share = v => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0; };
+          const fmt = n => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
+          // A kept deposit (a client cancelled too late): the artist's share of it.
+          const usual = 100 - share(walkinCut);
           const typed = parseFloat(forfeitPct);
-          const share = Number.isFinite(typed) ? Math.min(100, Math.max(0, typed)) : usual;
-          const shareTxt = `${Number.isInteger(share) ? share : share.toFixed(1)}%`;
-          const summary = [
-            depositRefundable ? `Clients who cancel at least ${CANCEL_NOTICE_LABEL[cancelWindow] ?? `${cancelWindow} hours`} ahead get their deposit back; later, you keep it.` : 'You keep the deposit when a client cancels.',
-            rescheduleNotice < 0 ? 'Clients can’t move bookings themselves.' : `Clients can move a booking once, up to ${CANCEL_NOTICE_LABEL[rescheduleNotice] ?? `${rescheduleNotice} hours`} before.`,
-            payForfeitedDeposits ? `The artist gets ${shareTxt} of a kept deposit.` : null,
-          ].filter(Boolean).join(' ');
+          const keptShare = Number.isFinite(typed) ? Math.min(100, Math.max(0, typed)) : usual;
+          const keptTxt = fmt(keptShare);
+          const summary = `The studio keeps ${fmt(share(walkinCut))} of studio bookings and walk-ins, and ${fmt(share(personalCut))} of artists’ own and Vanta app bookings. Artists get the rest.${payForfeitedDeposits ? ` The artist gets ${keptTxt} of a kept deposit.` : ''}`;
+          const bare = { ...s, card: { display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '16px 0 0', borderTop: '1px solid var(--border-faint)' }, sectionTitle: { margin: 0, fontSize: '0.92rem', fontWeight: 600, color: 'var(--text)' }, sectionDesc: { margin: '4px 0 0', fontSize: '0.84rem', lineHeight: 1.5, color: 'var(--text-secondary)' } };
           return (
             <div className="settings-span-12 settings-cell">
-            <SettingsRow id="cancelling" title="Cancelling and moving" description="What happens to a deposit when a client cancels, and whether they can move their own booking. Clients see this before they pay." summary={summary}
-              footer={payDirty(keys) && <>{profileError && <span style={s.errorText}>{profileError}</span>}<span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Unsaved changes</span><Button size="sm" onClick={savePayments} loading={saving} loadingLabel="Saving…">Save</Button></>}>
-              <SettingLine title="Deposit refund" htmlFor="deposit-refund" first
-                control={
-                  <select id="deposit-refund" style={s.paymentSettingSelect} value={depositRefundable ? String(cancelWindow) : 'never'}
-                    onChange={e => { if (e.target.value === 'never') { setDepositRefundable(false); return; } setDepositRefundable(true); setCancelWindow(Number(e.target.value)); }}>
-                    <option value="never">Never</option>
-                    {[24, 48, 72, 168].map(h => <option key={h} value={String(h)}>Up to {CANCEL_NOTICE_LABEL[h]} before</option>)}
-                  </select>
-                }>
-                When a client cancels in time, they get the deposit back. If you cancel, they always get everything back, and you cover the platform fee on that refund.
-              </SettingLine>
-              <SettingLine title="Clients can move a booking" htmlFor="reschedule-notice"
-                control={
-                  <select id="reschedule-notice" style={s.paymentSettingSelect} value={rescheduleNotice} onChange={e => setRescheduleNotice(Number(e.target.value))}>
-                    <option value={-1}>Never</option>
-                    {[24, 48, 72, 168].map(h => <option key={h} value={h}>Up to {CANCEL_NOTICE_LABEL[h]} before</option>)}
-                  </select>
-                }>
-                Once per booking. Where the artist takes instant bookings they pick a new open time; otherwise they ask you.
-              </SettingLine>
+            <SettingsRow id="commission" title="Commission" description="The studio’s share of each session’s price. Imported bookings aren’t in payouts: they were settled before you moved to Vanta." summary={summary}
+              footer={saveBar(keys)}>
+              {[
+                { id: 'commission-studio', label: 'Studio bookings & walk-ins', description: 'Bookings that come in through the studio, or that the studio adds.', value: walkinCut, set: setWalkinCut },
+                { id: 'commission-personal', label: 'Artists’ own & Vanta app', description: 'Bookings an artist brings in, or that clients make with them in the Vanta app.', value: personalCut, set: setPersonalCut },
+              ].map(({ id, label, description, value, set }, i) => (
+                <SettingLine key={id} title={label} htmlFor={id} first={i === 0}
+                  control={
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+                      <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>Artist {fmt(100 - share(value))}</span>
+                      <label style={s.commissionInputWrap}>
+                        <span style={s.visuallyHidden}>{label} studio commission percentage</span>
+                        <input id={id} className="studio-commission-input" style={s.commissionInput} type="number" min="0" max="100" step="0.5" inputMode="decimal"
+                          value={value} onChange={e => set(e.target.value)} onKeyDown={e => ['e', 'E', '+', '-'].includes(e.key) && e.preventDefault()} placeholder="0" />
+                        <span style={s.commissionPercent}>%</span>
+                      </label>
+                    </span>
+                  }>
+                  {description}
+                </SettingLine>
+              ))}
               <SettingLine title="Pay the artist from a kept deposit"
                 control={
                   <button type="button" role="switch" aria-checked={payForfeitedDeposits} aria-label="Pay artist on forfeited deposits" onClick={() => setPayForfeitedDeposits(v => !v)}
@@ -1245,44 +1292,9 @@ export default function SettingsPage() {
                       <span style={s.commissionPercent}>%</span>
                     </label>
                   }>
-                  Blank uses their usual commission share. At {shareTxt}, a $100 kept deposit pays the artist ${share.toFixed(2).replace(/\.00$/, '')}.
+                  Blank uses their usual commission share. At {keptTxt}, a $100 kept deposit pays the artist ${keptShare.toFixed(2).replace(/\.00$/, '')}.
                 </SettingLine>
               )}
-            </SettingsRow>
-            </div>
-          );
-        })()}
-
-        {/* 3. Commission: the studio's share, then each artist's own rate */}
-        {(() => {
-          const keys = ['walkinCut', 'personalCut'];
-          const share = v => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0; };
-          const fmt = n => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
-          const summary = `The studio keeps ${fmt(share(walkinCut))} of studio bookings and walk-ins, and ${fmt(share(personalCut))} of artists’ own and Vanta app bookings. Artists get the rest.`;
-          const bare = { ...s, card: { display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '16px 0 0', borderTop: '1px solid var(--border-faint)' }, sectionTitle: { margin: 0, fontSize: '0.92rem', fontWeight: 600, color: 'var(--text)' }, sectionDesc: { margin: '4px 0 0', fontSize: '0.84rem', lineHeight: 1.5, color: 'var(--text-secondary)' } };
-          return (
-            <div className="settings-span-12 settings-cell">
-            <SettingsRow id="commission" title="Commission" description="The studio’s share of each session’s price. Imported bookings aren’t in payouts: they were settled before you moved to Vanta." summary={summary}
-              footer={payDirty(keys) && <>{profileError && <span style={s.errorText}>{profileError}</span>}<span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Unsaved changes</span><Button size="sm" onClick={savePayments} loading={saving} loadingLabel="Saving…">Save</Button></>}>
-              {[
-                { id: 'commission-studio', label: 'Studio bookings & walk-ins', description: 'Bookings that come in through the studio, or that the studio adds.', value: walkinCut, set: setWalkinCut },
-                { id: 'commission-personal', label: 'Artists’ own & Vanta app', description: 'Bookings an artist brings in, or that clients make with them in the Vanta app.', value: personalCut, set: setPersonalCut },
-              ].map(({ id, label, description, value, set }, i) => (
-                <SettingLine key={id} title={label} htmlFor={id} first={i === 0}
-                  control={
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
-                      <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>Artist {fmt(100 - share(value))}</span>
-                      <label style={s.commissionInputWrap}>
-                        <span style={s.visuallyHidden}>{label} studio commission percentage</span>
-                        <input id={id} className="studio-commission-input" style={s.commissionInput} type="number" min="0" max="100" step="0.5" inputMode="decimal"
-                          value={value} onChange={e => set(e.target.value)} onKeyDown={e => ['e', 'E', '+', '-'].includes(e.key) && e.preventDefault()} placeholder="0" />
-                        <span style={s.commissionPercent}>%</span>
-                      </label>
-                    </span>
-                  }>
-                  {description}
-                </SettingLine>
-              ))}
               <ArtistCommissionOverrides styles={bare} defaults={{ studio: walkinCut, personal: personalCut }} />
             </SettingsRow>
             </div>
@@ -1302,7 +1314,7 @@ export default function SettingsPage() {
             <div className="settings-span-12 settings-cell">
             <SettingsRow id="recording" title="Recording payments" description="Who records how a client paid after a session. An artist’s payout waits until it’s recorded. Applies to sessions finished after you save."
               summary={`${current[1]}: ${current[2].charAt(0).toLowerCase()}${current[2].slice(1)}`}
-              footer={payDirty(['paymentRecordingReq']) && <>{profileError && <span style={s.errorText}>{profileError}</span>}<span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Unsaved changes</span><Button size="sm" onClick={savePayments} loading={saving} loadingLabel="Saving…">Save changes</Button></>}>
+              footer={saveBar(['paymentRecordingReq'])}>
               <div role="radiogroup" aria-label="Who records payments" style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 0 0' }}>
                 {CHOICES.map(([value, label, hint]) => {
                   const on = paymentRecordingReq === value;
@@ -1378,6 +1390,42 @@ export default function SettingsPage() {
         </section>
 
         <div className="settings-span-12 settings-cell"><BookingManagementSettings styles={s} availabilityRequired={!!(formFields?.availability_windows?.enabled && formFields?.availability_windows?.required)} /></div>
+
+        {/* Cancelling and moving: what clients see before they pay (moved from Payments). */}
+        {(() => {
+          const keys = ['depositRefundable', 'cancelWindow', 'rescheduleNotice'];
+          const summary = [
+            depositRefundable ? `Clients who cancel at least ${CANCEL_NOTICE_LABEL[cancelWindow] ?? `${cancelWindow} hours`} ahead get their deposit back; later, you keep it.` : 'You keep the deposit when a client cancels.',
+            rescheduleNotice < 0 ? 'Clients can’t move bookings themselves.' : `Clients can move a booking once, up to ${CANCEL_NOTICE_LABEL[rescheduleNotice] ?? `${rescheduleNotice} hours`} before.`,
+          ].join(' ');
+          return (
+            <div className="settings-span-12 settings-cell" data-settings-section="cancelling">
+            <SettingsRow id="cancelling" title="Cancelling and moving" description="What happens to a deposit when a client cancels, and whether they can move their own booking. Clients see this before they pay." summary={summary}
+              footer={saveBar(keys)}>
+              <SettingLine title="Deposit refund" htmlFor="deposit-refund" first
+                control={
+                  <select id="deposit-refund" style={s.paymentSettingSelect} value={depositRefundable ? String(cancelWindow) : 'never'}
+                    onChange={e => { if (e.target.value === 'never') { setDepositRefundable(false); return; } setDepositRefundable(true); setCancelWindow(Number(e.target.value)); }}>
+                    <option value="never">Never</option>
+                    {[24, 48, 72, 168].map(h => <option key={h} value={String(h)}>Up to {CANCEL_NOTICE_LABEL[h]} before</option>)}
+                  </select>
+                }>
+                When a client cancels in time, they get the deposit back. If you cancel, they always get everything back, and you cover the platform fee on that refund.
+              </SettingLine>
+              <SettingLine title="Clients can move a booking" htmlFor="reschedule-notice"
+                control={
+                  <select id="reschedule-notice" style={s.paymentSettingSelect} value={rescheduleNotice} onChange={e => setRescheduleNotice(Number(e.target.value))}>
+                    <option value={-1}>Never</option>
+                    {[24, 48, 72, 168].map(h => <option key={h} value={h}>Up to {CANCEL_NOTICE_LABEL[h]} before</option>)}
+                  </select>
+                }>
+                Once per booking. Where the artist takes instant bookings they pick a new open time; otherwise they ask you.
+              </SettingLine>
+            </SettingsRow>
+            </div>
+          );
+        })()}
+
 
         <section className="settings-span-12" style={s.card} aria-labelledby="booking-form-title">
           <h2 id="booking-form-title" style={s.sectionTitle}>Booking form</h2>
@@ -1484,9 +1532,7 @@ export default function SettingsPage() {
                 <p style={{ ...s.colourNote, margin: 0 }}>Shared with your walk-in and consent forms. Your logo is in <a href="/dashboard/settings?tab=studio" style={s.colourNoteLink}>Studio → Logo and colours</a>.</p>
               </div>
 
-              <button onClick={saveProfile} style={s.saveBtn} disabled={saving}>
-                {saving ? t('saving') : saved ? t('saved') : t('save')}
-              </button>
+              {saveBar(['widgetConsentTemplateId'])}
 
               <div aria-label="Add it to your website" role="group" style={{ ...s.embedCard, borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
                 <h3 style={{ ...s.label, margin: 0 }}>Add it to your website</h3>
@@ -1517,6 +1563,10 @@ export default function SettingsPage() {
 
 
 
+        {/* Walk-ins (was its own tab): the walk-in link and QR code, then the walk-in form. */}
+        <WalkInFormSettings styles={s} bg={validHex(widgetBgColor) ? widgetBgColor : undefined} accent={validHex(widgetAccentColor) ? widgetAccentColor : undefined} studioName={name} logoUrl={logoUrl} consentTemplates={consentTemplates} url={bookingSlug ? `${SHORT_LINK_BASE}/w/${bookingSlug}` : studioId ? `${typeof window === 'undefined' ? '' : window.location.origin}/walkin?s=${studioId}` : ''} />
+
+
         {/* Smart scheduling — temporarily hidden
         <section className="settings-span-12" style={s.card}>
           <h2 style={s.sectionTitle}>Smart scheduling</h2>
@@ -1530,10 +1580,6 @@ export default function SettingsPage() {
 
         </>}
 
-        {tab === 'walkins' && <>
-        <WalkInFormSettings styles={s} bg={validHex(widgetBgColor) ? widgetBgColor : undefined} accent={validHex(widgetAccentColor) ? widgetAccentColor : undefined} studioName={name} logoUrl={logoUrl} consentTemplates={consentTemplates} url={bookingSlug ? `${SHORT_LINK_BASE}/w/${bookingSlug}` : studioId ? `${typeof window === 'undefined' ? '' : window.location.origin}/walkin?s=${studioId}` : ''} />
-
-        </>}
 
         {tab === 'consent' && <>
         {walkInUrl && (
@@ -1701,9 +1747,7 @@ export default function SettingsPage() {
               </button>
             </div>
           </div>
-          <button onClick={saveProfile} style={s.saveBtn} disabled={saving || selectedReminderCount > 2}>
-            {saving ? t('saving') : saved ? t('saved') : t('save')}
-          </button>
+          {saveBar(['sendReminder7d', 'sendReminder3d', 'sendReminder24h'], { blocked: selectedReminderCount > 2 })}
         </section>
 
         <div className="settings-span-6 settings-cell"><SMSSettings styles={s} /></div>
@@ -1727,9 +1771,7 @@ export default function SettingsPage() {
             onChange={e => setAftercareInstructions(e.target.value)}
             placeholder="e.g. Keep the area clean and moisturised for the first 2 weeks. Avoid direct sunlight…"
           />
-          <button onClick={saveProfile} style={s.saveBtn} disabled={saving}>
-            {saving ? t('saving') : saved ? t('saved') : t('save')}
-          </button>
+          {saveBar(['aftercareInstructions'])}
         </section>
         */}
 
@@ -1955,7 +1997,7 @@ const s = {
   stationRow: { borderBottom: '1px solid var(--border-faint)' },
   stationTop: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', minHeight: 56, padding: '0.5rem 0' },
   stationName: { fontSize: '0.95rem', fontWeight: 500, color: 'var(--text)' },
-  stationActions: { display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 },
+  stationActions: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '0.25rem', minWidth: 0 },
   stationNameInput: { flex: 1, minWidth: 0, minHeight: 'var(--control-height-sm)', padding: '0.3rem 0.65rem', fontSize: '0.95rem', fontWeight: 500 },
   stationToggleBtn: { background: 'var(--bg-chip)', border: '1px solid var(--border)', borderRadius: 8, padding: '0.4rem 0.75rem', fontSize: '0.85rem', color: 'var(--text-dim)', cursor: 'pointer' },
   stationRemoveBtn: { background: 'transparent', border: '1px solid rgba(255,80,80,0.2)', borderRadius: 8, padding: '0.4rem 0.75rem', fontSize: '0.85rem', color: 'var(--color-danger)', cursor: 'pointer' },
@@ -2035,9 +2077,9 @@ function StationLastDayModal({ onConfirm, onCancel, saving, existingEndDate }) {
   const isChanging = !!existingEndDate;
 
   return (
-    <Dialog title={isChanging ? 'Change last day' : "Set station's last day"} description="No bookings will be available on or after the station’s last day." onClose={onCancel} dismissDisabled={saving} maxWidth={400}>
+    <Dialog title={isChanging ? 'Change retire date' : 'Retire this station'} description="From this date on, the station can’t be booked." onClose={onCancel} dismissDisabled={saving} maxWidth={400}>
         <label htmlFor="last-day" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '0.4rem' }}>
-          Last day
+          Retire from
         </label>
         <input
           id="last-day"
@@ -2049,7 +2091,7 @@ function StationLastDayModal({ onConfirm, onCancel, saving, existingEndDate }) {
         />
         {isToday && (
           <p style={{ margin: '0 0 1.25rem', fontSize: '0.85rem', color: '#e86f6f', lineHeight: 1.4 }}>
-            Setting today will deactivate this station immediately.
+            Today retires the station straight away.
           </p>
         )}
         <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -2066,7 +2108,7 @@ function StationLastDayModal({ onConfirm, onCancel, saving, existingEndDate }) {
               cursor: saving ? 'default' : 'pointer', fontSize: '0.9rem', fontWeight: 700, fontFamily: 'inherit',
             }}
           >
-            {saving ? 'Saving…' : isToday ? 'Deactivate now' : isChanging ? 'Update last day' : 'Set last day'}
+            {saving ? 'Saving…' : isToday ? 'Retire now' : isChanging ? 'Change date' : 'Retire from this date'}
           </button>
         </div>
     </Dialog>

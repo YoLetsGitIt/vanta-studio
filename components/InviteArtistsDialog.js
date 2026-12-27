@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Dialog from '@/components/ui/Dialog';
 import { cancelArtistInvite, getArtistInvites, inviteArtist, resetArtistInviteLink } from '@/lib/api';
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
+import { requestConfirmation } from '@/lib/feedback';
 
 // Invite artists to the studio: share the studio code (typed into the app), or
 // email an invite. Artists who join are connected straight away.
@@ -63,7 +64,11 @@ export default function InviteArtistsDialog({ studioName, onClose }) {
           </div>
         </div>
         <button type="button" disabled={!code || Boolean(busy)} style={st.textButton}
-          onClick={() => window.confirm('Get a new studio code? The current code will stop working. Artists already connected stay connected.') && run('reset', async () => { setData(await resetArtistInviteLink()); setNotice({ at: 'code', text: 'New studio code created. The old code no longer works.' }); })}>
+          onClick={async () => {
+            // Asked in Studio's own dialog, not the browser's.
+            if (!await requestConfirmation({ title: 'Get a new studio code?', message: 'The current code will stop working. Artists already connected stay connected.', confirmLabel: 'Get a new code' })) return;
+            run('reset', async () => { setData(await resetArtistInviteLink()); setNotice({ at: 'code', text: 'New studio code created. The old code no longer works.' }); });
+          }}>
           {busy === 'reset' ? 'Changing…' : 'Get a new code'}
         </button>
         {notice?.at === 'code' && <p role="status" style={st.notice}>{notice.text}</p>}
