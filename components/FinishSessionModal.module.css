@@ -6,6 +6,10 @@
 .hint[data-bad] { color: var(--color-danger); }
 .error { margin: 0; font-size: 0.85rem; color: var(--color-danger); }
 .loading { height: 120px; border-radius: var(--radius-md); background: var(--bg-input); opacity: 0.6; }
+.loadingShort { height: 56px; border-radius: var(--radius-md); background: var(--bg-input); opacity: 0.6; }
+.placeholder { display: flex; flex-direction: column; gap: 1.5rem; }
+/* The form's buttons are portalled in here, so they sit in the dialog's footer as before. */
+.footerSlot { display: contents; }
 
 /* What was it? */
 .presets { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-input); overflow: hidden; }

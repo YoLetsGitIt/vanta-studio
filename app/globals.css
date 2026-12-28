@@ -510,6 +510,26 @@ textarea {
 .studio-button--icon.studio-button--sm { min-width: var(--control-height-sm); }
 .studio-button--icon.studio-button--lg { min-width: var(--control-height-lg); }
 .studio-button-icon { display: inline-flex; align-items: center; justify-content: center; }
+/* Closing a panel (CloseButton). */
+.studio-close-button {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--bg-chip); color: var(--text); cursor: pointer;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  transition: background-color var(--duration-fast) ease, transform 120ms var(--ease-out);
+}
+.studio-close-button svg { width: 18px; height: 18px; }
+.studio-close-button:active { transform: scale(0.94); }
+@media (hover: hover) and (pointer: fine) {
+  .studio-close-button:hover { background: color-mix(in srgb, var(--text) 12%, transparent); }
+}
+@media (any-pointer: coarse) {
+  .studio-close-button { width: 44px; height: 44px; }
+  .studio-close-button svg { width: 22px; height: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-close-button:active { transform: none; }
+}
 .studio-button:disabled { opacity: 0.55; filter: none; }
 /* Buttons give a little under the finger. */
 .studio-button { transition: filter var(--duration-fast) ease, background-color var(--duration-fast) ease, border-color var(--duration-fast) ease, transform 120ms var(--ease-out); }

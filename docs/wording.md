@@ -14,7 +14,7 @@ to studios). If a screen needs a new term, add it here first.
 | Vanta app booking | app booking | The client booked the artist in the Vanta app. |
 | deposit | down payment, booking payment | Paid ahead to hold the time. |
 | Vanta booking fee | service fee, surcharge | Vanta's fee on a card deposit. |
-| Mark as Complete | finish, close off (as a button) | Recording that a session happened: length, price, split, photo. |
+| Finish session | Mark as Complete, Record, close off (as a button) | Recording that a session happened: length, price, split, photo. Before it the session is "To finish"; after it, "Done". The apps still say Mark as Complete. |
 | payout | artist payment | What the studio pays an artist. |
 | commission | studio cut | The studio's share of a booking. |
 | consent form | waiver, release | What clients sign before their appointment. |

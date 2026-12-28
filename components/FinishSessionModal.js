@@ -6,9 +6,11 @@
 // need be; PaymentStep, shared with Record payment), and a photo of the finished work. Confirm stays off until it's ready, with the
 // reason shown above it. Then "Sold aftercare?" (no unless they say so) and how much.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
-import { getStudioBooking, getStudioFinishTypes, prepareWorkPhoto, uploadStudioWorkPhoto } from '@/lib/api';
+import { prepareWorkPhoto, uploadStudioWorkPhoto } from '@/lib/api';
+import { fetchBooking, fetchFinishTypes, peekBooking, peekFinishTypes } from '@/lib/bookingCache';
 import { formatMoney, priceFor } from '@/lib/appointmentTypes';
 import { paymentRow } from '@/components/PaymentMethodPicker';
 import PaymentStep, { depositOf } from '@/components/PaymentStep';
@@ -36,27 +38,77 @@ function initialLength(start, now) {
 }
 const timeOf = d => d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
 
-// Loads the whole booking first (lists only have a summary), falling back to what was given.
-export default function FinishSessionModal({ bookingId, booking: given = null, ...rest }) {
+// A booking copy this recent (the one the booking panel has just loaded) is used as it is.
+const FRESH_BOOKING_MS = 60_000;
+
+// One dialog from the tap to the form. A studio saw two windows open and vanish before the
+// form came up: an empty one while the booking loaded again, then a second one waiting on
+// the booking types. Now the form opens on the copy the booking panel has just loaded, and
+// on the types fetched as the panel opened; anything still to come loads inside this same
+// dialog, with the same buttons, so nothing closes and opens again. Lists only have a
+// summary: without a recent copy the whole booking is loaded, falling back to what was given.
+export default function FinishSessionModal({ bookingId, booking: given = null, saving = false, onConfirm, onCancel }) {
   const id = bookingId ?? given?.id;
-  const [booking, setBooking] = useState(null);
+  const [booking, setBooking] = useState(() => peekBooking(id, FRESH_BOOKING_MS));
+  const [uploading, setUploading] = useState(false);
+  const [footer, setFooter] = useState(null); // where the form puts its buttons
   useEffect(() => {
+    if (booking) return undefined;
     let live = true;
-    getStudioBooking(id).then(b => { if (live) setBooking(b?.id ? b : { ...given, id }); })
+    fetchBooking(id).then(b => { if (live) setBooking(b?.id ? b : { ...given, id }); })
       .catch(() => { if (live) setBooking({ ...given, id }); });
     return () => { live = false; };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!booking) {
-    return (
-      <Dialog title="Finish session" description="Record how long it took and how it was paid." onClose={rest.onCancel} maxWidth={480}>
-        <div className={styles.loading} aria-label="Loading the booking" />
-      </Dialog>
-    );
-  }
-  return <FinishForm booking={booking} {...rest} />;
+  const busy = saving || uploading;
+  return (
+    <Dialog title="Finish session" description="Record how long it took and how it was paid." onClose={onCancel} dismissDisabled={busy} maxWidth={480}
+      footer={(<>
+        {!booking && <Buttons status="Loading the booking…" onCancel={onCancel} />}
+        <div ref={setFooter} className={styles.footerSlot} />
+      </>)}>
+      {booking
+        ? <FinishForm booking={booking} saving={saving} uploading={uploading} setUploading={setUploading} onConfirm={onConfirm} onCancel={onCancel} footer={footer} />
+        : <FormPlaceholder label="Loading the booking" />}
+    </Dialog>
+  );
 }
 
-function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
+// The dialog's buttons; Finish session stays off, with the reason above it, until it's ready.
+function Buttons({ status, onCancel, onConfirm, busy = false, ready = false, uploading = false }) {
+  return (
+    <div className={styles.footer}>
+      {status && <p className={styles.status} role="status">{status}</p>}
+      <div className={styles.buttons}>
+        <Button variant="secondary" onClick={onCancel} disabled={busy}>Cancel</Button>
+        <Button onClick={onConfirm} disabled={!ready || busy} loading={busy} loadingLabel={uploading ? 'Uploading…' : 'Saving…'} className={styles.confirm}>Finish session</Button>
+      </div>
+    </div>
+  );
+}
+
+// Roughly the form's shape while it loads, so the dialog keeps its size when the form arrives.
+function FormPlaceholder({ label }) {
+  return (
+    <div className={styles.placeholder} role="status" aria-label={label}>
+      <div className={styles.loadingShort} />
+      <div className={styles.loadingShort} />
+      <div className={styles.loading} />
+      <div className={styles.loadingShort} />
+    </div>
+  );
+}
+
+// What the form starts on once the booking types are known: the booked type chosen, with its
+// price filled in when the booking had none.
+function startFromTypes(d, { walkIn, price, minutes }) {
+  const types = d?.types ?? [];
+  const rates = d?.rates ?? null;
+  const booked = walkIn ? null : types.find(t => t.id === d?.selected_id) ?? null;
+  const filled = booked && !price ? priceText(booked.price_basis ? priceFor(booked, rates, minutes) : booked.price) : null;
+  return { types, rates, booked, filled };
+}
+
+function FinishForm({ booking, saving = false, uploading = false, setUploading, onConfirm, onCancel, footer }) {
   const bookingId = booking?.id;
   const walkIn = String(booking?.source ?? '').toLowerCase() === 'walkin';
   const scheduledMinutes = walkIn ? null : clampLength(Number(booking?.proposed_duration_minutes) || 60);
@@ -66,21 +118,26 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
 
   const firstLength = useMemo(() => scheduledMinutes
     ?? initialLength(sessionStart, Math.min(Date.now(), sessionUntil?.getTime() ?? Infinity)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const bookedPrice = startPrice > 0 ? priceText(Number(startPrice)) : '';
+  // The booking types, when they were fetched as the booking was opened: the form opens whole.
+  const [early] = useState(() => {
+    const d = bookingId ? peekFinishTypes(bookingId) : null;
+    return d ? startFromTypes(d, { walkIn, price: bookedPrice, minutes: firstLength }) : null;
+  });
   const [minutes, setMinutes] = useState(firstLength);
-  const [finalPrice, setFinalPrice] = useState(startPrice > 0 ? priceText(Number(startPrice)) : '');
+  const [finalPrice, setFinalPrice] = useState(early?.filled != null ? early.filled : bookedPrice);
   const [splits, setSplits] = useState(() => [paymentRow()]);
-  const [presets, setPresets] = useState([]);
-  const [rates, setRates] = useState(null);
-  const [loading, setLoading] = useState(Boolean(bookingId));
-  const [bookedTypeId, setBookedTypeId] = useState(null);
-  const bookedEntry = useRef(null); // { price, minutes } as booked
-  const customEntry = useRef(null); // what Custom had
-  const [filledPrice, setFilledPrice] = useState(null); // a type's price; an hourly one follows the length
-  const [choice, setChoice] = useState(null); // a type id, 'custom', or null
-  const [choosing, setChoosing] = useState(true);
+  const [presets, setPresets] = useState(early?.types ?? []);
+  const [rates, setRates] = useState(early?.rates ?? null);
+  const [loading, setLoading] = useState(Boolean(bookingId) && !early);
+  const [bookedTypeId, setBookedTypeId] = useState(early?.booked?.id ?? null);
+  const bookedEntry = useRef(early?.booked ? { price: bookedPrice, minutes: firstLength } : null); // { price, minutes } as booked
+  const customEntry = useRef(bookedEntry.current); // what Custom had
+  const [filledPrice, setFilledPrice] = useState(early?.filled || null); // a type's price; an hourly one follows the length
+  const [choice, setChoice] = useState(early?.booked?.id ?? null); // a type id, 'custom', or null
+  const [choosing, setChoosing] = useState(!early?.booked);
   const [photo, setPhoto] = useState(null); // { blob, url, path? }
   const [photoBusy, setPhotoBusy] = useState(false);
-  const [uploading, setUploading] = useState(false);
   // "Sold aftercare?": 'sold', 'not_sold' or 'not_recorded'. Nothing is assumed: it starts on
   // what was recorded before (the artist may have answered already), else Not recorded.
   const soldBefore = booking?.aftercare_sold === true && Number(booking?.aftercare_sold_amount) > 0 ? Number(booking.aftercare_sold_amount) : null;
@@ -102,25 +159,23 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
   // The types the artist offers where the booking is. Slow or failed: just ask for the
   // length and price, as for any booking.
   useEffect(() => {
-    if (!bookingId) return;
+    if (!bookingId || early) return;
     let live = true;
     const limit = setTimeout(() => { if (live) { live = false; setLoading(false); } }, 8000);
-    getStudioFinishTypes(bookingId).then(d => {
+    fetchFinishTypes(bookingId).then(d => {
       if (!live) return;
-      const types = d?.types ?? [];
-      setRates(d?.rates ?? null);
-      setPresets(types);
-      const booked = !walkIn && types.find(t => t.id === d?.selected_id);
-      if (booked) {
+      const start = startFromTypes(d, { walkIn, price: finalPrice, minutes });
+      setRates(start.rates);
+      setPresets(start.types);
+      if (start.booked) {
         bookedEntry.current = { price: finalPrice, minutes };
         customEntry.current = bookedEntry.current;
-        setBookedTypeId(booked.id);
-        setChoice(booked.id);
+        setBookedTypeId(start.booked.id);
+        setChoice(start.booked.id);
         setChoosing(false);
-        if (!finalPrice) {
-          const p = priceText(booked.price_basis ? priceFor(booked, d?.rates, minutes) : booked.price);
-          setFinalPrice(p);
-          setFilledPrice(p || null);
+        if (start.filled != null) {
+          setFinalPrice(start.filled);
+          setFilledPrice(start.filled || null);
         }
       }
     }).catch(() => {}).finally(() => { clearTimeout(limit); if (live) setLoading(false); });
@@ -243,19 +298,10 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
     return [formatMinutes(t.duration_minutes), p == null ? null : p > 0 ? formatMoney(p) : 'Free'].filter(Boolean).join(' · ');
   };
 
-  return (
-    <Dialog title="Finish session" description="Record how long it took and how it was paid." onClose={onCancel} dismissDisabled={busy} maxWidth={480}
-      footer={(
-        <div className={styles.footer}>
-          {status && <p className={styles.status} role="status">{status}</p>}
-          <div className={styles.buttons}>
-            <Button variant="secondary" onClick={onCancel} disabled={busy}>Cancel</Button>
-            <Button onClick={confirm} disabled={Boolean(missing) || busy} loading={busy} loadingLabel={uploading ? 'Uploading…' : 'Saving…'} className={styles.confirm}>Finish session</Button>
-          </div>
-        </div>
-      )}>
+  return (<>
+      {footer && createPortal(<Buttons status={status} onCancel={onCancel} onConfirm={confirm} busy={busy} ready={!missing} uploading={uploading} />, footer)}
       <fieldset disabled={busy} className={styles.body}>
-        {loading ? <div className={styles.loading} aria-label="Loading booking types" /> : presets.length > 0 && (
+        {loading ? <FormPlaceholder label="Loading booking types" /> : presets.length > 0 && (
           <section className={styles.section}>
             <h3 className={styles.label} id="finish-what">What was it?</h3>
             <ul className={styles.presets} role={choosing ? 'radiogroup' : undefined} aria-labelledby="finish-what">
@@ -319,6 +365,5 @@ function FinishForm({ booking, saving = false, onConfirm, onCancel }) {
 
         {error && <p role="alert" className={styles.error}>{error}</p>}
       </fieldset>
-    </Dialog>
-  );
+  </>);
 }

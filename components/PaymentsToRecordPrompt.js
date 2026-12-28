@@ -131,7 +131,7 @@ export default function PaymentsToRecordPrompt({ userId, paymentRecording, enabl
           </li>
         ))}
       </ul>
-      {n > SHOWN && <p className={st.more}>And {n - SHOWN} more in Needs action, under Finish up.</p>}
+      {n > SHOWN && <p className={st.more}>And {n - SHOWN} more in Needs action, under To finish.</p>}
     </Dialog>
   );
 }

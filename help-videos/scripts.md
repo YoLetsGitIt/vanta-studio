@@ -89,7 +89,7 @@ Each script has the id to import it with. **[Brackets]** are what to do on scree
 
 [Schedule] They show up on today's schedule straight away. A walk-in's length isn't known yet, so it grows with the clock until the artist finishes. A piercer's walk-in is always an hour.
 
-[Needs action → Finish up → Mark as Complete] When they're done, open it from Finish up in Needs action and press Mark as Complete. Record how long it took, the price and the split, and you're done.
+[Needs action → To finish → Finish session] When they're done, press Finish session next to them under To finish in Needs action. Record how long it took, the price and the split, and you're done.
 
 ## consent: Build your consent form and check it's signed
 
@@ -121,9 +121,9 @@ Each script has the id to import it with. **[Brackets]** are what to do on scree
 
 [Open a booking → Deposit] You'll see it on the booking, paid. If you cancel, it goes back to them automatically.
 
-## complete: Mark as Complete and record payments
+## complete: Finish a session and record payments
 
-[Open a finished booking → Mark as Complete] When a session's done, press Mark as Complete.
+[Open a finished booking → Finish session] When a session's done, press Finish session.
 
 [Type and length] Check the appointment type and how long it took.
 

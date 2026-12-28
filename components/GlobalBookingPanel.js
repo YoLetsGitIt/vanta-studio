@@ -11,7 +11,7 @@ import RejectBookingModal from '@/components/RejectBookingModal';
 import CancelBookingDialog from '@/components/CancelBookingDialog';
 import SendSelectionLinkModal from '@/components/SendSelectionLinkModal';
 import { getStudioArtists, getStripeStatus } from '@/lib/api';
-import { fetchBooking, forgetBookings, loadBooking, startBookingPrefetch } from '@/lib/bookingCache';
+import { fetchBooking, forgetBookings, loadBooking, prefetchFinishTypes, startBookingPrefetch } from '@/lib/bookingCache';
 import { bookingActions } from '@/lib/bookingActions';
 import { canCollectDeposits } from '@/lib/deposits';
 import { showError, showFeedback } from '@/lib/feedback';
@@ -20,7 +20,8 @@ import { useLanguage } from '@/lib/i18n';
 export const OPEN_BOOKING_EVENT = 'vanta:open-booking';
 export const ATTENTION_CHANGED_EVENT = 'vanta:attention-changed';
 
-// finish: open straight on Mark as Complete (the "Record" buttons in Needs action).
+// finish: open straight on Finish session (its buttons in Needs action and the pop-up). The
+// dialog opens at once and loads the booking itself; the panel loads underneath it.
 // next: run the booking's next step as soon as it's loaded (Offer times, Confirm…), so a
 // Needs action button is one tap.
 export function openBookingPanel(id, summary = null, { finish = false, next = false } = {}) {
@@ -44,15 +45,16 @@ export default function GlobalBookingPanel() {
       const { id, summary, finish, next } = event.detail ?? {};
       if (!id) return;
       cancel();
-      setModal(null);
+      // Finishing: the dialog straight away, not the panel first and the dialog after it.
+      setModal(finish ? 'complete' : null);
+      if (finish) prefetchFinishTypes(id);
       setAutoNext(next ? { id, token: Date.now() } : null);
       setBooking(summary ? { ...summary, id } : { id });
       setLoading(true);
-      let loaded = false;
       cancel = loadBooking(id, {
-        onBooking: (full, { cached }) => { loaded = true; setBooking(full); if (cached) setLoading(false); },
+        onBooking: (full, { cached }) => { setBooking(full); if (cached) setLoading(false); },
         onError: showError,
-        onDone: () => { setLoading(false); if (finish && loaded) setModal('complete'); },
+        onDone: () => setLoading(false),
       });
     }
     window.addEventListener(OPEN_BOOKING_EVENT, open);

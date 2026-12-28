@@ -15,7 +15,7 @@ import { useLanguage } from '@/lib/i18n';
 import { requestConfirmation, showError, showFeedback } from '@/lib/feedback';
 import { bookingActions } from '@/lib/bookingActions';
 import { formatTypeLength, offeredBy, priceBasis, priceFor, useAppointmentTypes, useArtistRates } from '@/lib/appointmentTypes';
-import Button from '@/components/ui/Button';
+import Button, { CloseButton } from '@/components/ui/Button';
 import styles from './NewAppointmentPanel.module.css';
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 
@@ -723,7 +723,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
 
         <div style={bd.header}>
           <span id="new-appointment-title" style={bd.title}>{t('nap_title')}</span>
-          <button ref={closeButtonRef} type="button" onClick={handleClose} style={bd.closeBtn} aria-label="Close new booking">✕</button>
+          <CloseButton ref={closeButtonRef} onClick={handleClose} aria-label="Close new booking" />
         </div>
 
         {loading ? (
@@ -1107,12 +1107,6 @@ const bd = {
     flexShrink: 0,
   },
   title: { fontSize: '1.25rem', fontWeight: 700, color: 'var(--text)' },
-  closeBtn: {
-    background: 'var(--bg-chip)', border: 'none', borderRadius: 6,
-    width: 36, height: 36, color: 'var(--text-muted)',
-    fontSize: '0.75rem', cursor: 'pointer',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-  },
   loadingWrap: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' },
   loadingDot: { width: 8, height: 8, borderRadius: '50%', background: 'var(--bg-chip)' },
   srOnly: { position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 },

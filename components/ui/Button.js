@@ -42,4 +42,17 @@ export const IconButton = forwardRef(function IconButton({
   );
 });
 
+// The cross that closes a panel: drawn large in the text colour on a soft round button, so it
+// reads as a button at a glance and is easy to hit (44px on touch screens). A studio found
+// the old 14px grey ✕ too small on a phone.
+export const CloseButton = forwardRef(function CloseButton({ className = '', ...props }, ref) {
+  return (
+    <button type="button" {...props} ref={ref} className={`studio-close-button ${className}`.trim()}>
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M5 5l10 10M15 5L5 15" />
+      </svg>
+    </button>
+  );
+});
+
 export default Button;

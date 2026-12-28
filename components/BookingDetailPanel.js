@@ -29,8 +29,8 @@ import { bookingActions } from '@/lib/bookingActions';
 import { walkInLength } from '@/lib/walkin-length.mjs';
 import { normalizeBookingSource } from '@/lib/bookingType';
 import { bookingKind, useAppointmentTypes, formatTypeLength, offeredBy, priceBasis, sessionKindLabel } from '@/lib/appointmentTypes';
-import { forgetBookings } from '@/lib/bookingCache';
-import Button, { IconButton } from '@/components/ui/Button';
+import { forgetBookings, prefetchFinishTypes } from '@/lib/bookingCache';
+import Button, { CloseButton, IconButton } from '@/components/ui/Button';
 import MarketingConsent from '@/components/MarketingConsent';
 import { Pill, Section, Fact, SkeletonBar, DetailSkeleton, PanelBackdrop, detailStyles } from '@/components/ui/DetailParts';
 import ConsentSubmissionCard, { ConsentFlagNotice } from '@/components/ConsentSubmissionCard';
@@ -269,6 +269,10 @@ export default function BookingDetailPanel({
   const isFutureConfirmed = status === 'confirmed' && chosenDate && chosenDate > today;
   const canAccept         = false; // Accept removed for pending/awaiting_payment — use Send Link flow
   const canComplete       = status === 'confirmed' && chosenDate && chosenDate <= today;
+  // Finish session opens on the booking types: fetch them while the booking is being read,
+  // so the form comes up whole when it's tapped.
+  const finishable = Boolean(canComplete && onComplete && bookingId);
+  useEffect(() => { if (finishable) prefetchFinishTypes(bookingId); }, [finishable, bookingId]);
   const canReject         = status === 'pending' || status === 'awaiting_payment';
   // "Artists confirm" studios: the studio assigns a request to an artist, who sends the
   // client times, a quote and the session length from the app. No "choose a time" link.
@@ -688,7 +692,7 @@ export default function BookingDetailPanel({
             <div style={p.contact}><SkeletonBar w={isPhone ? 118 : 210} h={13} /></div>
             <div style={p.headerPills}><SkeletonBar w={92} h={26} round /><SkeletonBar w={isPhone ? 84 : 120} h={26} round /></div>
           </div>
-          <IconButton onClick={onClose} aria-label="Close booking details">✕</IconButton>
+          <CloseButton onClick={onClose} aria-label="Close booking details" />
         </div>
         <BookingSkeleton label={t('loading')} phone={isPhone} />
         {/* Phones: where the action bar will be, so nothing jumps when it loads. */}
@@ -853,7 +857,7 @@ export default function BookingDetailPanel({
             {clientAge != null && clientAge < 18 && <Pill tone="warning">{t('bdp_minor')}</Pill>}
           </div>
         </div>
-        <IconButton onClick={onClose} aria-label="Close booking details">✕</IconButton>
+        <CloseButton onClick={onClose} aria-label="Close booking details" />
       </div>
 
       <div className={`studio-bdp-body ${panelLayout.body}`} style={p.body}>

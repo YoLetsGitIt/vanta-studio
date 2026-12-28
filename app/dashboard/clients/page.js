@@ -17,7 +17,7 @@ import DateOfBirthInput from '@/components/ui/DateOfBirthInput';
 import AddressFields, { addressFrom, addressLines, addressPayload, addressProblem, formatAddress } from '@/components/forms/AddressFields';
 import { useLanguage } from '@/lib/i18n';
 import { showError } from '@/lib/feedback';
-import Button from '@/components/ui/Button';
+import Button, { CloseButton } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Field';
 import MarketingConsent from '@/components/MarketingConsent';
 import ConsentSubmissionCard, { ConsentFlagNotice } from '@/components/ConsentSubmissionCard';
@@ -385,7 +385,7 @@ function ClientsInner() {
                 <span style={s.panelTitle}>{clients.find(c => c.id === selected)?.name ?? <SkeletonBar w={180} h={22} />}</span>
                 <SkeletonBar w={220} h={14} />
               </div>
-              <button type="button" aria-label="Close client details" onClick={() => setSelected(null)} style={s.closeBtn}>✕</button>
+              <CloseButton aria-label="Close client details" onClick={() => setSelected(null)} />
             </div>
             <div className={panelLayout.body} style={s.panelBody}><DetailSkeleton label="Loading client details…" /></div>
           </aside>
@@ -705,7 +705,7 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
               artistId: last && hasArtist(last.artist_id) ? last.artist_id : '',
             } } }));
           }}>{client.bookings.length ? t('clients_book_again') : t('sched_new_booking')}</button>
-          <button type="button" aria-label="Close client details" onClick={onClose} style={s.closeBtn}>✕</button>
+          <CloseButton aria-label="Close client details" onClick={onClose} />
         </div>
       </div>
       <div className={panelLayout.body} style={s.panelBody}>
@@ -1216,14 +1216,6 @@ const s = {
     color: 'var(--text)',
     letterSpacing: '-0.01em',
     overflowWrap: 'anywhere',
-  },
-  closeBtn: {
-    background: 'none',
-    border: 'none',
-    color: 'var(--text-muted)',
-    fontSize: '1.05rem',
-    cursor: 'pointer',
-    padding: '0.25rem',
   },
   panelBody: {
     flex: 1,
