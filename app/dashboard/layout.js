@@ -60,7 +60,7 @@ const TOUR_STEPS = [
     title: ['Studio schedule', 'Your artists', 'Client records', 'Bookings', 'Marketing', 'Reports'][index],
     body: [
       'See every artist, station, and booking in one calendar—without double-booking a chair. The sidebar shows the month and everything that needs action.',
-      'Approve artists, manage availability, review their performance, and record payouts.',
+      'Add artists or invite them with your studio code, manage availability, review their performance, and record payouts.',
       'Keep client details, consent status, preferences, and booking history together.',
       'Review incoming requests, confirm bookings, and keep deposits and follow-ups on track.',
       'Email clients who have agreed to hear from you: fill cancelled slots, send offers, and run campaigns.',

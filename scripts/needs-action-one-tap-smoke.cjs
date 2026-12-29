@@ -1,5 +1,6 @@
 // Needs action is one tap: each row has the job's own button (Offer times, Confirm,
 // Approve, Mark received, Mark sent, Record) and a client with several jobs is one row.
+// No artists: they join with the studio code or an email invite, so none wait for approval.
 // Nothing real is called.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
@@ -31,7 +32,6 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       await context.route(/\/studio\/me\/bookings\/noah\/confirm$/, r => { calls.push('confirm noah'); attention = { ...attention, bookings: attention.bookings.filter(b => b.id !== 'noah') }; return r.fulfill({ json: { status: 'confirmed' } }); });
       await context.route(/\/studio\/me\/bookings\/zoe\/reschedule-request\/approve$/, r => { calls.push('approve zoe'); attention = { ...attention, reschedule_requests: [] }; return r.fulfill({ json: { ok: true } }); });
       await context.route(/\/studio\/me\/bookings\/mia\/deposit-received$/, r => { calls.push(`received mia ${r.request().postDataJSON()?.method}`); return r.fulfill({ json: { status: 'confirmed', method: 'payid' } }); });
-      await context.route(/\/studio\/me\/artists\/art-9\/approve$/, r => { calls.push('approve kai'); return r.fulfill({ json: { ok: true } }); });
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/needs-action`, { waitUntil: 'networkidle' });
@@ -41,21 +41,21 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       assert.equal(await main.getByText('Noah Patel').count(), 1, 'Noah once');
       await main.getByText(/To confirm · Deposit unpaid/).waitFor();
       // The job's own button on every row; no "Open".
-      for (const [who, label] of [['Noah Patel', 'Confirm'], ['Ava Chen', 'Offer times'], ['Zoe Hart', /^Approve /], ['Mia Lee', 'Mark received'], ['Kai Tanaka', 'Approve']]) {
+      for (const [who, label] of [['Noah Patel', 'Confirm'], ['Ava Chen', 'Offer times'], ['Zoe Hart', /^Approve /], ['Mia Lee', 'Mark received']]) {
         const row = main.locator('li').filter({ hasText: who });
         const names = await row.getByRole('button').evaluateAll(els => els.map(e => e.textContent.trim()));
         const want = typeof label === 'string' ? n => n === label : n => label.test(n);
         assert.equal(names.filter(want).length, 1, `${who}: ${label} in ${JSON.stringify(names)}`);
       }
       assert.equal(await main.getByRole('button', { name: /^Open/ }).count(), 0, 'No Open buttons');
+      // An artist still pending from before isn't a job here (the Artists page has them).
+      assert.equal(await main.getByText('Kai Tanaka').count(), 0, 'No "Wants to join" rows');
       if (width >= 800) {
         // Done right there.
         await main.locator('li').filter({ hasText: 'Zoe Hart' }).getByRole('button', { name: /^Approve / }).click();
         await page.getByText('Moved. Zoe has been emailed the new time').waitFor();
         await main.locator('li').filter({ hasText: 'Mia Lee' }).getByRole('button', { name: 'Mark received', exact: true }).click();
         await page.getByText('Deposit from Mia marked received').waitFor();
-        await main.locator('li').filter({ hasText: 'Kai Tanaka' }).getByRole('button', { name: 'Approve', exact: true }).click();
-        await page.getByText('Kai Tanaka has joined your studio').waitFor();
         // Open on the next step: Ava's request opens straight on Offer times.
         await main.locator('li').filter({ hasText: 'Ava Chen' }).getByRole('button', { name: 'Offer times', exact: true }).click();
         await page.getByRole('dialog', { name: 'Offer times' }).waitFor();
@@ -65,7 +65,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
         await main.locator('li').filter({ hasText: 'Noah Patel' }).getByRole('button', { name: 'Confirm', exact: true }).click();
         await page.waitForFunction(() => true);
         for (let i = 0; i < 50 && !calls.includes('confirm noah'); i++) await page.waitForTimeout(100);
-        assert.deepEqual(calls.sort(), ['approve kai', 'approve zoe', 'confirm noah', 'received mia payid']);
+        assert.deepEqual(calls.sort(), ['approve zoe', 'confirm noah', 'received mia payid']);
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'No sideways scroll');
       assert.deepEqual(errors, []);

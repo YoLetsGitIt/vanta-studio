@@ -10,7 +10,7 @@ import { openBookingPanel, ATTENTION_CHANGED_EVENT } from '@/components/GlobalBo
 import Dialog from '@/components/ui/Dialog';
 import { bookingActions } from '@/lib/bookingActions';
 import { showError, showFeedback } from '@/lib/feedback';
-import { approveRescheduleRequest, approveStudioArtist, markRefundSent } from '@/lib/api';
+import { approveRescheduleRequest, markRefundSent } from '@/lib/api';
 import { forgetBookings } from '@/lib/bookingCache';
 import { invalidatePrefix } from '@/lib/cache';
 import { oldSessions, OLD_SESSION_DAYS } from '@/lib/needsActionAge.mjs';
@@ -91,13 +91,12 @@ async function runInline(item) {
   const first = (item.title || 'the client').split(' ')[0];
   switch (item.action.type) {
     case 'approveReschedule': await approveRescheduleRequest(item.id); return `Moved. ${first} has been emailed the new time`;
-    case 'approveArtist': await approveStudioArtist(item.id); return `${item.title} has joined your studio`;
     case 'refundSent': await markRefundSent(item.id); return `Refund to ${first} recorded as sent`;
     case 'depositReceived': await bookingActions.markDepositReceived(item.id, item.action.method); return `Deposit from ${first} marked received`;
     default: return null;
   }
 }
-const INLINE = new Set(['approveReschedule', 'approveArtist', 'refundSent', 'depositReceived']);
+const INLINE = new Set(['approveReschedule', 'refundSent', 'depositReceived']);
 
 function Row({ item }) {
   const [busy, setBusy] = useState(false);

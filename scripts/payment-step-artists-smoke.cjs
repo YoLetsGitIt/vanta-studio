@@ -1,7 +1,8 @@
 // Record payment is Finish session's payment step: editing picks the method already
 // recorded, the price box has its "$", and the receipt shows the deposit and what's left.
 // A deposit that was asked for and never paid says "$100 · not paid" (not "None"). The
-// Artists pages use plain words (Artists, Join requests, "Studio keeps 25%", 1 h 30 min),
+// Artists pages use plain words (Artists, "Studio keeps 25%", 1 h 30 min; no Join requests
+// button when nobody's waiting, as artists join with the studio code or an invite),
 // an artist's upcoming bookings open, and their booking types and rates are one link
 // away. Reports → Performance leaves out columns nobody has figures for.
 const assert = require('node:assert/strict');
@@ -78,9 +79,9 @@ const shots = process.env.STUDIO_QA_OUTPUT;
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/artists`, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Artists', exact: true, level: 1 }).waitFor();
-      await page.getByRole('button', { name: /^Join requests/ }).waitFor();
       assert.equal(await page.getByText(/My Artists|Pending Review/).count(), 0);
       await page.getByText(/1 session · 1 h 30 min/).first().waitFor();
+      assert.equal(await page.getByRole('button', { name: /^Join requests/ }).count(), 0, 'no Join requests button with nobody waiting');
       assert.equal(await page.getByText(/\d hrs?\b/).count(), 0, 'no "hrs"');
 
       await page.goto(`${base}/dashboard/artists?id=membership-1`, { waitUntil: 'networkidle' });

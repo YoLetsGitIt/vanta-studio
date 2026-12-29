@@ -302,6 +302,9 @@ function ArtistsInner() {
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
         <button type="button" className="studio-button" onClick={() => setAddOpen(true)}>{t('artists_add')}</button>
         <button type="button" className="studio-button studio-button--secondary" onClick={() => setInviteOpen(true)}>{t('artists_invite')}</button>
+        {/* Artists join with the studio code or an email invite, so there's nothing to approve:
+            the button is only here while requests from before are waiting. */}
+        {(pending.length > 0 || showPending) && (
         <button
           aria-pressed={showPending}
           onMouseDown={e => e.preventDefault()}
@@ -315,6 +318,7 @@ function ArtistsInner() {
             </>
           )}
         </button>
+        )}
         </div>
       </div>
       {inviteOpen && <InviteArtistsDialog studioName={studioName} onClose={() => setInviteOpen(false)} />}
