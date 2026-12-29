@@ -32,8 +32,6 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3058';
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       page.on('dialog', d => d.accept());
       await page.goto(`${base}/dashboard/artists`, { waitUntil: 'networkidle' });
-      const skip = page.getByRole('button', { name: 'Skip artist setup' });
-      if (await skip.isVisible().catch(() => false)) await skip.click();
       await page.getByRole('button', { name: 'Invite artists' }).click();
       const dialog = page.getByRole('dialog', { name: 'Invite artists' });
       const code = dialog.getByLabel('Studio code');

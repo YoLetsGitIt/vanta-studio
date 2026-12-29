@@ -9,20 +9,16 @@ import Dialog from '@/components/ui/Dialog';
 import { useState, useEffect, useCallback, Suspense, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { QRCodeSVG } from 'qrcode.react';
 import { getStudioArtists, approveStudioArtist, rejectStudioArtist, setArtistLastDay, setArtistAcceptingBookings, getStudioArtistStats, getStudioScheduleRange, getArtistWorkSchedule, updateArtistWorkSchedule, getMyStudioAccount, getPayoutSummaries, inviteArtist } from '@/lib/api';
 import { periodRange, isoDay } from '@/lib/reportPeriods.mjs';
 import { getCached, setCached, invalidatePrefix } from '@/lib/cache';
 import { APPROVAL_STATUS_COLORS } from '@/lib/status';
 import { initials, formatPhone, formatDuration, formatMoney } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
-import { markGuideSeen } from '@/lib/guides';
-import { getStudioSession } from '@/lib/viewAs';
 import { showError, showFeedback } from '@/lib/feedback';
 import { piercingLabel } from '@/lib/appointmentTypes';
 import { openBookingPanel } from '@/components/GlobalBookingPanel';
 
-const APP_STORE_URL = 'https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738';
 
 function fmtHHMM(hhmm) {
   if (!hhmm) return '';
@@ -45,7 +41,6 @@ function ArtistsInner() {
   const router = useRouter();
   const params = useSearchParams();
   const selectedId = params.get('id');
-  const onboardingRequested = params.get('onboarding') === '1';
 
   const [showPending, setShowPending] = useState(() => params.get('pending') === '1');
   const [approved, setApproved] = useState([]);
@@ -57,9 +52,7 @@ function ArtistsInner() {
   const [actionLoading, setActionLoading] = useState(null);
   const [rejectTarget,  setRejectTarget]  = useState(null);
   const [removeTarget,  setRemoveTarget]  = useState(null);
-  const [artistGuideOpen, setArtistGuideOpen] = useState(false);
   const [studioName, setStudioName] = useState('Your studio');
-  const [studioNameCopied, setStudioNameCopied] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(() => params.get('add') === '1');
   const [editTarget, setEditTarget] = useState(null);
@@ -138,30 +131,14 @@ function ArtistsInner() {
     return () => { live = false; };
   }, []);
 
+  // The studio's name, for the invite dialog and the duplicate-studio banner.
   useEffect(() => {
     let active = true;
-    async function prepareArtistGuide() {
-      const { data: { session } } = await getStudioSession();
-      if (!active || !session?.user || session.viewAs) return;
-      // Only when asked for: an empty list offers Add artist and the studio code instead.
-      const mainTourActive = document.body.dataset.vantaTourActive === 'true';
-      if (!mainTourActive && onboardingRequested) {
-        setArtistGuideOpen(true);
-        markGuideSeen(session.user, 'artist-guide');
-      }
-      getMyStudioAccount().then(data => {
-        if (active) setStudioName(data.studio?.name || 'Your studio');
-      }).catch(() => {});
-    }
-    prepareArtistGuide();
+    getMyStudioAccount().then(data => {
+      if (active) setStudioName(data.studio?.name || 'Your studio');
+    }).catch(() => {});
     return () => { active = false; };
-  }, [onboardingRequested]);
-
-  function dismissArtistGuide() {
-    getStudioSession().then(({ data: { session } }) => { if (!session?.viewAs) markGuideSeen(session?.user, 'artist-guide'); });
-    setArtistGuideOpen(false);
-    if (onboardingRequested) router.replace('/dashboard/artists');
-  }
+  }, []);
 
   async function artistSaved({ artistId, name, invited, inviteFailed }) {
     setAddOpen(false);
@@ -280,18 +257,6 @@ function ArtistsInner() {
           onCancel={() => setRemoveTarget(null)}
         />
       )}
-      {artistGuideOpen && (
-        <ArtistOnboardingGuide
-          studioName={studioName}
-          copied={studioNameCopied}
-          onCopy={() => navigator.clipboard?.writeText(studioName).then(() => {
-            setStudioNameCopied(true);
-            setTimeout(() => setStudioNameCopied(false), 1800);
-          })}
-          onSkip={dismissArtistGuide}
-          onViewRequests={() => { dismissArtistGuide(); router.push('/dashboard/artists?pending=1'); }}
-        />
-      )}
       <div className="studio-feature-header" style={s.header}>
         <div style={s.headerLeft}>
           <h1 style={s.title}>{t(showPending ? 'artists_pending_review' : 'artists_my_artists')}</h1>
@@ -379,91 +344,6 @@ function ArtistsInner() {
         )}
       </div>
     </div>
-  );
-}
-
-function ArtistOnboardingGuide({ studioName, copied, onCopy, onSkip, onViewRequests }) {
-  const [step, setStep] = useState(0);
-  const steps = [
-    { kicker: 'STEP 1 OF 5', title: 'Let’s add your first artist.', body: 'Ask your artist to download the Vanta app. They’ll connect to your studio from their own phone.', action: 'They have the app' },
-    { kicker: 'STEP 2 OF 5', title: 'They create their artist profile.', body: 'They complete their artist profile first, then add your studio from their profile settings.', action: 'Next' },
-    { kicker: 'STEP 3 OF 5', title: 'They open Add studio.', body: 'In the Vanta app, they go to Profile → Edit profile → Studios, then tap Add studio.', action: 'Next' },
-    { kicker: 'STEP 4 OF 5', title: 'They select your studio and save.', body: 'They search for your studio, choose the matching result, tap Add studio to profile, then Save changes in Edit profile.', action: 'Next' },
-    { kicker: 'STEP 5 OF 5', title: 'You approve their request.', body: 'That save creates a Pending review request here in Vanta Studio. Approve it to add them to your schedule and booking flow.', action: 'View pending requests' },
-  ];
-  const current = steps[step];
-  const isDownload = step === 0;
-
-  return (
-    <Dialog title={current.title} onClose={onSkip} maxWidth={1000} contentStyle={{ padding: 0 }}>
-      <div className="studio-feature-grid" style={{ ...s.artistGuideCard, width: '100%', minHeight: 0, maxHeight: 'none', border: 0, borderRadius: 0, boxShadow: 'none', padding: '1.5rem' }}>
-        <button type="button" style={s.artistGuideClose} onClick={onSkip} aria-label="Skip artist setup">×</button>
-        <section style={s.artistGuideContent}>
-          <span role="status" style={s.artistGuideEyebrow}>{current.kicker}</span>
-          <p style={s.artistGuideText}>{current.body}</p>
-
-          {isDownload ? (
-            <div className="studio-artist-download" style={s.downloadCard}>
-              <div style={s.qrBox}><QRCodeSVG value={APP_STORE_URL} size={126} bgColor="#d5d0c7" fgColor="#080808" marginSize={2} /></div>
-              <div>
-                <strong style={s.downloadTitle}>Download Vanta for iPhone</strong>
-                <p style={s.downloadText}>Have your artist scan this QR code, then open the app and create an Artist account.</p>
-                <a href={APP_STORE_URL} target="_blank" rel="noreferrer" style={s.appStoreLink}>Open the App Store <span>↗</span></a>
-              </div>
-            </div>
-          ) : (
-            <div style={s.guideStudioName}>
-              <span>YOUR STUDIO NAME</span>
-              <strong>{studioName}</strong>
-              <button type="button" style={s.copyStudioName} onClick={onCopy}>{copied ? 'Copied' : 'Copy'}</button>
-            </div>
-          )}
-
-          <div className="studio-wrap-row" style={s.artistGuideActions}>
-            <button type="button" style={s.artistGuideSecondary} onClick={onSkip}>Skip for now</button>
-            <button type="button" style={s.artistGuidePrimary} onClick={() => step === steps.length - 1 ? onViewRequests() : setStep(step + 1)}>{current.action} <span>→</span></button>
-          </div>
-          <div style={s.guideProgress}>
-            {steps.map((item, index) => <button className="studio-guide-dot" key={item.kicker} type="button" aria-current={index === step ? 'step' : undefined} aria-label={`Go to ${item.kicker}`} onClick={() => setStep(index)} style={{ ...s.guideProgressDot, ...(index === step ? s.guideProgressDotActive : {}) }} />)}
-          </div>
-        </section>
-        <ArtistAppScreen step={step} />
-      </div>
-    </Dialog>
-  );
-}
-
-function ArtistAppScreen({ step }) {
-  const screens = [
-    { src: '/onboarding/artist-app-welcome.png', alt: 'Vanta app welcome screen' },
-    { src: '/onboarding/artist-app-welcome.png', alt: 'Vanta app welcome screen' },
-    { src: '/onboarding/artist-add-studio.png', alt: 'Vanta app Add Studio screen' },
-    { src: '/onboarding/artist-studio-search.png', alt: 'Vanta app showing studio search results' },
-  ];
-  if (step === 4) {
-    return (
-      <aside style={s.approvalPreview}>
-        <span style={s.appPreviewLabel}>ON THE ARTISTS PAGE</span>
-        <div style={s.pendingReviewLocation}>
-          <span style={s.pendingReviewLocationTitle}>My artists</span>
-          <span style={s.pendingReviewLocationArrow}>←</span>
-          <span style={s.pendingReviewLocationButton}>Pending review</span>
-        </div>
-        <div style={s.approvalPreviewIcon}>✓</div>
-        <strong style={s.approvalPreviewTitle}>Approve from Pending review</strong>
-        <span style={s.approvalPreviewText}>It’s the button in the top-right of the Artists page.</span>
-      </aside>
-    );
-  }
-  const { src, alt } = screens[step];
-
-  return (
-    <aside style={s.appPreview}>
-      <span style={s.appPreviewLabel}>REAL VANTA APP SCREEN</span>
-      <div style={s.mobileCaptureFrame}>
-        <img key={src} src={src} alt={alt} style={{ ...s.mobileCapture, transform: step === 3 ? 'translateY(-160px)' : 'translateY(-1px)' }} />
-      </div>
-    </aside>
   );
 }
 
@@ -1034,38 +914,6 @@ function ArtistRemoveModal({ onConfirm, onCancel, saving, existingEndDate }) {
 }
 
 const s = {
-  artistGuideOverlay: { position: 'fixed', inset: 0, zIndex: 1000, display: 'grid', placeItems: 'center', padding: '1.25rem', background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(9px)' },
-  artistGuideCard: { width: 'min(100%, 1000px)', minHeight: 570, maxHeight: 'calc(100vh - 2.5rem)', overflow: 'auto', position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(270px, 0.9fr)', gap: '2.5rem', padding: '2.5rem', borderRadius: 20, background: 'var(--bg-modal)', border: '1px solid var(--accent-tint-border)', boxShadow: '0 32px 110px rgba(0,0,0,0.54)' },
-  artistGuideClose: { position: 'absolute', top: 16, right: 17, width: 34, height: 34, border: '1px solid var(--border)', borderRadius: '50%', background: 'transparent', color: 'var(--text-muted)', fontSize: '1.4rem', lineHeight: 1, cursor: 'pointer' },
-  artistGuideContent: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', minWidth: 0 },
-  artistGuideEyebrow: { fontSize: '0.66rem', letterSpacing: '0.13em', fontWeight: 700, color: 'var(--accent)' },
-  artistGuideTitle: { margin: '0.55rem 0 0', maxWidth: 490, fontSize: '2rem', lineHeight: 1.06, letterSpacing: '-0.045em', color: 'var(--text)' },
-  artistGuideText: { margin: '0.85rem 0 1.5rem', maxWidth: 470, fontSize: '0.91rem', lineHeight: 1.6, color: 'var(--text-muted)' },
-  downloadCard: { width: '100%', maxWidth: 480, display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', borderRadius: 12, border: '1px solid var(--accent-tint-border)', background: 'var(--accent-tint)' },
-  qrBox: { flexShrink: 0, display: 'grid', placeItems: 'center', padding: 9, borderRadius: 8, background: '#ffffff' },
-  downloadTitle: { display: 'block', color: 'var(--text)', fontSize: '0.85rem' },
-  downloadText: { margin: '0.32rem 0 0.6rem', color: 'var(--text-ghost)', fontSize: '0.74rem', lineHeight: 1.45 },
-  appStoreLink: { color: 'var(--accent)', fontSize: '0.73rem', fontWeight: 700, textDecoration: 'none' },
-  guideStudioName: { width: '100%', maxWidth: 480, display: 'grid', gridTemplateColumns: '1fr auto', gap: '0.25rem 0.75rem', alignItems: 'center', padding: '0.9rem 1rem', borderRadius: 10, border: '1px solid var(--accent-tint-border)', background: 'var(--accent-tint)' },
-  copyStudioName: { gridColumn: 2, gridRow: '1 / span 2', border: '1px solid var(--accent-tint-border)', borderRadius: 6, padding: '0.35rem 0.55rem', background: 'var(--accent-tint)', color: 'var(--accent)', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' },
-  artistGuideActions: { display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginTop: '1.55rem' },
-  artistGuidePrimary: { border: 0, borderRadius: 8, padding: '0.75rem 0.9rem', background: 'var(--accent)', color: 'var(--accent-contrast)', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.6rem' },
-  artistGuideSecondary: { border: '1px solid var(--border)', borderRadius: 8, padding: '0.75rem 0.9rem', background: 'transparent', color: 'var(--text-muted)', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' },
-  guideProgress: { display: 'flex', gap: '0.38rem', marginTop: '1.25rem' },
-  guideProgressDot: { width: 7, height: 7, padding: 0, border: 0, borderRadius: 10, background: 'rgba(255,255,255,0.18)', cursor: 'pointer' },
-  guideProgressDotActive: { width: 20, background: 'var(--accent)' },
-  appPreview: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', padding: '0.2rem 0' },
-  appPreviewLabel: { fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.13em', color: 'var(--text-ghost)' },
-  mobileCaptureFrame: { width: 254, maxHeight: 468, overflow: 'hidden', borderRadius: 25, border: '3px solid #383d47', background: '#080b10', boxShadow: '0 20px 50px rgba(0,0,0,0.36)' },
-  mobileCapture: { display: 'block', width: '100%', height: 'auto', transform: 'translateY(-1px)', transition: 'opacity 0.22s ease' },
-  approvalPreview: { alignSelf: 'center', width: 254, minHeight: 310, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '0.8rem', padding: '2rem', borderRadius: 18, border: '1px solid var(--accent-tint-border)', background: 'var(--accent-tint)', textAlign: 'center' },
-  approvalPreviewIcon: { width: 44, height: 44, display: 'grid', placeItems: 'center', borderRadius: '50%', background: 'rgba(76,201,138,0.14)', border: '1px solid rgba(76,201,138,0.35)', color: '#58d79b', fontWeight: 800 },
-  approvalPreviewTitle: { color: 'var(--text)', fontSize: '1rem' },
-  approvalPreviewText: { color: 'var(--text-ghost)', fontSize: '0.75rem', lineHeight: 1.55 },
-  pendingReviewLocation: { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.35rem', padding: '0.7rem', borderRadius: 9, background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text)' },
-  pendingReviewLocationTitle: { fontSize: '0.66rem', fontWeight: 700 },
-  pendingReviewLocationArrow: { marginLeft: 'auto', color: 'var(--accent)', fontSize: '1rem' },
-  pendingReviewLocationButton: { padding: '0.42rem 0.48rem', borderRadius: 6, border: '1px solid var(--accent-active-border)', background: 'var(--accent-tint)', color: 'var(--accent)', fontSize: '0.58rem', fontWeight: 700 },
   editSchedBtn: {
     background: 'none', border: '1px solid var(--border)', borderRadius: 6,
     color: 'var(--text-muted)', fontSize: '0.72rem', fontWeight: 600,

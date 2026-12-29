@@ -25,8 +25,6 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3058';
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/dashboard/artists`, { waitUntil: 'networkidle' });
-      const skip = page.getByRole('button', { name: 'Skip artist setup' });
-      if (await skip.isVisible().catch(() => false)) await skip.click();
       const first = page.getByRole('region', { name: 'Possible duplicate: Tattoora', exact: true });
       await first.getByText('Dani lists “Tattoora” as their studio').waitFor();
       await page.getByText('Ana, Ben and 1 more list “Tattoora Studio” as their studio').waitFor();
