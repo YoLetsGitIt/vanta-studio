@@ -1699,7 +1699,21 @@ export default function BookingDetailPanel({
           canConfirm && onConfirm && { label: t('bdp_confirm'), run: onConfirm, variant: 'success', icon: CHECK_ICON,
             // Confirming doesn't wait for the deposit: say so.
             why: depositOwed && Number(depositAmount) > 0 ? `${first} chose a time. Confirm now; the ${formatMoney(depositAmount)} deposit is still due.` : `${first} chose a time. Confirm it to book them in.` },
-          canComplete && onComplete && { label: t('bdp_mark_complete'), run: onComplete, variant: 'success', icon: CHECK_ICON, why: chosenTime && new Date(chosenTime) > new Date() ? `It’s today. When ${first === 'The client' ? 'the session' : `${first}’s session`} is over, finish it here.` : 'The session time has passed. Record the price, how they paid and a photo.' },
+          canComplete && onComplete && { label: t('bdp_mark_complete'), run: onComplete, variant: 'success', icon: CHECK_ICON, why: (() => {
+            const theirs = first === 'The client' ? 'the session' : `${first}’s session`;
+            // Going by the session's end, like the status chip: "The session time has passed"
+            // used to show while the client was still in the chair.
+            if (displayStatus === 'in_progress') {
+              const end = chosenTime && duration ? new Date(new Date(chosenTime).getTime() + duration * 60000) : null;
+              const until = end ? end.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) : null;
+              const Theirs = `${theirs[0].toUpperCase()}${theirs.slice(1)}`;
+              if (until) return `${Theirs} is on until ${until}. When it’s over, finish it here.`;
+              // A walk-in with no set length runs until it's stopped.
+              return walkIn ? `${first === 'The client' ? 'The walk-in' : `${first}’s walk-in`} is still going. When they’re done, finish it here.` : `${Theirs} is on now. When it’s over, finish it here.`;
+            }
+            if (chosenTime && new Date(chosenTime) > new Date()) return `It’s today. When ${theirs} is over, finish it here.`;
+            return 'The session time has passed. Record the price, how they paid and a photo.';
+          })() },
           canAssignArtist && { label: 'Assign artist', run: () => setAssignOpen(true), why: 'Choose who’ll do it. The artist sends the client times.' },
           canOfferTimes && { label: currentOffer ? 'Edit times' : 'Offer times', run: () => setOfferOpen(true), why: currentOffer ? `Times sent. Waiting for ${first} to pick one.`
             : offerTurnedDown ? `None of the times suited ${first}. They’ve said when they’re free, so send new times.`

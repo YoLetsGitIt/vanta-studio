@@ -72,7 +72,8 @@ const walkin = { ...booking, session_type: 'small', source: 'walkin', chosen_tim
         assert.equal(await visible(/Its length is recorded/), true);
         // One next step, said in a sentence; No show and Cancel wait under More, as on phones.
         await panel.getByRole('button', { name: /Finish session/ }).waitFor();
-        await page.locator('.studio-bdp-next', { hasText: 'The session time has passed' }).waitFor();
+        // An open-ended walk-in that started 37 minutes ago is still going, not over.
+        await page.locator('.studio-bdp-next', { hasText: 'walk-in is still going' }).waitFor();
         assert.equal(await panel.getByRole('button', { name: /No-show/ }).count(), 0);
         await page.getByRole('button', { name: 'More actions' }).click();
         const menu = page.getByRole('menu', { name: 'More actions' });

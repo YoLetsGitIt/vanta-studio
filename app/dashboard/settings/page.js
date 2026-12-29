@@ -1084,15 +1084,16 @@ export default function SettingsPage() {
               <div key={i} className="studio-hours-row" style={s.hoursRow}>
                 <span style={s.dayLabel}>{t(DAY_KEYS[i])}</span>
                 <label style={s.closedToggle}>
+                  {/* Ticked means open, as in guided setup (it used to mean closed here). */}
                   <input
                     type="checkbox"
-                    aria-label={`${t(DAY_KEYS[i])}: ${t('closed')}`}
-                    checked={day.is_closed}
-                    onChange={e => setHourField(i, 'is_closed', e.target.checked)}
+                    aria-label={`${t(DAY_KEYS[i])}: ${t('open_day')}`}
+                    checked={!day.is_closed}
+                    onChange={e => setHourField(i, 'is_closed', !e.target.checked)}
                     style={{ accentColor: 'var(--accent)' }}
                   />
                   <span style={{ color: day.is_closed ? 'var(--text-ghost)' : 'var(--text-muted)', fontSize: '0.82rem' }}>
-                    {t('closed')}
+                    {day.is_closed ? t('closed') : t('open_day')}
                   </span>
                 </label>
                 {!day.is_closed && (

@@ -9,7 +9,7 @@ const TATTOO_STYLES = [
   'Japanese', 'Watercolor', 'Geometric', 'Tribal', 'Dotwork',
   'Illustrative', 'New School', 'Biomechanical', 'Lettering', 'Minimalist',
 ];
-import { statusColors, capitalise } from '@/lib/status';
+import { statusColors, displayStatusOf, statusLabel } from '@/lib/status';
 import { formatDob, ageFromDob, formatPhone, formatMoney, hasArtist } from '@/lib/format';
 import { invalidate } from '@/lib/cache';
 import { COUNTRIES, splitPhone, joinPhone } from '@/lib/phoneCountries';
@@ -305,8 +305,13 @@ function ClientsInner() {
             const consent = client.email ? consents[client.email] : null;
             const clientSubs = client.email ? (submissionsByEmail[client.email] ?? []) : [];
             const consentStatus = getConsentStatus(consent, consentVersion, clientSubs, consentTemplates);
-            // A booking still to come: the latest booking date is after now.
-            const comingUp = Boolean(client.lastBooking && new Date(client.lastBooking) > new Date());
+            // A session still to come (not a cancelled one), or one today: they're in the chair or
+            // about to be. The old "latest booking date" counted cancelled and future bookings, so
+            // a client with only a cancelled booking showed red and one in the chair showed nothing.
+            const today = new Date().toDateString();
+            const comingUp = client.visitsKnown
+              ? Boolean(client.nextBooking || (client.lastVisit && new Date(client.lastVisit).toDateString() === today))
+              : Boolean(client.lastBooking && new Date(client.lastBooking) > new Date());
             return (
               <div
                 key={key}
@@ -970,7 +975,8 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
                 </span>
               </div>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
-                <Pill colors={statusColors(b.outcome === 'no_show' ? 'cancelled' : b.status)}>{capitalise((b.outcome ?? b.status).replace(/_/g, ' '))}</Pill>
+                {/* The words the rest of Studio uses (To finish, Done, To confirm…), not the database's. */}
+                {(() => { const ds = displayStatusOf(b) ?? b.status; return <Pill colors={statusColors(ds)}>{statusLabel(ds)}</Pill>; })()}
                 <span aria-hidden="true" style={{ color: 'var(--text-muted)', fontSize: '1.1rem' }}>›</span>
               </span>
             </button>

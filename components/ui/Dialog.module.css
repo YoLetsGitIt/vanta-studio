@@ -7,6 +7,9 @@
   padding: 0;
   overflow: hidden;
   color: var(--text);
+  /* A <dialog> inherits text alignment from wherever it's placed: opened from a right-aligned
+     row (a client's Email button), everything in it sat on the right. */
+  text-align: start;
   background: var(--bg-modal);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl, 16px);

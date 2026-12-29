@@ -29,6 +29,9 @@
 .name { font-size: .9rem; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .detail { font-size: .8rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kind { color: var(--text-dim); font-weight: 500; }
+/* The row's main part is a button, which doesn't shrink its lines to fit: without this the
+   detail ran past it, under the wait and the button. */
+.name, .detail { max-width: 100%; min-width: 0; box-sizing: border-box; }
 .age { flex-shrink: 0; min-width: 4.5em; text-align: right; font-size: .78rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 .warning { color: var(--color-warning); }
 .danger { color: var(--color-danger); }
@@ -48,5 +51,7 @@
   .row { gap: var(--space-2); }
   .main { padding-left: .75rem; }
   .age { min-width: 0; font-size: .72rem; }
+  /* Phones: the detail wraps onto a second line rather than losing the date. */
+  .detail { white-space: normal; overflow-wrap: anywhere; }
   .row :global(.studio-button) { min-width: 0; }
 }
