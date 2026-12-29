@@ -16,6 +16,7 @@ import CancelBookingDialog from '@/components/CancelBookingDialog';
 import ReassignArtistDialog from '@/components/ReassignArtistDialog';
 import BookingDetailPanel from '@/components/BookingDetailPanel';
 import { useLanguage } from '@/lib/i18n';
+import { useAttentionData } from '@/lib/needsAction';
 import SendSelectionLinkModal from '@/components/SendSelectionLinkModal';
 import { showError } from '@/lib/feedback';
 import { bookingActions } from '@/lib/bookingActions';
@@ -91,6 +92,28 @@ function AppointmentsInner() {
     ? searchParams.get('status')
     : DEFAULT_FILTER;
   const [activeFilter, setActiveFilter] = useState(initialFilter);
+  // What's waiting in each tab, counted as Needs action counts it. Requests, To confirm and
+  // To finish come from the Needs action data the sidebar already loads; Waiting on client
+  // (offers and payment links out) from one small request. Upcoming and Past aren't counted.
+  const attention = useAttentionData();
+  const [waiting, setWaiting] = useState(null);
+  useEffect(() => {
+    let live = true;
+    const count = () => listStudioBookings('awaiting_payment', '', 'asc', '', true)
+      .then(d => { if (live) setWaiting({ n: (d.bookings ?? []).length, more: Boolean(d.next_cursor) }); }).catch(() => {});
+    count();
+    window.addEventListener('booking-created', count);
+    return () => { live = false; window.removeEventListener('booking-created', count); };
+  }, []);
+  const tabCounts = useMemo(() => {
+    const list = attention?.bookings ?? [];
+    return {
+      pending: attention ? list.filter(b => b.status === 'pending').length : null,
+      requires_confirmation: attention ? list.filter(b => b.status === 'requires_confirmation').length : null,
+      to_finish: attention ? list.filter(b => filterForStatus(b.status, b) === TO_FINISH_TAB).length : null,
+      awaiting_payment: waiting ? (waiting.more ? `${waiting.n}+` : waiting.n) : null,
+    };
+  }, [attention, waiting]);
   const [completedSubFilter, setCompletedSubFilter] = useState('all');
   const [sortDir, setSortDir] = useState(() => DEFAULT_SORT[initialFilter] ?? 'desc');
   const [search, setSearch] = useState('');
@@ -393,6 +416,7 @@ function AppointmentsInner() {
           t={t}
           title={t('nav_bookings')}
           filters={STATUS_FILTERS}
+          counts={tabCounts}
           activeFilter={activeFilter}
           onFilter={selectFilter}
           subFilters={activeFilter === COMPLETED_TAB ? COMPLETED_SUB_FILTERS : null}
@@ -436,6 +460,7 @@ function AppointmentsInner() {
                 style={{ ...s.filterBtn, ...(activeFilter === f.value ? s.filterActive(f.tone) : {}) }}
               >
                 {f.label ?? t(f.tKey)}
+                {tabCounts[f.value] ? <> <span style={s.tabCount}>{tabCounts[f.value]}</span></> : null}
               </button>
             ))}
           </div>
@@ -666,6 +691,7 @@ const s = {
     fontSize: '0.85rem', fontWeight: 500, cursor: 'pointer',
     whiteSpace: 'nowrap', flexShrink: 0,
   },
+  tabCount: { marginLeft: '0.15rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums', opacity: 0.75 },
   filterBtn: {
     padding: '0.45rem 1rem', borderRadius: 20,
     border: '1px solid var(--border-strong)',

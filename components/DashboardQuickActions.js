@@ -172,7 +172,7 @@ function ReimbursementDialog({ artists, onClose }) {
         <Field label="Artist" required><Select disabled={saving} value={artistId} onChange={event => setArtistId(event.target.value)}><option value="">Select artist</option>{artists.map(artist => <option key={artist.artistId ?? artist.id} value={artist.artistId ?? artist.id}>{artist.name}</option>)}</Select></Field>
         <Field label="Amount" hint="Amount in dollars" required><Input disabled={saving} className="reimbursement-number-input" type="number" min="0.01" step="0.01" value={amount} onChange={event => setAmount(event.target.value)} /></Field>
         <Field label="Description" required><Textarea disabled={saving} value={description} onChange={event => setDescription(event.target.value)} placeholder="What was reimbursed?" /></Field>
-        {artists.length === 0 && <p role="alert" style={styles.error}>There are no approved artists to reimburse.</p>}
+        {artists.length === 0 && <p role="alert" style={styles.error}>There are no artists to reimburse.</p>}
         {error && <p role="alert" style={styles.error}>{error}</p>}
         <div style={styles.actions}><Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button><Button type="submit" loading={saving} loadingLabel="Recording…" disabled={artists.length === 0}>Record reimbursement</Button></div>
       </form>

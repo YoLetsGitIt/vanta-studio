@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { bookingActions } from '@/lib/bookingActions';
 import { hasArtist } from '@/lib/format';
-import { getStudioArtists, checkOfferTimes, getArtistWorkSchedule, getStudioScheduleRange, getArtistBusy } from '@/lib/api';
+import { getStudioArtists, checkOfferTimes, getArtistWorkSchedule, getStudioScheduleRange, getArtistBusy, offerRescheduleTimes } from '@/lib/api';
 import { describeAvailability, formatTime } from '@/lib/availability';
 import { showError } from '@/lib/feedback';
 import Dialog from '@/components/ui/Dialog';
@@ -47,7 +47,9 @@ function withinAvailability(windows, date, time, duration) {
   return windows.some(w => w.day_of_week === dow && minutes(w.start_time) <= start && end <= (w.end_time === '23:59' ? 1440 : minutes(w.end_time)));
 }
 
-export default function OfferTimesModal({ booking, offer = null, artists: givenArtists = NO_ARTISTS, depositsReady = false, onClose, onOffered }) {
+// reschedule: offering new times for a booking whose client asked to move it. Same calendar,
+// free times and checks; the artist and length stay as booked, and there's no price or deposit.
+export default function OfferTimesModal({ booking, offer = null, artists: givenArtists = NO_ARTISTS, depositsReady = false, reschedule = false, onClose, onOffered }) {
   const [artists, setArtists] = useState(givenArtists);
   useEffect(() => {
     if (givenArtists.length) { setArtists(givenArtists); return; }
@@ -81,8 +83,9 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
     const known = hasArtist(bookingArtistId) && artists.some(a => String(a.artistId ?? a.artist_id ?? a.id) === String(bookingArtistId));
     // The request's artist, or the only artist at the studio.
     const only = artists.length === 1 ? String(artists[0].artistId ?? artists[0].artist_id ?? artists[0].id) : '';
-    setArtistId(current => current || (known ? String(bookingArtistId) : only));
-  }, [bookingArtistId, artists]);
+    // A reschedule keeps the booked artist, whether or not they're in the list.
+    setArtistId(current => current || (reschedule && hasArtist(bookingArtistId) ? String(bookingArtistId) : known ? String(bookingArtistId) : only));
+  }, [bookingArtistId, artists, reschedule]);
   useEffect(() => {
     setDuration(offer?.duration_minutes ?? booking?.proposed_duration_minutes ?? booking?.duration_minutes ?? 60);
     const q = offer?.estimated_quote ?? booking?.estimated_quote;
@@ -268,7 +271,7 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
     : slots.some((_, i) => duplicate(i)) ? 'Two options are the same time.'
     : slots.some((_, i) => past(i)) ? 'One of the times has already passed.'
     : slots.some((_, i) => taken(i)) ? 'The artist isn’t free at one of these times. Change it before sending.'
-    : depositInvalid ? (quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the price.' : 'Enter the deposit amount.')
+    : !reschedule && depositInvalid ? (quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the price.' : 'Enter the deposit amount.')
     : '';
   const ready = !blocker;
 
@@ -277,6 +280,13 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
     setErrorMessage('');
     setSaving(true);
     try {
+      if (reschedule) {
+        const times = slots.map(d => d.toISOString());
+        await offerRescheduleTimes(booking.id, times);
+        await onOffered?.(booking.id, { times });
+        onClose();
+        return;
+      }
       const result = await bookingActions.offerTimes(booking.id, {
         artistId, times: slots.map(d => d.toISOString()), durationMinutes: duration,
         estimatedQuote: quoteNum, depositRequired: deposit, depositAmount: depositNum,
@@ -302,8 +312,10 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
   const artistName = artists.find(a => String(a.artistId ?? a.artist_id ?? a.id) === String(artistId))?.name;
   return (
     <Dialog
-      title={offer ? 'Change offered times' : 'Offer times'}
-      description={`Set the length and price, and pick up to three times. ${clientName} gets one email and picks a time${deposit ? ', then pays the deposit to confirm' : ', which books it'}. If none suit, they can tell you when they’re free.`}
+      title={reschedule ? 'Offer new times' : offer ? 'Change offered times' : 'Offer times'}
+      description={reschedule
+        ? `Pick up to three times. ${clientName} gets them by email and picks one. Moving it uses up their one free reschedule; the deposit moves with it.`
+        : `Set the length and price, and pick up to three times. ${clientName} gets one email and picks a time${deposit ? ', then pays the deposit to confirm' : ', which books it'}. If none suit, they can tell you when they’re free.`}
       onClose={onClose}
       dismissDisabled={saving}
       maxWidth={680}
@@ -320,8 +332,9 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
         {/* The length sets how big each option is on the calendar, so it sits up here. */}
         <div style={o.pair}>
           <Field label="Artist" required>
-            <Select value={artistId} onChange={e => setArtistId(e.target.value)} aria-label="Artist">
+            <Select value={artistId} onChange={e => setArtistId(e.target.value)} aria-label="Artist" disabled={reschedule}>
               <option value="">Choose an artist</option>
+              {reschedule && artistId && !artists.some(a => String(a.artistId ?? a.artist_id ?? a.id) === artistId) && <option value={artistId}>{booking?.artist_name || 'The booked artist'}</option>}
               {artists.map(artist => {
                 const id = artist.artistId ?? artist.artist_id ?? artist.id;
                 return <option key={id} value={id}>{artist.name}</option>;
@@ -329,12 +342,12 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
             </Select>
           </Field>
           <Field label="Duration">
-            <Select value={duration} onChange={e => setDuration(Number(e.target.value))} aria-label="Duration">
+            <Select value={duration} onChange={e => setDuration(Number(e.target.value))} aria-label="Duration" disabled={reschedule}>
               {withLength(DURATIONS, duration).map(m => <option key={m} value={m}>{lengthLabel(m)}</option>)}
             </Select>
           </Field>
         </div>
-        <TypeChips pricing={pricing} />
+        {!reschedule && <TypeChips pricing={pricing} />}
         {artistId ? (
           <OfferWeekView
             weekStart={weekStart}
@@ -417,6 +430,7 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
           )}
         </div>
 
+        {!reschedule && (<>
         <Field label="Price" hint={pricing.hint || 'Shown to the client as an estimate.'}>
           <Input type="number" inputMode="decimal" min="0" step="0.01" value={quote} onChange={e => { setQuote(e.target.value); pricing.quoteTyped(); }} placeholder="e.g. 350" aria-label="Price" />
         </Field>
@@ -435,6 +449,7 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
         ) : (
           <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-ghost)' }}>To ask for a deposit, add Stripe, PayID or bank transfer in Settings → Payments.</p>
         )}
+        </>)}
       </fieldset>
       {blocker && <p role="status" style={{ margin: 'var(--space-3) 0 0', color: 'var(--color-warning, #e0a84f)', fontSize: '0.875rem' }}>{blocker}</p>}
       {errorMessage && <p role="alert" style={{ margin: 'var(--space-3) 0 0', color: 'var(--color-danger)', fontSize: '0.875rem' }}>{errorMessage}</p>}

@@ -693,7 +693,8 @@ function DayView({ date, showAll, setShowAll }) {
   if (loading && phone) return withHead(<ScheduleCalendarSkeleton kind="day" columns={Math.min(2, Math.max(1, getCached('artists:approved')?.length ?? 2))} />, loadingFilter);
   if (loading) return <p style={s.msg}>{t('loading')}</p>;
   if (error)   return withHead(<p style={{ ...s.msg, color: '#e86f6f' }}>{error}</p>);
-  if (!sorted.length) return withHead(<p style={s.msg}>{t('sched_no_artists_yet')}</p>);
+  // Nobody waits for approval now: an empty studio just needs its first artist.
+  if (!sorted.length) return withHead(<div style={{ ...s.msg, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}><span>{t('sched_no_artists_yet')}</span><a className="studio-button studio-button--sm" href="/dashboard/artists?add=1">{t('artists_add')}</a></div>);
 
   const filterSelect = (
     <select className="studio-schedule-filter-select" aria-label="Artists shown" value={showAll || !working.length ? 'all' : 'working'} onChange={e => setShowAll(e.target.value === 'all')}>

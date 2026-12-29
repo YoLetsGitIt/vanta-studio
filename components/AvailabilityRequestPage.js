@@ -9,12 +9,13 @@ import Button from '@/components/ui/Button';
 import WeeklyAvailabilityGrid from '@/components/WeeklyAvailabilityGrid';
 import { getAvailabilityRequest, submitAvailability } from '@/lib/api';
 import { useFormLang } from '@/lib/useFormLang';
-import { tr, trn } from '@/lib/form-i18n.mjs';
+import { tr } from '@/lib/form-i18n.mjs';
 
 const money = n => `$${Number(n).toLocaleString('en-AU', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const length = mins => {
   const h = Math.floor(mins / 60), m = mins % 60;
-  return [h ? trn(h, '{n} hr', '{n} hrs') : '', m ? tr('{n} min', { n: m }) : ''].filter(Boolean).join(' ');
+  // "3 h 30 min", as Studio writes a length everywhere.
+  return [h ? tr('{n} h', { n: h }) : '', m ? tr('{n} min', { n: m }) : ''].filter(Boolean).join(' ');
 };
 
 function Inner() {

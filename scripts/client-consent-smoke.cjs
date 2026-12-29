@@ -30,7 +30,7 @@ const sub = { id: 'sub-1', template_id: 'tmpl-1', template_name: 'Tattoo consent
       assert.ok(await panel.getByText('Consented', { exact: true }).count() >= 1);
       assert.equal(await panel.getByRole('button', { name: 'Send link' }).count(), 0, 'no send link for a consented client');
       // Each signed form is one row (name and signing date); answers show once opened.
-      await panel.getByText(/Signed 3 Nov 2026/).waitFor();
+      await panel.getByText(/Signed 3 Nov(?! 20)/).waitFor();
       assert.equal(await panel.getByText('Are you feeling well today?', { exact: true }).count(), 0, 'answers hidden until opened');
       await panel.getByRole('button', { name: /Tattoo consent/ }).first().click();
       // The completed form, with the form's own question labels.

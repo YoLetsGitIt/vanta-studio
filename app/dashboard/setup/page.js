@@ -13,6 +13,7 @@ export default function SetupPage() {
   const [state, setState] = useState(null);
   const done = state ? SETUP_STEPS.filter(step => isStepDone(state, step.id)).length : 0;
   const started = done > 0;
+  const finished = state ? done === SETUP_STEPS.length : false;
 
   return (
     <div className={st.page}>
@@ -26,7 +27,8 @@ export default function SetupPage() {
           <h2 id="guided-title" className={st.cardTitle}>Guided setup</h2>
           <p className={st.cardLead}>One step at a time: opening hours, artists, bookings and payments. About 10 minutes, and you can stop any time.</p>
         </div>
-        <Link className="studio-button" href="/dashboard/setup/start">{started ? 'Continue guided setup' : 'Start guided setup'}</Link>
+        {/* Finished: going through it again, not "continuing" it. */}
+        <Link className={`studio-button${finished ? ' studio-button--secondary' : ''}`} href="/dashboard/setup/start">{finished ? 'Go through setup again' : started ? 'Continue guided setup' : 'Start guided setup'}</Link>
       </section>
 
       <ReadyCheck facts={state?.facts} />

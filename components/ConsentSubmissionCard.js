@@ -6,6 +6,7 @@ import Dialog from '@/components/ui/Dialog';
 import { Pill, Fact, detailStyles as d } from '@/components/ui/DetailParts';
 import { downloadConsentPdf } from '@/lib/api';
 import { showError } from '@/lib/feedback';
+import { dayMonth } from '@/lib/format';
 
 const headStyle = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', width: '100%', minHeight: 44, padding: 0, background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit' };
 const rowStyle = { display: 'flex', alignItems: 'center', gap: '0.7rem', width: '100%', padding: '0.6rem 0.75rem', background: 'var(--bg-input)', border: '1px solid var(--border)', borderRadius: 10, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit' };
@@ -90,7 +91,7 @@ export default function ConsentSubmissionCard({ sub, templates = [], compact = f
   const pdfName = `consent-${(sub.signer_name || 'form').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf`;
 
   // compact: a row with the form's name, when and by whom it was signed, opening the form.
-  const signedOn = new Date(sub.submitted_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+  const signedOn = dayMonth(sub.submitted_at);
   const trigger = compact ? (
     <button type="button" className="studio-consent-row" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`View ${sub.template_name || 'consent form'}, ${signed}`} style={rowStyle}>
       <span aria-hidden="true" style={docIconStyle}>

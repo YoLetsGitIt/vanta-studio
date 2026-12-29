@@ -66,12 +66,15 @@ async function routes(context, calls) {
         await page.goto(`${base}/dashboard/appointments?booking=asked-1`, { waitUntil: 'domcontentloaded' });
         await panel.getByText('Riley asked for a new time').waitFor({ timeout: 15000 });
         await panel.getByRole('button', { name: 'Offer times' }).click();
+        // The same calendar dialog as a request's Offer times, artist and length as booked.
+        const offerDialog = page.getByRole('dialog', { name: 'Offer new times' });
+        await offerDialog.waitFor();
         const day = new Date(Date.now() + 25 * 86400e3);
         const ymd = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-        await panel.getByLabel('Time 1 date').fill(ymd);
-        await panel.getByLabel('Time 1', { exact: true }).fill('11:30');
+        await offerDialog.getByLabel('Option 1 date').fill(ymd);
+        await offerDialog.getByLabel('Option 1 start time').fill('11:30');
         if (shots) await page.screenshot({ path: `${shots}/panel-offer-${width}.png` });
-        await panel.getByRole('button', { name: 'Send times' }).click();
+        await offerDialog.getByRole('button', { name: /^Send (time|1 time)$/ }).click();
         await new Promise(r => setTimeout(r, 400));
         const offer = calls.find(c => Array.isArray(c) && c[0] === 'offer');
         assert.ok(offer && offer[1].times.length === 1, 'Sends the offered time');

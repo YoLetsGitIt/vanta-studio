@@ -18,10 +18,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import PhotoViewerModal from '@/components/PhotoViewerModal';
 import FirstTip from '@/components/FirstTip';
-import { setBookingQuote, setBookingAppointmentType, getStations, getStudioArtists, getClientConsents, getNotes, addNote, deleteNote, getBookingConsentSubmissions, getClientConsentSubmissions, getStudioClients, getStudioClient, generateConsentLink, getStudioBookingPayment, getBookingWorkPhotos, recordStudioBookingPayment, getDepositReceipt, getDepositStatus, getOfferedTimes, listConsentTemplates, requestAvailability, dismissRescheduleRequest, approveRescheduleRequest, offerRescheduleTimes, markRefundSent } from '@/lib/api';
+import { setBookingQuote, setBookingAppointmentType, getStations, getStudioArtists, getClientConsents, getNotes, addNote, deleteNote, getBookingConsentSubmissions, getClientConsentSubmissions, getStudioClients, getStudioClient, generateConsentLink, getStudioBookingPayment, getBookingWorkPhotos, recordStudioBookingPayment, getDepositReceipt, getDepositStatus, getOfferedTimes, listConsentTemplates, requestAvailability, dismissRescheduleRequest, approveRescheduleRequest, markRefundSent } from '@/lib/api';
 import { useStationAvailability } from '@/lib/useStationAvailability';
 import { statusColors, statusLabel, capitalise as cap, displayStatusOf } from '@/lib/status';
-import { formatDob as fmtDob, hasArtist, ageFromDob, formatPhone, formatMoney, formatDuration } from '@/lib/format';
+import { formatDob as fmtDob, hasArtist, ageFromDob, formatPhone, formatMoney, formatDuration, dayMonth } from '@/lib/format';
 import { getCached, setCached } from '@/lib/cache';
 import { useLanguage } from '@/lib/i18n';
 import { showError, showFeedback } from '@/lib/feedback';
@@ -77,9 +77,10 @@ function loadStudioArtists() {
   return studioArtistsRequest;
 }
 
+// "30 Dec, 10:58 am": the year only when it isn't this year.
 function fmtDate(iso) {
   if (!iso) return null;
-  return new Date(iso).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
+  return shortWhen(new Date(iso));
 }
 
 // "28 Oct, 2:23 pm", with the year only when it isn't this year.
@@ -145,7 +146,6 @@ export default function BookingDetailPanel({
   const [changeSaving, setChangeSaving] = useState(false); // closing a reschedule request / marking a refund sent
   // Offering the client times to choose from (up to three), as local date + time.
   const [moveOfferOpen, setMoveOfferOpen] = useState(false);
-  const [offerSlots, setOfferSlots] = useState([{ date: '', time: '' }, { date: '', time: '' }, { date: '', time: '' }]);
   const [offerOpen, setOfferOpen] = useState(false);
   const [offer, setOffer] = useState(null); // { booking, data } — times the studio offered the client
   const bookingManagement = useBookingManagement();
@@ -228,7 +228,7 @@ export default function BookingDetailPanel({
   const notes       = booking?.additional_notes  ?? entry?.notes          ?? null;
   const availability = describeAvailability(booking?.availability_windows);
   const earliestDate = booking?.earliest_date
-    ? new Date(`${String(booking.earliest_date).slice(0, 10)}T12:00:00`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+    ? (d => d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }))(new Date(`${String(booking.earliest_date).slice(0, 10)}T12:00:00`))
     : null;
   const refImages   = booking?.reference_images  ?? [];
   // quoteOverride is null until a type reprices it, and bookingId is undefined until the
@@ -960,23 +960,8 @@ export default function BookingDetailPanel({
               <span style={p.changeText}>
                 Asked {new Date(rescheduleRequest.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}. Moving it uses up {clientFirst}’s one free reschedule; the deposit moves with it.
               </span>
-              {moveOfferOpen && (
-                <div style={{ display: 'grid', gap: 8, width: '100%' }}>
-                  <span style={p.changeText}>Up to three times. {clientFirst} gets them by email and picks one.</span>
-                  {offerSlots.map((slot, i) => (
-                    <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 8 }}>
-                      <input type="date" aria-label={`Time ${i + 1} date`} value={slot.date}
-                        onChange={e => setOfferSlots(s => s.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)))}
-                        style={{ minWidth: 0, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--page)', color: 'var(--text)', font: 'inherit' }} />
-                      <input type="time" step={900} aria-label={`Time ${i + 1}`} value={slot.time}
-                        onChange={e => setOfferSlots(s => s.map((x, j) => (j === i ? { ...x, time: e.target.value } : x)))}
-                        style={{ minWidth: 0, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--page)', color: 'var(--text)', font: 'inherit' }} />
-                    </div>
-                  ))}
-                </div>
-              )}
               <div style={p.changeActions}>
-                {rescheduleRequest.preferred_time && !moveOfferOpen && (
+                {rescheduleRequest.preferred_time && (
                   <Button size="sm" variant="primary" disabled={changeSaving} onClick={async () => {
                     setChangeSaving(true);
                     try {
@@ -988,27 +973,10 @@ export default function BookingDetailPanel({
                     } catch (e) { showError(e); } finally { setChangeSaving(false); }
                   }}>Approve {new Date(rescheduleRequest.preferred_time).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</Button>
                 )}
-                {moveOfferOpen ? (
-                  <>
-                    <Button size="sm" variant="primary" disabled={changeSaving || !offerSlots.some(x => x.date && x.time)} onClick={async () => {
-                      const times = offerSlots.filter(x => x.date && x.time).map(x => new Date(`${x.date}T${x.time}:00`).toISOString());
-                      setChangeSaving(true);
-                      try {
-                        await offerRescheduleTimes(bookingId, times);
-                        showFeedback(`Sent ${times.length === 1 ? 'the time' : `${times.length} times`} to ${clientFirst}`, 'success');
-                        setMoveOfferOpen(false);
-                        setOfferSlots([{ date: '', time: '' }, { date: '', time: '' }, { date: '', time: '' }]);
-                        forgetBookings();
-                        await onBooked?.(bookingId);
-                      } catch (e) { showError(e); } finally { setChangeSaving(false); }
-                    }}>Send times</Button>
-                    <Button size="sm" variant="secondary" disabled={changeSaving} onClick={() => setMoveOfferOpen(false)}>Back</Button>
-                  </>
-                ) : (
-                  <Button size="sm" variant={rescheduleRequest.preferred_time ? 'secondary' : 'primary'} disabled={changeSaving} onClick={() => setMoveOfferOpen(true)}>Offer times</Button>
-                )}
-                {!moveOfferOpen && <Button size="sm" variant="secondary" onClick={() => setEditOpen(true)} disabled={changeSaving}>Move booking</Button>}
-                {!moveOfferOpen && <Button size="sm" variant="secondary" disabled={changeSaving} onClick={async () => {
+                {/* The same calendar as a request's Offer times, with the artist's free times. */}
+                <Button size="sm" variant={rescheduleRequest.preferred_time ? 'secondary' : 'primary'} disabled={changeSaving} onClick={() => setMoveOfferOpen(true)}>Offer times</Button>
+                <Button size="sm" variant="secondary" onClick={() => setEditOpen(true)} disabled={changeSaving}>Move booking</Button>
+                <Button size="sm" variant="secondary" disabled={changeSaving} onClick={async () => {
                   setChangeSaving(true);
                   try {
                     await dismissRescheduleRequest(bookingId);
@@ -1017,7 +985,7 @@ export default function BookingDetailPanel({
                     forgetBookings();
                     await onBooked?.(bookingId);
                   } catch (e) { showError(e); } finally { setChangeSaving(false); }
-                }}>Can’t move it</Button>}
+                }}>Can’t move it</Button>
               </div>
             </div>
           )}
@@ -1043,7 +1011,7 @@ export default function BookingDetailPanel({
           )}
           {refundedAt && !refundOwed && (
             <span style={p.hint}>
-              Refunded {refundOwedAmount} on {new Date(refundedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}.
+              Refunded {refundOwedAmount} on {dayMonth(refundedAt)}.
             </span>
           )}
         </div>
@@ -1093,7 +1061,7 @@ export default function BookingDetailPanel({
           // The client's booking fee, unless the studio paid it (then the client paid the deposit alone).
           const feeAbsorbed = !!booking?.deposit_fee_absorbed;
           const fee = paid && paidByStripe && depositAmount != null && !feeAbsorbed ? (Math.round(depositAmount * 0.03 * 100) + 50) / 100 : 0;
-          const paidOn = paid ? new Date(depositPaidAt || depositConfirmedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+          const paidOn = paid ? dayMonth(depositPaidAt || depositConfirmedAt) : null;
           const paidHow = depositPaidVia ? `by ${depositPaidVia}` : paidByStripe ? 'through Vanta' : null;
           const note = {
             paid: [`Paid ${[paidHow, paidOn && `on ${paidOn}`].filter(Boolean).join(' ')}.`, fee ? `${firstNm} paid ${money(depositAmount + fee)}, including the ${money(fee)} platform fee.` : (paid && paidByStripe && feeAbsorbed ? `${firstNm} paid the deposit only; the studio covered the platform fee.` : null), isNoShow ? `${firstNm} didn’t show.` : null, ended ? (refundedAt ? `The booking was cancelled and ${refundOwedAmount} was refunded.` : refundOwed ? 'The booking was cancelled; the deposit needs to be sent back.' : 'The booking was cancelled and the deposit was kept under the cancellation policy.') : null].filter(Boolean).join(' '),
@@ -1128,7 +1096,9 @@ export default function BookingDetailPanel({
           const consentAlt = onTheDay && consentAct ? sendLinkAct : null;
           // After the session with nothing signed, there's nothing to do: one quiet line.
           const quietConsent = showConsent && sessionOver && !consentLoading && !submissionsLoading && consentSubmissions.length === 0;
-          const consentTone = consentStatus === 'current' ? 'success' : consentStatus === 'outdated' ? 'warning' : 'danger';
+          // Unsigned is red on the day (and after); before it, grey, or amber once a form is out.
+          // It used to be red days ahead, the same red as a client in the chair.
+          const consentTone = consentStatus === 'current' ? 'success' : (onTheDay || sessionOver) ? 'danger' : consentRequest ? 'warning' : undefined;
           if (isPhone) {
             // Phones: one list, a row per thing that matters for the session. Each row is
             // a label and its answer; a row with something to do carries that one action.
@@ -1201,7 +1171,7 @@ export default function BookingDetailPanel({
                 ) : (
                   // One line, like the deposit: the state, then the one thing to do about it
                   // (on the day: Sign here, with sending the link under it).
-                  <Row label="Consent" className={!consentRequest ? 'studio-bdp-tone--danger' : 'studio-bdp-tone--warning'}
+                  <Row label="Consent" className={consentTone ? `studio-bdp-tone--${consentTone}` : undefined}
                     sub={consentAlt ? (
                       <button type="button" className="studio-bdp-textlink" onClick={consentAlt.run} disabled={consentAlt.busy || consentAlt.done}>
                         {consentAlt.done ? 'Link sent ✓' : consentAlt.label === 'Resend' ? 'Or send the link again' : 'Or send them the link'}
@@ -1301,7 +1271,7 @@ export default function BookingDetailPanel({
                 <section className="studio-detail-section" style={p.summaryCard} aria-labelledby="bdp-consent-title">
                   <div className="studio-summary-row" style={p.summaryRow}>
                     <h3 id="bdp-consent-title" style={p.sectionTitle}>{t('bdp_consent')}</h3>
-                    {consentLoading || submissionsLoading ? <Pill>{t('loading')}</Pill> : <Pill tone={consentStatus === 'current' ? 'success' : sessionOver || !consentRequest ? 'danger' : 'warning'}>{consentStatus === 'current' ? consentLabel : consentWord}</Pill>}
+                    {consentLoading || submissionsLoading ? <Pill>{t('loading')}</Pill> : <Pill tone={consentTone}>{consentStatus === 'current' ? consentLabel : consentWord}</Pill>}
                   </div>
                   {(() => {
                     // Status in words when something's missing, then one row per signed
@@ -1515,7 +1485,7 @@ export default function BookingDetailPanel({
             {notes && (
               <div style={p.subCard}>
                 <p style={p.bodyText}>{notes}</p>
-                <span style={p.hint}>On the booking{createdAt ? ` · ${new Date(createdAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</span>
+                <span style={p.hint}>On the booking{createdAt ? ` · ${dayMonth(createdAt)}` : ''}</span>
               </div>
             )}
             {studioNotes !== null && studioNotes.map(n => (
@@ -1523,7 +1493,7 @@ export default function BookingDetailPanel({
                 <p style={p.bodyText}>{n.content}</p>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={p.hint}>
-                    Studio note · {new Date(n.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    Studio note · {dayMonth(n.created_at)}
                   </span>
                   <button onClick={() => handleDeleteNote(n.id)} style={{ ...p.textLink, color: 'var(--color-danger)' }}>
                     {t('delete')}
@@ -1598,9 +1568,11 @@ export default function BookingDetailPanel({
           <div className="studio-bdp-extra">
           <Section title={`${t('bdp_other_bookings')} (${historyTotal})`}>
             {(showAllHistory ? clientHistory : clientHistory.slice(0, HISTORY_SHOWN)).map(bk => {
-              const bsc = statusColors(bk.status);
+              // Studio's words for where it stands (To finish, Done…), as in the client's history.
+              const bkStatus = displayStatusOf(bk) ?? bk.status;
+              const bsc = statusColors(bkStatus);
               const ds = bk.chosen_time || bk.proposed_time_primary;
-              const date = ds ? new Date(ds).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+              const date = ds ? dayMonth(ds) : '—';
               const parts = [
                 sessionKindLabel(bk.session_type),
                 bk.body_location || null,
@@ -1611,7 +1583,7 @@ export default function BookingDetailPanel({
                     <span style={p.itemTitle}>{parts.join(' · ') || 'Booking'}</span>
                     <span style={p.hint}>{date}</span>
                   </div>
-                  <Pill colors={bsc}>{statusLabel(bk.status)}</Pill>
+                  <Pill colors={bsc}>{statusLabel(bkStatus)}</Pill>
                 </div>
               );
             })}
@@ -1640,6 +1612,15 @@ export default function BookingDetailPanel({
             setOffer({ booking: id, data });
             if (data?.email_error) showFeedback(`Times saved, but the email didn’t send: ${data.email_error}`, 'error');
             else showFeedback(`Times sent to ${clientName !== '—' ? clientName : 'the client'}`, 'success');
+            await onBooked?.(id);
+          }} />
+      )}
+      {moveOfferOpen && booking && (
+        <OfferTimesModal reschedule booking={booking} artists={bookTimeArtists} onClose={() => setMoveOfferOpen(false)}
+          onOffered={async (id, data) => {
+            const n = data?.times?.length ?? 0;
+            showFeedback(`Sent ${n === 1 ? 'the time' : `${n} times`} to ${clientFirst}`, 'success');
+            forgetBookings();
             await onBooked?.(id);
           }} />
       )}

@@ -17,7 +17,7 @@ export default function ClientEmailAction({ clientKey, name, email, marketing })
       <Button size="sm" variant="secondary" onClick={() => setOpen(true)} aria-haspopup="dialog">{t('Email')}</Button>
       {open && (
         <Dialog title={`${t('Email')} ${first}`} description={t('Send one of your email campaigns to this client.')} onClose={() => setOpen(false)} maxWidth={440}>
-          <ClientTemplateSend clientKey={clientKey} email={email} marketing={marketing} />
+          <ClientTemplateSend clientKey={clientKey} name={first} email={email} marketing={marketing} />
         </Dialog>
       )}
     </>

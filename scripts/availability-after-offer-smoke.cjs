@@ -28,7 +28,8 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/availability?b=b-1&t=tok`, { waitUntil: 'networkidle' });
       await page.getByText(intro, { exact: false }).waitFor();
-      await page.getByText(locale === 'en-AU' ? '4 hrs' : '4시간', { exact: false }).first().waitFor();
+      // Lengths are written as in Studio: "4 h".
+      await page.getByText(locale === 'en-AU' ? '4 h' : '4시간', { exact: false }).first().waitFor();
       // Mark a time in the grid and send.
       const day = page.locator('[data-day="Tuesday"]');
       await day.evaluate(el => el.scrollIntoView({ block: 'center' }));

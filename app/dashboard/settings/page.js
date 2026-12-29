@@ -1260,14 +1260,17 @@ export default function SettingsPage() {
               ].map(({ id, label, description, value, set }, i) => (
                 <SettingLine key={id} title={label} htmlFor={id} first={i === 0}
                   control={
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
-                      <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>Artist {fmt(100 - share(value))}</span>
+                    // "Studio keeps [25] % · artist gets 75%": the box is the studio's share, said
+                    // beside it (it used to sit next to "Artist 100%" with no label of its own).
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span aria-hidden="true" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Studio keeps</span>
                       <label style={s.commissionInputWrap}>
-                        <span style={s.visuallyHidden}>{label} studio commission percentage</span>
+                        <span style={s.visuallyHidden}>{label}: studio keeps, percent</span>
                         <input id={id} className="studio-commission-input" style={s.commissionInput} type="number" min="0" max="100" step="0.5" inputMode="decimal"
                           value={value} onChange={e => set(e.target.value)} onKeyDown={e => ['e', 'E', '+', '-'].includes(e.key) && e.preventDefault()} placeholder="0" />
                         <span style={s.commissionPercent}>%</span>
                       </label>
+                      <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>· artist gets {fmt(100 - share(value))}</span>
                     </span>
                   }>
                   {description}
@@ -1852,7 +1855,7 @@ export default function SettingsPage() {
               {!isCanceling && hasBillingPeriod && <span style={s.billingHeroDate}>on {periodEndLabel}</span>}
             </div>
             <span style={s.billingHeroSub}>
-              {isCanceling ? 'No further charges' : `For ${billingSeatCount} approved artist${billingSeatCount === 1 ? '' : 's'}${!hasBillingPeriod && (billingDetails?.plus_gst ?? true) ? ', plus GST' : ''}`}
+              {isCanceling ? 'No further charges' : `For ${billingSeatCount} artist${billingSeatCount === 1 ? '' : 's'}${!hasBillingPeriod && (billingDetails?.plus_gst ?? true) ? ', plus GST' : ''}`}
             </span>
           </div>
 

@@ -13,7 +13,7 @@ import { detailStyles } from '@/components/ui/DetailParts';
 
 const d = { ...detailStyles, hint: { ...detailStyles.hint, margin: 0 } };
 
-export default function ClientTemplateSend({ clientKey, email, marketing }) {
+export default function ClientTemplateSend({ clientKey, name, email, marketing }) {
   const { t: mt } = useLanguage();
  const [data, setData] = useState(null);
  const [templates, setTemplates] = useState([]);
@@ -44,7 +44,10 @@ export default function ClientTemplateSend({ clientKey, email, marketing }) {
     <option value="">{mt("Choose an email campaign")}</option>{templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
    </Select></Field>
    {templates.length === 0 && <Link href="/dashboard/marketing?tab=templates" style={{ ...d.textLink, alignSelf: 'flex-start' }}>{mt("Create an email campaign")}</Link>}
-   {!eligible && <p style={d.hint}>{marketing?.unsubscribed ? mt("This client has unsubscribed.") : mt("This client needs an email address and marketing consent before sending.")}</p>}
+   {/* Say which thing is missing, about this client by name. */}
+   {!eligible && <p style={d.hint}>{!email ? mt('{name} has no email address yet.', { name: name || mt('This client') })
+     : marketing?.unsubscribed ? mt('{name} has unsubscribed from marketing emails.', { name: name || mt('This client') })
+     : mt('{name} hasn’t agreed to marketing emails.', { name: name || mt('This client') })}</p>}
    {!data.available && <p style={d.hint}>{mt("Sending isn’t switched on yet.")}</p>}
    {data.available && !data.ready && <Link href="/dashboard/marketing?tab=settings" style={{ ...d.textLink, alignSelf: 'flex-start' }}>{mt("Set up your sending email")}</Link>}
    <div style={{ display: 'flex', gap: 8 }}>

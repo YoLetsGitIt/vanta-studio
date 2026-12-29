@@ -71,7 +71,7 @@ const confirmed = [
       if (shots) await page.screenshot({ path: `${shots}/dtf-upcoming-${width}.png` });
 
       // ── To finish: the sessions that ended, most recent first, in amber words.
-      await page.getByRole(phone ? 'tab' : 'button', { name: 'To finish', exact: true }).click();
+      await page.getByRole(phone ? 'tab' : 'button', { name: /^To finish( \d+\+?)?$/ }).click();
       await page.locator('[data-booking-id="ended"]').waitFor();
       const toFinish = await rows.evaluateAll(els => els.map(e => e.getAttribute('data-booking-id')));
       assert.deepEqual(toFinish, ['ended', 'ended-old'], `To finish: ${toFinish}`);
@@ -82,7 +82,7 @@ const confirmed = [
       if (shots) await page.screenshot({ path: `${shots}/dtf-to-finish-${width}.png` });
 
       // ── Requests, empty: share the link or add a booking.
-      await page.getByRole(phone ? 'tab' : 'button', { name: 'Request', exact: true }).click();
+      await page.getByRole(phone ? 'tab' : 'button', { name: /^Request( \d+\+?)?$/ }).click();
       const empty = page.getByRole('region', { name: 'No requests right now' });
       await empty.waitFor();
       await empty.getByRole('button', { name: 'Copy booking link' }).waitFor();

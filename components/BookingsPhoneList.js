@@ -57,7 +57,7 @@ function SortIcon({ desc }) {
 }
 
 export default function BookingsPhoneList({
-  t, title, filters, activeFilter, onFilter, subFilters, activeSub, onSub,
+  t, title, filters, counts = {}, activeFilter, onFilter, subFilters, activeSub, onSub,
   sortDir, sortLabel, onSort, search, onSearch, loading, error, bookings, selectedId, onSelect,
   labelFor, nextCursor, onLoadMore, loadingMore, empty = null,
 }) {
@@ -84,6 +84,7 @@ export default function BookingsPhoneList({
             return (
               <button key={f.value} type="button" role="tab" aria-selected={on} aria-pressed={on} className={styles.tab} onClick={() => onFilter(f.value)}>
                 {f.label ?? t(f.tKey)}
+                {counts[f.value] ? <> <span className={styles.tabCount}>{counts[f.value]}</span></> : null}
               </button>
             );
           })}

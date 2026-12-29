@@ -161,7 +161,7 @@ function ImportStep({ source, facts, onAway, onBack, onNext }) {
         <li>Come back here to carry on.</li>
       </ol>
       {facts?.imported_clients > 0 && <Done>{facts.imported_clients} {facts.imported_clients === 1 ? 'client' : 'clients'} imported.</Done>}
-      <Link className="studio-button studio-button--secondary" href="/dashboard/import" onClick={onAway}>Open the importer</Link>
+      <Link className="studio-button studio-button--secondary" href="/dashboard/import?from=setup-start" onClick={onAway}>Open the importer</Link>
       <Nav onBack={onBack} onNext={onNext} nextLabel={facts?.imported_clients > 0 ? 'Continue' : 'Import later'} />
     </>
   );

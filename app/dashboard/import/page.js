@@ -17,6 +17,13 @@ import { invalidatePrefix } from '@/lib/cache';
 import styles from './ImportPage.module.css';
 import DesktopOnly from '@/components/DesktopOnly';
 
+const IMPORT_BACK = {
+  clients: { href: '/dashboard/clients', label: 'Clients' },
+  'setup-start': { href: '/dashboard/setup/start', label: 'Guided setup' },
+  setup: { href: '/dashboard/setup', label: 'Setup' },
+  account: { href: '/dashboard/settings?tab=account', label: 'Account settings' },
+};
+
 const CHUNK_SIZE = 200;
 const UNASSIGNED = '';
 
@@ -199,12 +206,27 @@ function ImportPage() {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   const activeStage = step === 'upload' ? 0 : step === 'map' ? 1 : 2;
+  // Back to where they came from (Clients, guided setup, Setup, Account settings), not always
+  // Account settings. In-app links say so with ?from=; full page loads leave a referrer.
+  const [back, setBack] = useState(IMPORT_BACK.clients);
+  useEffect(() => {
+    const from = new URLSearchParams(window.location.search).get('from');
+    if (IMPORT_BACK[from]) { setBack(IMPORT_BACK[from]); return; }
+    try {
+      const ref = document.referrer ? new URL(document.referrer) : null;
+      if (ref && ref.origin === window.location.origin) {
+        const path = ref.pathname.replace(/\.html$/, '');
+        const match = path.startsWith('/dashboard/setup/start') ? 'setup-start' : path.startsWith('/dashboard/setup') ? 'setup' : path.startsWith('/dashboard/settings') ? 'account' : path.startsWith('/dashboard/clients') ? 'clients' : null;
+        if (match) setBack(IMPORT_BACK[match]);
+      }
+    } catch { /* no referrer: Clients */ }
+  }, []);
 
   return (
     <div className={`${styles.page} studio-feature-page studio-import-page`}>
       <div className={`${styles.header} studio-feature-header`}>
         <div className={styles.headerInner}>
-          <a className={styles.backLink} href="/dashboard/settings?tab=account"><ImportIcon type="back" /> Account settings</a>
+          <a className={styles.backLink} href={back.href}><ImportIcon type="back" /> {back.label}</a>
           <div className={styles.headingRow}>
             <div><h1 style={s.title}>{t('import_title')}</h1><p style={s.sub}>{t('import_desc')}</p></div>
             <ol className={styles.stages} aria-label="Import steps">

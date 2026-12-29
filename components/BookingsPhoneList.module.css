@@ -97,3 +97,5 @@
 .skeletonRow { height: 4.5rem; border-bottom: 1px solid var(--border-faint); }
 
 @media (prefers-reduced-motion: reduce) { .row, .search { transition: none; } }
+/* What's waiting in the tab (Request 2, To finish 1). */
+.tabCount { margin-left: 0.1rem; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0.75; }

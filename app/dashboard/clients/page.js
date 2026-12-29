@@ -10,7 +10,7 @@ const TATTOO_STYLES = [
   'Illustrative', 'New School', 'Biomechanical', 'Lettering', 'Minimalist',
 ];
 import { statusColors, displayStatusOf, statusLabel } from '@/lib/status';
-import { formatDob, ageFromDob, formatPhone, formatMoney, hasArtist } from '@/lib/format';
+import { formatDob, ageFromDob, formatPhone, formatMoney, hasArtist, dayMonth } from '@/lib/format';
 import { invalidate } from '@/lib/cache';
 import { COUNTRIES, splitPhone, joinPhone } from '@/lib/phoneCountries';
 import DateOfBirthInput from '@/components/ui/DateOfBirthInput';
@@ -41,18 +41,30 @@ function shortDate(value) {
 
 // Client list orderings. Clients without the value being sorted on go last.
 const time = value => (value ? new Date(value).getTime() : NaN);
-function byTime(field, newestFirst) {
+// The two dates the list shows, with an older server's single "latest booking" date as the
+// fallback (that one counted cancelled and future bookings).
+const nextOf = c => (c.visitsKnown ? c.nextBooking : (c.lastBooking && new Date(c.lastBooking) > new Date() ? c.lastBooking : null));
+const lastOf = c => (c.visitsKnown ? c.lastVisit : c.lastBooking);
+// Clients without the date go last.
+function byDate(get, earliestFirst) {
   return (a, b) => {
-    const x = time(a[field]), y = time(b[field]);
-    if (Number.isNaN(x) && Number.isNaN(y)) return a.name.localeCompare(b.name);
+    const x = time(get(a)), y = time(get(b));
+    if (Number.isNaN(x) && Number.isNaN(y)) return 0;
     if (Number.isNaN(x)) return 1;
     if (Number.isNaN(y)) return -1;
-    return newestFirst ? y - x : x - y;
+    return earliestFirst ? x - y : y - x;
   };
 }
+const thenName = (...steps) => (a, b) => {
+  for (const step of steps) { const r = step(a, b); if (r) return r; }
+  return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
+};
+
+// "Next booking" first: who's coming soonest, then everyone else by their last visit.
 const CLIENT_SORTS = {
-  recent: { label: 'Most recent booking', compare: byTime('lastBooking', true) },
-  longest: { label: 'Longest since last booking', compare: byTime('lastBooking', false) },
+  next: { label: 'Next booking', compare: thenName(byDate(nextOf, true), byDate(lastOf, false)) },
+  last: { label: 'Last visit', compare: thenName(byDate(lastOf, false)) },
+  longest: { label: 'Longest since last visit', compare: thenName(byDate(lastOf, true)) },
   sessions: { label: 'Most sessions', compare: (a, b) => b.sessionCount - a.sessionCount || a.name.localeCompare(b.name) },
   name: { label: 'Name (A–Z)', compare: (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) },
 };
@@ -65,10 +77,11 @@ function ClientsInner() {
   const [error, setError] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState('recent');
+  const [sortBy, setSortBy] = useState('next');
   useEffect(() => {
     const saved = window.localStorage.getItem('vanta:clients-sort');
-    if (saved && CLIENT_SORTS[saved]) setSortBy(saved);
+    // "recent" (Most recent booking) became Next booking.
+    if (saved && CLIENT_SORTS[saved === 'recent' ? 'next' : saved]) setSortBy(saved === 'recent' ? 'next' : saved);
   }, []);
   function changeSort(value) {
     setSortBy(value);
@@ -134,7 +147,7 @@ function ClientsInner() {
         smsMarketingOptIn: contact.sms_marketing_opt_in === true,
         unsubscribed: contact.email_unsubscribed === true,
         smsOptedOut: contact.sms_opted_out === true,
-      })).sort(CLIENT_SORTS[sortBy]?.compare ?? CLIENT_SORTS.recent.compare);
+      })).sort(CLIENT_SORTS[sortBy]?.compare ?? CLIENT_SORTS.next.compare);
   }, [contacts, sortBy]);
 
   const marketingFor = useCallback(client => {
@@ -294,7 +307,7 @@ function ClientsInner() {
               <h2 id="clients-empty-title">{t('clients_empty_title')}</h2>
               <p>{t('clients_empty_body')}</p>
               <div className="studio-empty-next-actions">
-                <Link className="studio-button" href="/dashboard/import">{t('clients_import')}</Link>
+                <Link className="studio-button" href="/dashboard/import?from=clients">{t('clients_import')}</Link>
                 <button type="button" className="studio-button studio-button--secondary" onClick={() => setAddOpen(true)}>{t('clients_add')}</button>
               </div>
             </section>
@@ -798,7 +811,7 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
               <ConsentFlagNotice submissions={submissions} />
               {shown.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>{shown.map(sub => <ConsentSubmissionCard key={sub.id} sub={sub} templates={consentTemplates} compact />)}</div>}
               {!sorted.length && legacyConsent?.agreed_at && (
-                <span style={detailStyles.hint}>Signed {new Date(legacyConsent.agreed_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                <span style={detailStyles.hint}>Signed {dayMonth(legacyConsent.agreed_at)}</span>
               )}
               {(needsForm || sorted.length > 1) && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -950,7 +963,7 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
               <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{n.content}</p>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={detailStyles.hint}>
-                  {new Date(n.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  {dayMonth(n.created_at)}
                 </span>
                 <button onClick={() => handleDeleteNote(n.id)} style={{ ...detailStyles.textLink, color: 'var(--color-danger)' }}>
                   {t('delete')}
@@ -963,15 +976,15 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
         <Section title={`${t('clients_booking_history')}${sorted.length ? ` (${sorted.length})` : ''}`}>
           {sorted.length === 0 && <p style={{ ...detailStyles.hint, margin: 0 }}>No bookings yet.</p>}
           {(showAllBookings ? sorted : sorted.slice(0, 5)).map(b => (
-            <button key={b.id} type="button" onClick={() => router.push(`/dashboard/appointments?booking=${b.id}`)} style={s.historyRow} aria-label={`Open booking from ${new Date(bookingDate(b)).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`}>
+            <button key={b.id} type="button" onClick={() => router.push(`/dashboard/appointments?booking=${b.id}`)} style={s.historyRow} aria-label={`Open booking from ${dayMonth(bookingDate(b))}`}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0, textAlign: 'left' }}>
                 <span style={{ fontSize: '0.95rem', color: 'var(--text)', fontWeight: 600 }}>
                   {[sessionKindLabel(b.session_type), b.artist_name || null].filter(Boolean).join(' · ') || '—'}
                 </span>
                 <span style={detailStyles.hint}>
                   {b.chosen_time
-                    ? new Date(b.chosen_time).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
-                    : `Requested ${new Date(b.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`}
+                    ? dayMonth(b.chosen_time)
+                    : `Requested ${dayMonth(b.created_at)}`}
                 </span>
               </div>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
