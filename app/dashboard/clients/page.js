@@ -53,7 +53,7 @@ function byTime(field, newestFirst) {
 const CLIENT_SORTS = {
   recent: { label: 'Most recent booking', compare: byTime('lastBooking', true) },
   longest: { label: 'Longest since last booking', compare: byTime('lastBooking', false) },
-  sessions: { label: 'Most sessions', compare: (a, b) => b.bookingCount - a.bookingCount || a.name.localeCompare(b.name) },
+  sessions: { label: 'Most sessions', compare: (a, b) => b.sessionCount - a.sessionCount || a.name.localeCompare(b.name) },
   name: { label: 'Name (A–Z)', compare: (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) },
 };
 
@@ -120,6 +120,12 @@ function ClientsInner() {
         phone: contact.phone ?? null,
         bookingCount: Number(contact.booking_count ?? 0),
         lastBooking: contact.last_booking ?? null,
+        // Sessions they came in for, the next booking and the last visit (worked out like the
+        // panel's numbers). An older backend sends none of these: then the old line shows.
+        visitsKnown: contact.session_count !== undefined,
+        sessionCount: Number(contact.session_count ?? contact.booking_count ?? 0),
+        nextBooking: contact.next_booking ?? null,
+        lastVisit: contact.last_visit ?? null,
         age: ageFromDob(contact.dob),
         imported: contact.source === 'import' || contact.source === 'imported',
         contactId: contact.id,
@@ -335,12 +341,24 @@ function ClientsInner() {
                   </span>
                 </div>
                 <div className="studio-client-stats" style={s.clientStats}>
-                  <span style={s.sessionCount}>
-                    <strong style={s.sessionNumber}>{client.bookingCount}</strong> {client.bookingCount === 1 ? 'session' : 'sessions'}
-                  </span>
-                  <span style={s.lastBooked}>
-                    {client.lastBooking ? `Last booked ${shortDate(client.lastBooking)}` : 'No bookings yet'}
-                  </span>
+                  {client.visitsKnown ? (<>
+                    {/* Sessions they came in for: not requests, cancellations or no-shows. */}
+                    <span style={s.sessionCount}>
+                      <strong style={s.sessionNumber}>{client.sessionCount}</strong> {t(client.sessionCount === 1 ? 'clients_session' : 'clients_sessions')}
+                    </span>
+                    <span style={s.lastBooked}>
+                      {client.nextBooking ? t('clients_next_on', { date: shortDate(client.nextBooking) })
+                        : client.lastVisit ? t('clients_last_visit_on', { date: shortDate(client.lastVisit) })
+                          : client.bookingCount > 0 ? t('clients_no_visits') : t('clients_no_bookings')}
+                    </span>
+                  </>) : (<>
+                    <span style={s.sessionCount}>
+                      <strong style={s.sessionNumber}>{client.bookingCount}</strong> {client.bookingCount === 1 ? 'session' : 'sessions'}
+                    </span>
+                    <span style={s.lastBooked}>
+                      {client.lastBooking ? `Last booked ${shortDate(client.lastBooking)}` : 'No bookings yet'}
+                    </span>
+                  </>)}
                 </div>
                 <span aria-hidden="true" className="studio-client-chevron" style={s.rowChevron}>›</span>
               </div>
@@ -380,7 +398,7 @@ function ClientsInner() {
 
         {detailLoading && (
           <aside id="client-detail" className={`studio-client-detail ${panelLayout.panel}`} aria-label="Loading client details" aria-busy="true" style={{ ...s.panel, animationDelay: panelDelay }}>
-            <div style={s.panelHeader}>
+            <div className="studio-client-head" style={s.panelHeader}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', minWidth: 0 }}>
                 <span style={s.panelTitle}>{clients.find(c => c.id === selected)?.name ?? <SkeletonBar w={180} h={22} />}</span>
                 <SkeletonBar w={220} h={14} />
@@ -669,7 +687,7 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
 
   return (
     <aside id="client-detail" className={`studio-client-detail ${panelLayout.panel}`} aria-label={`${client.name} details`} style={{ ...s.panel, animationDelay: panelDelay }}>
-      <div style={s.panelHeader}>
+      <div className="studio-client-head" style={s.panelHeader}>
         <div style={s.headerIdentity}>
           <div aria-hidden="true" style={s.headerAvatar}>{client.name.charAt(0).toUpperCase()}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', minWidth: 0 }}>
@@ -696,7 +714,7 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
             )}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', flexShrink: 0 }}>
+        <div className="studio-client-head-actions" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', flexShrink: 0 }}>
           <button type="button" className="studio-button studio-button--sm" onClick={() => {
             // Book again: New booking with this client, and the artist they saw last.
             const last = [...client.bookings].filter(b => b.chosen_time).sort((a, b) => new Date(b.chosen_time) - new Date(a.chosen_time))[0];

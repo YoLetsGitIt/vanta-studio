@@ -837,10 +837,16 @@
   @media (prefers-reduced-motion: reduce) { .studio-booking-detail .studio-bdp-more-chevron { transition: none; } }
 }
 
-/* Client panel numbers: two by two on phones, no dividers at the start of a row. */
+/* Client panel on phones: the X stays top right and Book again goes under the numbers, so the
+   numbers get the width (beside the avatar and both buttons they were squeezed to 49px each
+   and "Next booking" ran into "Last visit"). Two by two, labels may wrap, no dividers. */
 @media (max-width: 600px) {
-  .studio-client-numbers { display: grid !important; grid-template-columns: repeat(2, minmax(0, max-content)); column-gap: 1.5rem; }
-  .studio-client-numbers > div { padding: 0 !important; border-left: 0 !important; }
+  .studio-client-head { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; row-gap: 0.75rem; }
+  .studio-client-head-actions { display: contents !important; }
+  .studio-client-head .studio-close-button { grid-column: 2; grid-row: 1; }
+  .studio-client-head-actions > :not(.studio-close-button) { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+  .studio-client-numbers { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+  .studio-client-numbers > div { padding: 0 !important; border-left: 0 !important; white-space: normal !important; }
 }
 
 /* Artists: the week drops under the name on phones. */
