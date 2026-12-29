@@ -56,11 +56,11 @@
 /* Sold aftercare? */
 .segmented {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px;
-  box-sizing: border-box; min-height: 44px; padding: 3px;
+  box-sizing: border-box; min-height: 52px; padding: 3px; /* as tall as the money boxes */
   border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-input);
 }
 .segmented button {
-  min-height: 36px; padding: 0 0.25rem; border: 0; border-radius: 7px; white-space: nowrap;
+  min-height: 44px; padding: 0 0.25rem; border: 0; border-radius: 7px; white-space: nowrap;
   background: transparent; color: var(--text-secondary);
   font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer;
   transition: background 120ms, color 120ms;
@@ -84,4 +84,6 @@
 .status { margin: 0; text-align: center; font-size: 0.85rem; color: var(--text-muted); }
 .buttons { display: flex; gap: 0.6rem; }
 .buttons > * { flex: 1; }
-.confirm:not(:disabled) { background: var(--color-success); border-color: var(--color-success); color: #052e16; }
+/* Text on green: the success surface reads in every theme (dark text on the dark themes' light
+   green, light text on the light themes' dark green; a fixed dark green vanished on the latter). */
+.confirm:not(:disabled) { background: var(--color-success); border-color: var(--color-success); color: var(--color-success-surface); }

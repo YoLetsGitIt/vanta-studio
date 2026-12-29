@@ -1,12 +1,14 @@
-/* Card · Cash · Transfer · Afterpay · Split, as one segmented row. */
+/* Card · Cash · Transfer · Afterpay · Split, as one segmented row. Every control here is 52px
+   tall, the same as the price box above it (FinishSessionModal .money): 44px buttons inside 3px
+   padding and a 1px border. */
 .picker { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
 .methods {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px;
-  box-sizing: border-box; min-height: 48px; padding: 3px;
+  box-sizing: border-box; min-height: 52px; padding: 3px;
   border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-input);
 }
 .methods button {
-  min-height: 40px; padding: 0 0.2rem; border: 0; border-radius: 7px; white-space: nowrap;
+  min-height: 44px; padding: 0 0.2rem; border: 0; border-radius: 7px; white-space: nowrap;
   background: transparent; color: var(--text-secondary);
   font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer;
   touch-action: manipulation; user-select: none; -webkit-user-select: none;
@@ -27,8 +29,8 @@
 
 .rows { display: flex; flex-direction: column; gap: 0.5rem; }
 .row { display: flex; gap: 0.5rem; align-items: stretch; }
-.row select { flex: 1; min-width: 0; min-height: 48px; padding: 0 0.8rem; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--bg-input); color: var(--text); font: inherit; font-size: 1rem; }
-.amount { display: flex; align-items: center; gap: 0.35rem; width: 7.5rem; flex: 0 0 auto; padding: 0 0.75rem; min-height: 48px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--bg-input); color: var(--text-muted); font-weight: 600; box-sizing: border-box; }
+.row select { flex: 1; min-width: 0; min-height: 52px; padding: 0 0.8rem; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--bg-input); color: var(--text); font: inherit; font-size: 1rem; }
+.amount { display: flex; align-items: center; gap: 0.35rem; width: 7.5rem; flex: 0 0 auto; padding: 0 0.75rem; min-height: 52px; border: 1px solid var(--control-border); border-radius: var(--radius-md); background: var(--bg-input); color: var(--text-muted); font-weight: 600; box-sizing: border-box; }
 .amount input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 1rem; font-weight: 600; outline: none; }
 .amount:focus-within { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 3px; }
 .amount input:focus-visible { outline: none !important; }
