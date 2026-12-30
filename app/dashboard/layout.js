@@ -155,6 +155,8 @@ function DashboardShell({ children }) {
   const [paymentRecording, setPaymentRecording] = useState(null);
   const [studioLogo, setStudioLogo] = useState('');
   const [billingBlocked, setBillingBlocked] = useState(false);
+  // Signed up to take over a studio its artists added: waiting for Vanta to confirm.
+  const [awaitingReview, setAwaitingReview] = useState(false);
   const [subscriptionStatus, setSubscriptionStatus] = useState('');
   const [ready, setReady] = useState(false);
   const [viewAs, setViewAs] = useState(null);
@@ -259,6 +261,11 @@ function DashboardShell({ children }) {
       }
 
       setStudioName(studioAccount.studio?.name ?? '');
+      if (studioAccount.status === 'review') {
+        setAwaitingReview(true);
+        setReady(true);
+        return;
+      }
       setStudioId(studioAccount.studio_id ?? studioAccount.studio?.id ?? '');
       setPaymentRecording(studioAccount.studio?.payment_recording_requirement ?? null);
       sharePaymentRecording(studioAccount.studio?.payment_recording_requirement ?? null);
@@ -339,6 +346,10 @@ function DashboardShell({ children }) {
         </nav>
       </div>
     );
+  }
+
+  if (awaitingReview) {
+    return <ReviewWaitingBlock studioName={studioName} onSignOut={handleSignOut} />;
   }
 
   if (billingBlocked) {
@@ -563,6 +574,27 @@ function DashboardTour({ step, onBack, onNext, onSkip }) {
             <button type="button" onClick={onNext} style={s.tourNext}>{isLast ? 'Finish' : item.action ?? 'Next'} <span>→</span></button>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Shown while Vanta confirms that someone who signed up for a studio its artists had
+// added really runs it (approved in the founder dashboard; they're emailed either way).
+function ReviewWaitingBlock({ studioName, onSignOut }) {
+  const { t } = useLanguage();
+  return (
+    <div style={s.blockPage}>
+      <div style={s.blockCard} role="status">
+        <div style={s.brand}>
+          <span style={s.logoMark}>vanta</span>
+          <span style={s.logoSub}>studio</span>
+        </div>
+        <h1 style={s.blockHeading}>{t('review_heading')}</h1>
+        <p style={s.blockBody}>{t('review_body', { studio: studioName || 'Your studio' })}</p>
+        <p style={s.blockBody}>{t('review_questions')}</p>
+        <button onClick={() => window.location.reload()} style={s.blockBtn}>{t('review_check_again')}</button>
+        <button onClick={onSignOut} style={s.blockSignOutBtn}>{t('sign_out')}</button>
       </div>
     </div>
   );
