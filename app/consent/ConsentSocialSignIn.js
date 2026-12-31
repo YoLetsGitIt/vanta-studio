@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getSupabase } from '@/lib/supabase';
+import { getClientSupabase } from '@/lib/supabase';
 import styles from './ConsentPage.module.css';
 import { tr } from '@/lib/form-i18n.mjs';
 import { trParts } from '@/lib/useFormLang';
@@ -29,7 +29,7 @@ export default function ConsentSocialSignIn({ studioId, returnPath = '/consent',
     try {
       const redirectTo = new URL(returnPath, window.location.origin);
       redirectTo.searchParams.set('s', studioId);
-      const { data, error: authError } = await getSupabase().auth.signInWithOAuth({
+      const { data, error: authError } = await getClientSupabase().auth.signInWithOAuth({
         provider,
         options: { redirectTo: redirectTo.href, skipBrowserRedirect: true },
       });

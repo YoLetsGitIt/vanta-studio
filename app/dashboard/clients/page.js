@@ -26,6 +26,7 @@ import DuplicateClientsReview from '@/components/DuplicateClientsReview';
 import AddClientDialog from '@/components/AddClientDialog';
 import Link from 'next/link';
 import { Pill, Section, Fact, SkeletonBar, DetailSkeleton, PanelBackdrop, detailStyles } from '@/components/ui/DetailParts';
+import ClientFormUpdates from '@/components/ClientFormUpdates';
 
 import panelLayout from '@/components/ui/DetailPanelLayout.module.css';
 import { sessionKindLabel } from '@/lib/appointmentTypes';
@@ -201,6 +202,7 @@ function ClientsInner() {
           ...detail,
           contactId: detail.id,
           bookings: data.bookings ?? [],
+          formUpdates: data.form_updates ?? [],
           designPreferences: parseStyles(detail.design_preferences),
           painTolerance: detail.pain_tolerance ?? null,
         });
@@ -578,7 +580,9 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
   const [editingContact, setEditingContact] = useState(false);
   const [showOlderForms, setShowOlderForms] = useState(false);
   const [showAllBookings, setShowAllBookings] = useState(false);
+  const [formUpdates, setFormUpdates] = useState(client.formUpdates ?? []);
   useEffect(() => { setEditingContact(false); setShowOlderForms(false); setShowAllBookings(false); }, [client.id]);
+  useEffect(() => { setFormUpdates(client.formUpdates ?? []); }, [client.id, client.formUpdates]);
 
   // Profile fields
   const [contactId,      setContactId]      = useState(client.contactId ?? null);
@@ -746,6 +750,21 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
       </div>
       <div className={panelLayout.body} style={s.panelBody}>
         <div className={panelLayout.cards}>
+        <ClientFormUpdates updates={formUpdates} onResolved={async (update, action) => {
+          setFormUpdates(list => list.filter(u => u.id !== update.id));
+          if (action !== 'apply') return;
+          if (update.field === 'allergies') {
+            setHasAllergies(Boolean(update.value));
+            setAllergyDetails(update.value ?? '');
+            onContactSaved?.({ allergies: update.value || null });
+            return;
+          }
+          // The address is saved with its parts; show what the record has now.
+          try {
+            const { client: fresh } = await getStudioClient(clientKey);
+            if (fresh) onContactSaved?.({ address: fresh.address ?? null, address_parts: fresh.address_parts ?? null });
+          } catch { onContactSaved?.({ address: update.value || null, address_parts: null }); }
+        }} />
         {editingContact ? (
         <Section title="Contact">
           <ContactEditor

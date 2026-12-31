@@ -2,6 +2,7 @@ import './globals.css';
 import './mobile.css';
 import { getThemeInitScript } from '@/lib/theme';
 import { getRscNavigationGuardScript } from '@/lib/rscNavigationGuard';
+import { getFrameGuardScript } from '@/lib/frameGuard';
 import localFont from 'next/font/local';
 import ContactEmailSignupGate from '../components/ContactEmailSignupGate';
 
@@ -28,6 +29,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: getFrameGuardScript() }} />
         <script dangerouslySetInnerHTML={{ __html: getRscNavigationGuardScript() }} />
       </head>
       <body className={spaceGrotesk.variable}>

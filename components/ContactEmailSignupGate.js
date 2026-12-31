@@ -12,9 +12,10 @@ export default function ContactEmailSignupGate() {
   useEffect(() => {
     if (!/^\/(signup|signin|auth|bookings|booking|consent)(\/|\.html$|$)/.test(pathname || '')) { setSession(null); return; }
     let active = true, subscription;
-    import('../lib/supabase').then(({ getSupabase }) => {
+    import('../lib/supabase').then(({ getSupabase, getClientSupabase }) => {
       if (!active) return;
-      const client = getSupabase();
+      // Client pages have their own sign-in (getClientSupabase); the dashboard's is separate.
+      const client = /^\/(bookings|booking|consent)(\/|\.html$|$)/.test(pathname || '') ? getClientSupabase() : getSupabase();
       client.auth.getSession().then(({ data }) => { if (active) setSession(data.session); });
       subscription = client.auth.onAuthStateChange((_event, next) => { if (active) setSession(next); }).data.subscription;
     });

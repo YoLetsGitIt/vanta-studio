@@ -25,7 +25,7 @@ const template = { id: 'local-form', name: 'Consent for studio services', requir
         return route.fulfill({ json });
       });
       await context.addInitScript(() => {
-        localStorage.setItem('sb-aznxvdnpvbcofaqxgmtu-auth-token', JSON.stringify({ access_token: 'local-test-token', refresh_token: 'r', expires_at: 2000000000, user: { id: '22222222-2222-4222-8222-222222222222', email: 'local@example.test', user_metadata: { full_name: 'Local Client' } } }));
+        localStorage.setItem('vanta-client-auth', JSON.stringify({ access_token: 'local-test-token', refresh_token: 'r', expires_at: 2000000000, user: { id: '22222222-2222-4222-8222-222222222222', email: 'local@example.test', user_metadata: { full_name: 'Local Client' } } }));
       });
       const page = await context.newPage();
       const errors = []; page.on('pageerror', e => errors.push(e.message));
@@ -43,6 +43,10 @@ const template = { id: 'local-form', name: 'Consent for studio services', requir
       await submit.click();
       await page.getByRole('heading', { name: 'Consent recorded' }).waitFor();
       assert.ok(submitted, 'the form was submitted');
+      // Signed out of this device once it's sent (the next person at the desk starts fresh);
+      // the done screen stays.
+      await page.waitForFunction(() => !localStorage.getItem('vanta-client-auth'));
+      await page.getByRole('heading', { name: 'Consent recorded' }).waitFor();
       const link = page.getByRole('link', { name: android ? 'Join the Android beta' : 'Download on the App Store' });
       await link.waitFor();
       assert.match(await link.getAttribute('href'), android ? /play\.google\.com/ : /apps\.apple\.com/);

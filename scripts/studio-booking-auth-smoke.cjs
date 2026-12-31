@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3056';
 const output = process.env.STUDIO_REVIEW_OUTPUT || require('node:path').join(require('node:os').tmpdir(), 'vanta-studio-booking-auth-review');
-const storageKey = 'sb-aznxvdnpvbcofaqxgmtu-auth-token';
+const storageKey = 'vanta-client-auth';
 const user = { id: '22222222-2222-4222-8222-222222222222', email: 'client@example.test', aud: 'authenticated', role: 'authenticated', user_metadata: { full_name: 'Jamie Client', dob: '1990-01-01', phone: '+61400123456' } };
 const session = { access_token: 'local-access-token', refresh_token: 'local-refresh-token', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user };
 const studio = { id: 'test-studio', name: 'Test Tattoo Studio', artists: [] };
@@ -152,8 +152,13 @@ async function signIn(page) {
       assert.equal(calls.bookings[0].phone.replaceAll(' ', ''), '+61400123456');
       assert.equal(calls.bookings[0].sms_reminder_opt_in, true, 'The SMS reminder box starts ticked (e9e11d23)');
       assert.equal(calls.bookings[0].marketing_opt_in, false, 'Offers and updates are never pre-ticked');
+      // Sent: the client is signed out of this device (a shared one starts fresh), and the
+      // dashboard's own sign-in is never touched.
+      await page.waitForFunction(() => !localStorage.getItem('vanta-client-auth'));
+      assert(calls.logouts >= 1, 'signed out after sending');
+      assert.equal(await page.getByRole('heading', { name: "You're on the list!" }).count(), 1, 'the done screen stays after signing out');
       assert.deepEqual(errors, []);
-      results.push(`Anonymous gate, login, visible prefilled details and authenticated booking: ${width}px`);
+      results.push(`Anonymous gate, login, visible prefilled details, authenticated booking and sign-out after sending: ${width}px`);
       await context.close();
     }
     {
@@ -269,7 +274,8 @@ async function signIn(page) {
       if (details.missing.length) {
         assert.equal(calls.profileUpdates.at(-1).data.dob, '1990-01-01', 'New details are remembered on the account');
         await page.reload({ waitUntil: 'networkidle' });
-        await page.getByRole('button', { name: 'Request booking', exact: true }).waitFor();
+        // Signed out once it was sent: the next visit signs in again and finds the details saved.
+        await signIn(page);
         assert.equal(await nameValue(page), details.name, 'A later visit prefills the saved name');
         assert.equal(await (await page.locator('select[autocomplete^="bday-"]').evaluateAll(s => s.map(x => x.value)).then(([d, m, y]) => d && m && y ? `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : '')), '1990-01-01', 'A later visit prefills the saved date of birth');
         assert.equal(await page.locator('input[type="tel"]').inputValue(), '400123456', 'A later visit prefills the saved phone');

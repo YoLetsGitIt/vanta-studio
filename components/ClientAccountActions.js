@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { getSupabase } from '@/lib/supabase';
+import { getClientSupabase } from '@/lib/supabase';
 import Button from '@/components/ui/Button';
 import { tr } from '@/lib/form-i18n.mjs';
 
@@ -15,7 +15,7 @@ export default function ClientAccountActions({ email }) {
     setBusy(true);
     setError('');
     try {
-      const { error } = await getSupabase().auth.signOut({ scope: 'local' });
+      const { error } = await getClientSupabase().auth.signOut({ scope: 'local' });
       if (error) throw error;
       // Clear the previous client's form while retaining this studio's QR URL.
       window.location.reload();

@@ -56,7 +56,7 @@ async function check(page, name){
    await page.getByRole('button',{name:'Create account & continue',exact:true}).waitFor();
    await check(page,`consent-auth-${width}`);
    await context.addInitScript(()=>{
-    localStorage.setItem('sb-aznxvdnpvbcofaqxgmtu-auth-token',JSON.stringify({access_token:'local-test-token',refresh_token:'local-refresh-token',expires_at:2000000000,user:{id:'22222222-2222-4222-8222-222222222222',email:'local@example.test',user_metadata:{full_name:'Local Client',phone:'+61412345678',dob:'2012-01-01'}}}));
+    localStorage.setItem('vanta-client-auth',JSON.stringify({access_token:'local-test-token',refresh_token:'local-refresh-token',expires_at:2000000000,user:{id:'22222222-2222-4222-8222-222222222222',email:'local@example.test',user_metadata:{full_name:'Local Client',phone:'+61412345678',dob:'2012-01-01'}}}));
    });
    await page.reload({waitUntil:'networkidle'});
    await page.getByRole('button',{name:'Submit consent',exact:true}).waitFor();

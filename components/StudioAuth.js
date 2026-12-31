@@ -10,6 +10,7 @@ import StatePanel from '@/components/ui/StatePanel';
 import SpaceAccent from '@/components/SpaceAccent';
 import styles from './StudioAuth.module.css';
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
+import { guardStaffPage } from '@/lib/frameGuard';
 const marketing = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://vanta.tattoo').replace(/\/$/, '');
 
 
@@ -22,6 +23,8 @@ export default function StudioAuth({ initialTab = 'signin', mode = initialTab })
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
+
+  useEffect(() => { guardStaffPage(); }, []);
 
   useEffect(() => {
     async function initialize() {

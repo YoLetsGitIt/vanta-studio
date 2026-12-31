@@ -21,7 +21,7 @@ async function open(browser, { width = 390, signedIn = false, newProfile = false
   let profileExists = !newProfile;
   if (signedIn) await context.addInitScript(value => {
     if (!sessionStorage.getItem('test-session-seeded')) {
-      localStorage.setItem('sb-aznxvdnpvbcofaqxgmtu-auth-token', JSON.stringify(value));
+      localStorage.setItem('vanta-client-auth', JSON.stringify(value));
       sessionStorage.setItem('test-session-seeded', 'true');
     }
   }, mockSession);

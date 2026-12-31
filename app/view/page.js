@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { startViewAs, ADMIN_URL } from '@/lib/viewAs';
+import { guardStaffPage } from '@/lib/frameGuard';
 
 // Landing page for "View as studio" from admin.vanta.tattoo. The pass arrives
 // in the URL fragment (#t=...), is kept in this tab only, and is wiped from
 // the address bar before the dashboard opens.
 export default function ViewAsPage() {
+  useEffect(() => { guardStaffPage(); }, []);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const token = new URLSearchParams(window.location.hash.slice(1)).get('t');

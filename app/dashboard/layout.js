@@ -9,6 +9,7 @@ import { getSupabase } from '@/lib/supabase';
 import { getStudioSession, getViewAs, endViewAs, ADMIN_URL } from '@/lib/viewAs';
 import { getMyStudioAccount, getStudioArtists, getStudioOnboarding, startBillingCheckout, openBillingPortal } from '@/lib/api';
 import { initTheme } from '@/lib/theme';
+import { guardStaffPage } from '@/lib/frameGuard';
 import { useLanguage, LanguageProvider } from '@/lib/i18n';
 import NewAppointmentPanel from '@/components/NewAppointmentPanel';
 import FeedbackHost from '@/components/FeedbackHost';
@@ -194,6 +195,7 @@ function DashboardShell({ children }) {
   useEffect(() => { setMoreOpen(false); }, [pathname]);
   // Lets the studio be added to the Home Screen and receive booking notifications.
   useEffect(() => { registerServiceWorker(); }, []);
+  useEffect(() => { guardStaffPage(); }, []);
   const shellRef = useRef(null);
   const headerRef = useRef(null);
   const mainRef = useRef(null);

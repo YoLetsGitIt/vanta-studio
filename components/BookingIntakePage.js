@@ -13,7 +13,7 @@ import ClientAuthGate from '@/components/ClientAuthGate';
 import ClientAccountActions from '@/components/ClientAccountActions';
 import DateOfBirthInput from '@/components/ui/DateOfBirthInput';
 import { ensureClientProfile, subscribeClientSession } from '@/lib/client-account';
-import { getSupabase } from '@/lib/supabase';
+import { getClientSupabase, finishClientSession } from '@/lib/supabase';
 import WeeklyAvailabilityGrid from '@/components/WeeklyAvailabilityGrid';
 import InstantTimePicker from '@/components/InstantTimePicker';
 import { formatMoney, formatWhen, paymentReturn, returnURL } from '@/lib/booking-instant.mjs';
@@ -79,8 +79,11 @@ function IntakeInner({ mode, onStyle }) {
   const [accountRetry, setAccountRetry] = useState(0);
   const accountUser = useRef(null);
 
-  useEffect(() => subscribeClientSession(setSession, () => {
-    setSession(null);
+  // Set once the request is sent: the page signs the client out itself and goes on to the
+  // done screen, so it stops following the sign-in from then on.
+  const leaving = useRef(false);
+  useEffect(() => subscribeClientSession(next => { if (!leaving.current) setSession(next); }, () => {
+    if (!leaving.current) setSession(null);
   }), []);
 
   useEffect(() => {
@@ -407,14 +410,16 @@ function IntakeInner({ mode, onStyle }) {
   async function handleSubmit(e) {
     e.preventDefault();
     let bookingEmail = guestEmail.trim();
+    let clientToken = '';
     if (!guest) {
-      const { data: { session: currentSession } } = await getSupabase().auth.getSession();
+      const { data: { session: currentSession } } = await getClientSupabase().auth.getSession();
       if (!currentSession || currentSession.user.id !== session?.user.id) {
         setSession(currentSession ?? null);
         setSubmitError(tr('Please sign in again before requesting your booking.'));
         return;
       }
       bookingEmail = currentSession.user.email?.trim() || '';
+      clientToken = currentSession.access_token;
       if (!bookingEmail) { setSubmitError(tr('Please sign in with an account that has an email address.')); return; }
     }
     const missing = missingRequirement(bookingEmail);
@@ -508,15 +513,19 @@ function IntakeInner({ mode, onStyle }) {
         consent_accepted:     consentSubmissions.length > 0,
         consent_submissions:  consentSubmissions,
         ...(instantMode ? { instant: { appointment_type_id: instantType, start_time: instantStart, return_url: returnURL(window.location.href) } } : {}),
-      });
+      }, clientToken);
+      // Their reviewed details stay on their account for next time; then they're signed out
+      // of this device (a shared one, like the front desk, starts fresh for the next person).
+      // Coming back from paying needs only the booking's own link, not the sign-in.
+      if (!guest) {
+        leaving.current = true;
+        await finishClientSession({ full_name: clientName, name: clientName, dob, phone: bookingPhone });
+      }
       if (instantMode && created?.instant?.checkout_url) {
         // The time is held: pay the deposit to lock it in.
-        if (!guest) getSupabase().auth.updateUser({ data: { full_name: clientName, name: clientName, dob, phone: bookingPhone } }).catch(() => {});
         window.location.assign(created.instant.checkout_url);
         return;
       }
-      // Match consent: remember reviewed details for the next visit.
-      if (!guest) getSupabase().auth.updateUser({ data: { full_name: clientName, name: clientName, dob, phone: bookingPhone } }).catch(() => {});
       if (walkIn) {
         setBookedArtist(studio.artists.find(a => a.artistId === artistId)?.name || '');
         setArtistBusy(Boolean(created?.artist_busy));

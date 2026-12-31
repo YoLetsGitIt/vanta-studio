@@ -22,6 +22,7 @@ async function mockContext(browser, width, availability) {
   const context = await browser.newContext({ viewport: { width, height: 1000 } });
   await context.addInitScript(session => {
     localStorage.setItem('sb-aznxvdnpvbcofaqxgmtu-auth-token', JSON.stringify(session));
+    localStorage.setItem('vanta-client-auth', JSON.stringify(session)); // the booking form's own sign-in
     localStorage.setItem(`vanta-studio-tour:${session.user.id}`, 'complete');
   }, auth);
   const writes = [];

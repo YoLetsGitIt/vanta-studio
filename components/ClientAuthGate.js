@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { getSupabase } from '@/lib/supabase';
+import { getClientSupabase } from '@/lib/supabase';
 import { ensureClientProfile } from '@/lib/client-account';
 import ConsentSocialSignIn from '@/app/consent/ConsentSocialSignIn';
 import DateOfBirthInput from '@/components/ui/DateOfBirthInput';
@@ -33,7 +33,7 @@ export default function ClientAuthGate({ studioId, studioName, logoUrl, purpose 
     if (!validEmail(email)) { setErr(tr(EMAIL_ERROR)); return; }
     if (mode === 'signup' && !agreed) { setErr(tr('You must agree to the Terms of Use and Privacy Policy.')); return; }
     setBusy(true);
-    const supabase = getSupabase();
+    const supabase = getClientSupabase();
     try {
       if (mode === 'signin') {
         const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });

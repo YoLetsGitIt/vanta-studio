@@ -4,7 +4,7 @@ import { guardianFieldsOf, answersToSend, missingGuardianAnswer, clientFields } 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import BrandLoader from '@/components/BrandLoader';
 import { useSearchParams } from 'next/navigation';
-import { getSupabase } from '@/lib/supabase';
+import { getClientSupabase, finishClientSession } from '@/lib/supabase';
 import { getStudioPublic, getStudioConsentTemplates } from '@/lib/api';
 import { formTheme, formThemeMode } from '@/lib/formTheme';
 import SignaturePad from '@/components/SignaturePad';
@@ -91,10 +91,13 @@ function ConsentForm({ onStyle }) {
   const [marketingEmail, setMarketingEmail] = useState(false);
   const [marketingSMS, setMarketingSMS] = useState(false);
 
+  // Set once the form is sent: the page signs the client out itself and goes on to the
+  // done screen, so it stops following the sign-in from then on.
+  const leaving = useRef(false);
   useEffect(() => {
-    const supabase = getSupabase();
-    supabase.auth.getSession().then(({ data }) => setSession(data.session ?? null));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, next) => setSession(next ?? null));
+    const supabase = getClientSupabase();
+    supabase.auth.getSession().then(({ data }) => { if (!leaving.current) setSession(data.session ?? null); });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, next) => { if (!leaving.current) setSession(next ?? null); });
     return () => sub.subscription.unsubscribe();
   }, []);
 
@@ -247,8 +250,12 @@ function ConsentForm({ onStyle }) {
       }
 
       await submitStudioConsent(studioId, session?.access_token, signerName.trim(), dob, phone.trim(), { email: marketingEmail, sms: marketingSMS }, submissions, guestEmail.trim());
-      // Remember their details on the account so they aren't asked again.
-      if (session) getSupabase().auth.updateUser({ data: { full_name: signerName.trim(), name: signerName.trim(), dob, phone: phone.trim() } }).catch(() => {});
+      // Remember their details on their account so they aren't asked again, then sign them
+      // out of this device: on a shared one (the front desk) the next person starts fresh.
+      if (session) {
+        leaving.current = true;
+        await finishClientSession({ full_name: signerName.trim(), name: signerName.trim(), dob, phone: phone.trim() });
+      }
       setDone(true);
     } catch (e) {
       setSubmitErr(e.message);
@@ -268,15 +275,7 @@ function ConsentForm({ onStyle }) {
     );
   }
 
-  if (!info || session === undefined || (session && !known)) {
-    return <BrandLoader />;
-  }
-
-  if (!session && !guest) {
-    return <ClientAuthGate collectMarketing studioId={studioId} studioName={info.studio_name} logoUrl={info.logo_url} onGuest={() => setGuest(true)} />;
-  }
-
-  if (done) {
+  if (done && info) {
     return (
       <div style={s.card}>
         <div style={{ ...s.statusIcon, color: 'var(--color-success)' }}>✓</div>
@@ -288,6 +287,14 @@ function ConsentForm({ onStyle }) {
         <AppPromo />
       </div>
     );
+  }
+
+  if (!info || session === undefined || (session && !known)) {
+    return <BrandLoader />;
+  }
+
+  if (!session && !guest) {
+    return <ClientAuthGate collectMarketing studioId={studioId} studioName={info.studio_name} logoUrl={info.logo_url} onGuest={() => setGuest(true)} />;
   }
 
   const templates = info.templates ?? [];
