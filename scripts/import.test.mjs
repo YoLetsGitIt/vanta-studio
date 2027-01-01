@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { parseCSV } from '../lib/csv.js';
+import { parseCSV, detectDelimiter } from '../lib/csv.js';
 import { suggestMapping, suggestKind, suggestPreset, parseDateTime, parseDOB, parseDurationMinutes, normalizeStatus } from '../lib/importPresets.js';
 import { prepareImport, importReportCSV } from '../lib/prepareImport.js';
 
@@ -111,4 +111,15 @@ test('problem downloads contain all source columns and spreadsheet-safe cells', 
   assert.match(csv, /'=1\+1/);
   assert.match(csv, /Hello, ""Alex""/);
   assert.equal(parseCSV(csv).rows.length, 1);
+});
+
+test('semicolon and tab exports (Excel with a decimal comma) read like comma files', () => {
+  const comma = parseCSV('Name,Email,Notes\nAlex Kim,alex@example.test,"Left arm; fine line"\n');
+  const semicolon = parseCSV('\uFEFFName;Email;Notes\r\nAlex Kim;alex@example.test;"Left arm; fine line"\r\n');
+  const tab = parseCSV('Name\tEmail\tNotes\nAlex Kim\talex@example.test\tLeft arm; fine line\n');
+  assert.deepEqual(semicolon, comma);
+  assert.deepEqual(tab, comma);
+  assert.equal(detectDelimiter('"Last, First";Email\n'), ';', 'a comma inside quotes is not the separator');
+  assert.equal(detectDelimiter('Name,Price;note\n'), ',', 'commas win when the header has any');
+  assert.equal(detectDelimiter('Name\n'), ',', 'one column: commas');
 });
