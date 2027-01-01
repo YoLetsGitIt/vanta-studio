@@ -1045,9 +1045,9 @@ function IntakeInner({ mode, onStyle }) {
 
 // Renders a single field from a consent template
 function ConsentFormField({ field, value, onChange }) {
+  // Inline, so a required star stays right after a question that wraps onto two lines.
   const labelStyle = {
-    fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)',
-    display: 'flex', gap: '0.25rem', alignItems: 'center',
+    fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block',
   };
   switch (field.type) {
     case 'heading':
@@ -1070,7 +1070,7 @@ function ConsentFormField({ field, value, onChange }) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
           <span style={labelStyle}>
-            {field.label}{field.required && <span style={{ color: 'var(--color-danger)' }}>*</span>}
+            {field.label}{field.required && <span style={{ color: 'var(--color-danger)', marginLeft: 3 }}>{'\u2060'}*</span>}
           </span>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             {['Yes', 'No'].map(opt => (
@@ -1091,7 +1091,7 @@ function ConsentFormField({ field, value, onChange }) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
           <span style={labelStyle}>
-            {field.label}{field.required && <span style={{ color: 'var(--color-danger)' }}>*</span>}
+            {field.label}{field.required && <span style={{ color: 'var(--color-danger)', marginLeft: 3 }}>{'\u2060'}*</span>}
           </span>
           <textarea aria-label={field.label} required={field.required} style={{ ...s.input, minHeight: 70, resize: 'vertical' }}
             value={value} onChange={e => onChange(e.target.value)} placeholder={tr('Your answer…')} />
@@ -1101,7 +1101,7 @@ function ConsentFormField({ field, value, onChange }) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
           <span style={labelStyle}>
-            {field.label}{field.required && <span style={{ color: 'var(--color-danger)' }}>*</span>}
+            {field.label}{field.required && <span style={{ color: 'var(--color-danger)', marginLeft: 3 }}>{'\u2060'}*</span>}
           </span>
           <input type="text" aria-label={field.label} required={field.required} style={s.input} value={value} onChange={e => onChange(e.target.value)} placeholder={tr('Your answer…')} />
         </div>
