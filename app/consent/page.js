@@ -323,7 +323,7 @@ function ConsentForm({ onStyle }) {
               {minorTurnedAway && <p role="alert" style={{ margin: '0.4rem 0 0', fontSize: '0.85rem', lineHeight: 1.45, color: 'var(--color-danger)' }}>{minorMessage}</p>}
             </div>
             <div>
-              <label htmlFor="consent-email" style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Email')}</label>
+              <label htmlFor="consent-email" style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Email')}{!session && <> <span style={{ color: 'var(--color-danger)' }}>*</span></>}</label>
               {session
                 ? <input id="consent-email" style={s.input} type="email" readOnly autoComplete="email" value={session.user?.email || ''} />
                 : <input id="consent-email" style={s.input} type="email" required autoComplete="email" inputMode="email" autoCapitalize="none" value={guestEmail} onChange={e => setGuestEmail(e.target.value)} placeholder="you@example.com" />}

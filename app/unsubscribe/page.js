@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getMarketingUnsubscribe, confirmMarketingUnsubscribe } from '@/lib/api';
+import Button from '@/components/ui/Button';
 import { useFormLang } from '@/lib/useFormLang';
 import { tr } from '@/lib/form-i18n.mjs';
 
@@ -32,16 +33,26 @@ export default function UnsubscribePage() {
   }
 
   return (
-    <main style={{ maxWidth: 520, margin: '10vh auto', padding: 24, color: 'var(--text)', lineHeight: 1.7 }}>
-      <h1>{info?.studio_name || tr('Email preferences')}</h1>
-      {error && <p role="alert">{tr(error)}</p>}
-      {!info && !error && <p role="status">{tr('Loading…')}</p>}
-      {info && (info.subscribed ? <>
-        <p>{info.email ? tr('Stop marketing emails from {studio} to {email}? Booking confirmations and reminders for appointments you have made are not affected.', { studio: info.studio_name, email: info.email }) : tr('Stop marketing emails from {studio}? Booking confirmations and reminders for appointments you have made are not affected.', { studio: info.studio_name })}</p>
-        <button onClick={unsubscribe} disabled={saving} style={{ padding: '12px 18px', cursor: 'pointer', borderRadius: 8 }}>
-          {saving ? tr('Saving…') : tr('Unsubscribe')}
-        </button>
-      </> : <p role="status">{tr('You won’t receive marketing emails from {studio}. Your bookings are unchanged.', { studio: info.studio_name })}</p>)}
+    <main style={s.page}>
+      <div style={s.card}>
+        <h1 style={s.title}>{info?.studio_name || tr('Email preferences')}</h1>
+        {error && <p role="alert" style={s.error}>{tr(error)}</p>}
+        {!info && !error && <p role="status" style={s.muted}>{tr('Loading…')}</p>}
+        {info && (info.subscribed ? <>
+          <p style={s.text}>{info.email ? tr('Stop marketing emails from {studio} to {email}? Booking confirmations and reminders for appointments you have made are not affected.', { studio: info.studio_name, email: info.email }) : tr('Stop marketing emails from {studio}? Booking confirmations and reminders for appointments you have made are not affected.', { studio: info.studio_name })}</p>
+          <div><Button onClick={unsubscribe} loading={saving} loadingLabel={tr('Saving…')}>{tr('Unsubscribe')}</Button></div>
+        </> : <p role="status" style={s.text}>{tr('You won’t receive marketing emails from {studio}. Your bookings are unchanged.', { studio: info.studio_name })}</p>)}
+      </div>
     </main>
   );
 }
+
+// The same card as the other client pages (booking link, consent, availability).
+const s = {
+  page: { minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '2rem 1rem 4rem', fontFamily: 'var(--font-body, system-ui, sans-serif)' },
+  card: { width: '100%', maxWidth: 520, background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 16, padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', boxSizing: 'border-box', color: 'var(--text)' },
+  title: { fontSize: '1.5rem', fontWeight: 700, margin: 0, letterSpacing: '-0.02em', lineHeight: 1.25 },
+  text: { margin: 0, fontSize: '0.95rem', lineHeight: 1.55 },
+  muted: { margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: 'var(--text-muted)' },
+  error: { margin: 0, fontSize: '0.9rem', color: 'var(--color-danger)' },
+};

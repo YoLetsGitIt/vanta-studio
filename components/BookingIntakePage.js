@@ -667,6 +667,8 @@ function IntakeInner({ mode, onStyle }) {
                   style={{ ...s.input, flex: 1 }}
                   id="booking-phone"
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel-national"
                   value={phoneNum}
                   required
                   onChange={e => setPhoneNum(e.target.value)}
@@ -713,10 +715,10 @@ function IntakeInner({ mode, onStyle }) {
 
             {field('body_location').enabled && (
               <div data-need="placement" style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                <label style={s.label}>
-                  {tr('Placement')}{field('body_location').required ? <Required /> : null}
-                </label>
-                <div style={s.chipGrid}>
+                <span id="placement-label" style={s.label}>
+                  {tr('Placement')}{field('body_location').required ? <Required /> : <Optional />}
+                </span>
+                <div style={s.chipGrid} role="group" aria-labelledby="placement-label">
                   {(isPiercing ? PIERCING_PLACEMENTS : PLACEMENTS).map(p => {
                     const active = placements.includes(p);
                     return (
@@ -788,8 +790,8 @@ function IntakeInner({ mode, onStyle }) {
             )}
 
             {!isPiercing && !walkIn && <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-              <label style={s.label}>{tr('Colour')}</label>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <span id="colour-label" style={s.label}>{tr('Colour')}<Optional /></span>
+              <div style={{ display: 'flex', gap: '0.5rem' }} role="group" aria-labelledby="colour-label">
                 {[['Black & Grey', tr('Black & grey')], ['Color', tr('Colour')]].map(([opt, label]) => {
                   const active = colorStyle === opt;
                   return (
@@ -1304,8 +1306,9 @@ const s = {
     display: 'flex', flexDirection: 'column', gap: '0.75rem',
     borderTop: '1px solid rgba(var(--ink-rgb), 0.06)', paddingTop: '1.5rem',
   },
+  // The same as every other field label on the form (components/ui/Field: .studio-field-label).
   label: {
-    fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)',
+    fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--text-dim)', lineHeight: 'var(--line-height-body)',
   },
   input: {
     background: 'rgba(var(--ink-rgb), 0.05)',
