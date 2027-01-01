@@ -5,6 +5,8 @@ import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
 import { checkStudioSignupEmail, registerStudio, searchStudios } from '@/lib/api';
 import { validEmail } from '@/lib/email.mjs';
+import { gstNote, planAmount } from '@/lib/planPrices.mjs';
+import { usePlans } from '@/lib/usePlanPrices';
 
 // ── Main flow ─────────────────────────────────────────────────────────────────
 
@@ -13,6 +15,7 @@ export default function SignUpFlow({ onSwitchToSignIn }) {
   const [account, setAccount] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const plan = usePlans().studio;
 
   function handleAccountNext(data) {
     setAccount(data);
@@ -51,8 +54,8 @@ export default function SignUpFlow({ onSwitchToSignIn }) {
         <h1 style={s.signupTitle}>Start your free trial</h1>
         <p style={s.signupSubtitle}>14 days to make Vanta your studio’s own.</p>
         <div style={s.planSummary}>
-          <p style={s.planSummaryPrice}>A$60/month + GST after your trial</p>
-          <p style={s.trialNote}>Includes up to 6 artists. Additional artists A$15/month each + GST. Card required.</p>
+          <p style={s.planSummaryPrice}>{planAmount(plan.base, plan.currency)}/month{gstNote(plan)} after your trial</p>
+          <p style={s.trialNote}>Includes up to {plan.base_seats} artists. Additional artists {planAmount(plan.extra, plan.currency)}/month each{gstNote(plan)}. Card required.</p>
         </div>
       </header>
       <div style={s.switchRow}>

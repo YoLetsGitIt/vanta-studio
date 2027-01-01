@@ -29,7 +29,7 @@ const base=process.env.STUDIO_TEST_URL||'http://127.0.0.1:3036';
      assert.equal(await section.getByRole('button').count(),0,'Complimentary account must expose no billing action');
      assert.ok(!(await section.innerText()).includes('4242'),'No fake card should be displayed');
     }else{
-     await section.getByText(/\$30\/mo AUD covers up to 6 artists/).waitFor();
+     await section.getByText(/^A\$30\/mo covers up to 6 artists/).waitFor();
      assert.equal(await section.getByText('No billing required',{exact:true}).count(),0);
     }
    }

@@ -48,6 +48,7 @@ import ArtistCommissionOverrides from '@/components/ArtistCommissionOverrides';
 import { useBookingManagement } from '@/lib/bookingManagement';
 import { MOBILE_MEDIA } from '@/lib/responsive';
 import { consentFieldsOf } from '@/lib/consent-address';
+import { planAmount } from '@/lib/planPrices.mjs';
 
 const DAY_KEYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
@@ -66,10 +67,6 @@ const ALL_TIME_ZONES = (() => {
   try { return Intl.supportedValuesOf('timeZone').filter(zone => !LISTED_TIME_ZONES.has(zone)); } catch { return []; }
 })();
 
-function formatCents(cents) {
-  const dollars = (cents ?? 0) / 100;
-  return dollars % 1 === 0 ? `$${dollars.toFixed(0)}` : `$${dollars.toFixed(2)}`;
-}
 
 function cardBrandLabel(brand) {
   const labels = {
@@ -943,7 +940,13 @@ export default function SettingsPage() {
     : '';
   const hasBillingPeriod = !!billingDetails?.current_period_end;
   const billingHeroLabel = isCanceling ? 'Access ends' : hasBillingPeriod ? 'Next payment' : 'Estimated monthly';
-  const billingHeroCents = hasBillingPeriod ? (billingDetails?.next_amount_due_cents ?? 0) : (billingDetails?.estimated_monthly_cents ?? 6000);
+  // The studio's plan in its currency (A$60 + GST in Australia, US$60 in the US); an
+  // older server sends only cents in Australian dollars.
+  const billingCurrency = billingDetails?.currency ?? 'AUD';
+  const billingAmount = (amount, cents, fallback) => amount ?? (cents != null ? cents / 100 : fallback);
+  const billingHeroAmount = hasBillingPeriod
+    ? billingAmount(billingDetails?.next_amount_due, billingDetails?.next_amount_due_cents, 0)
+    : billingAmount(billingDetails?.estimated_monthly_amount, billingDetails?.estimated_monthly_cents, 60);
   const billingSeatCount = billingDetails?.seat_count ?? 0;
 
   const embedSnippet = studioId
@@ -1808,8 +1811,8 @@ export default function SettingsPage() {
           </div> : <>
 
           <p style={s.sectionDesc}>
-            {formatCents(billingDetails?.base_tier_cents ?? 6000)}/mo AUD covers up to {billingDetails?.base_tier_seats ?? 6} artists,
-            then {formatCents(billingDetails?.per_extra_seat_cents ?? 1500)}/artist beyond that{(billingDetails?.plus_gst ?? true) ? ', plus GST' : ''}.
+            {planAmount(billingAmount(billingDetails?.base_tier_amount, billingDetails?.base_tier_cents, 60), billingCurrency)}/mo covers up to {billingDetails?.base_tier_seats ?? 6} artists,
+            then {planAmount(billingAmount(billingDetails?.per_extra_seat_amount, billingDetails?.per_extra_seat_cents, 15), billingCurrency)}/artist beyond that{(billingDetails?.plus_gst ?? true) ? ', plus GST' : ''}.
           </p>
 
           {billingNotice && <p style={{ fontSize: '0.82rem', color: 'var(--accent)', margin: 0 }}>{billingNotice}</p>}
@@ -1859,7 +1862,7 @@ export default function SettingsPage() {
           <div style={s.billingHero}>
             <span style={s.billingHeroLabel}>{billingHeroLabel}</span>
             <div style={s.billingHeroValueRow}>
-              <span style={s.billingHeroValue}>{isCanceling ? periodEndLabel : formatCents(billingHeroCents)}</span>
+              <span style={s.billingHeroValue}>{isCanceling ? periodEndLabel : planAmount(billingHeroAmount, billingCurrency)}</span>
               {!isCanceling && hasBillingPeriod && <span style={s.billingHeroDate}>on {periodEndLabel}</span>}
             </div>
             <span style={s.billingHeroSub}>
