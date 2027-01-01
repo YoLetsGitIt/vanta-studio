@@ -1,5 +1,5 @@
 export const metadata = {
-  title: 'Walk-in',
+  title: 'Walk-in | Vanta',
 };
 
 export default function WalkInLayout({ children }) {

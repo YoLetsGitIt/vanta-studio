@@ -1,5 +1,5 @@
 export const metadata = {
-  title: 'Studio booking',
+  title: 'Studio booking | Vanta',
 };
 
 export default function StudioBookingLayout({ children }) {

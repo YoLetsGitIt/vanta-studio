@@ -438,7 +438,7 @@ function ConsentForm({ onStyle }) {
           </label>
         </fieldset>
 
-        {submitErr && <p style={s.error}>{tr(submitErr)}</p>}
+        {submitErr && <p role="alert" style={s.error}>{tr(submitErr)}</p>}
 
         <button type="submit" disabled={submitting} style={{ ...s.btn, opacity: submitting ? 0.6 : 1 }}>
           {submitting ? tr('Submitting…') : tr('Submit consent')}
