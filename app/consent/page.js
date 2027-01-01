@@ -20,6 +20,14 @@ import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 import { tr } from '@/lib/form-i18n.mjs';
 import { trParts, useFormLang } from '@/lib/useFormLang';
 
+// Server messages arrive lower-case with no full stop ("consent link is invalid or has expired").
+// Chinese/Japanese/Korean text is left as it is.
+function asSentence(text) {
+  if (!text) return text;
+  const t = text.charAt(0).toUpperCase() + text.slice(1);
+  return /[A-Za-z0-9)]$/.test(t) ? `${t}.` : t;
+}
+
 // The studio's reusable consent QR code lands here (/consent?s=<studioId>). Clients sign
 // in to use their account's details, or continue as a guest and type their email, like
 // a walk-in: no account needed.
@@ -438,7 +446,7 @@ function ConsentForm({ onStyle }) {
           </label>
         </fieldset>
 
-        {submitErr && <p role="alert" style={s.error}>{tr(submitErr)}</p>}
+        {submitErr && <p role="alert" style={s.error}>{asSentence(tr(submitErr))}</p>}
 
         <button type="submit" disabled={submitting} style={{ ...s.btn, opacity: submitting ? 0.6 : 1 }}>
           {submitting ? tr('Submitting…') : tr('Submit consent')}

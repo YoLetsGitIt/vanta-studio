@@ -126,7 +126,7 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
           </div>
           <div>
             <div style={st.weekdays} aria-hidden="true">{WEEKDAYS[lang()].map((w, i) => <span key={i}>{w}</span>)}</div>
-            <div role="grid" aria-busy={loading} style={st.monthGrid}>
+            <div role="group" aria-label={monthLabel(month)} aria-busy={loading} style={st.monthGrid}>
               {monthGrid(month).flat().map((date, i) => {
                 if (!date) return <span key={`blank-${i}`} />;
                 const count = !loading && date >= today ? slotsOn(date).length : 0;
