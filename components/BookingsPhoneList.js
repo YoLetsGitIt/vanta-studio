@@ -109,8 +109,10 @@ export default function BookingsPhoneList({
         )}
         {error && <StatePanel title={error} tone="error" compact />}
         {!loading && !error && bookings.length === 0 && (empty ?? <StatePanel title={t(search ? 'appt_no_results' : 'appt_none')} compact />)}
-        {!loading && groups.map(group => (
-          <section key={group.key} className={styles.group} aria-label={group.label}>
+        {!loading && groups.map((group, i) => (
+          // A day can come round twice in the server's order (a request between two booked
+          // times), so the run's place keeps the key unique.
+          <section key={`${group.key}#${i}`} className={styles.group} aria-label={group.label}>
             <h2 className={styles.groupLabel}>{group.label}</h2>
             <div className={styles.card}>
               {group.items.map(b => <Row key={b.id} b={b} t={t} tab={activeFilter} selected={selectedId === b.id} onSelect={() => onSelect(b.id)} label={labelFor(b)} />)}

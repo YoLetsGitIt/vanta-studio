@@ -591,6 +591,7 @@ function BookingRow({ booking: b, selected, onSelect, labelOverride }) {
   const sourceLabel = unusualSourceLabel(b.source);
   const price = b.estimated_quote > 0 ? `$${Number(b.estimated_quote).toLocaleString()}` : null;
 
+  const edge = selected ? 'var(--border-strong)' : 'var(--border)';
   return (
     <div
       className="studio-booking-row"
@@ -603,7 +604,9 @@ function BookingRow({ booking: b, selected, onSelect, labelOverride }) {
       style={{
         ...s.row,
         background: selected ? 'var(--bg-row-active)' : undefined,
-        borderColor: selected ? 'var(--border-strong)' : 'var(--border)',
+        // Side by side, not borderColor: that would also repaint the status stripe on the
+        // left whenever the row is selected or let go.
+        borderTopColor: edge, borderRightColor: edge, borderBottomColor: edge,
         borderLeft: `4px solid ${sc.text}`,
       }}
     >
