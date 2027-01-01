@@ -27,6 +27,7 @@ import { formTheme, formThemeMode } from '@/lib/formTheme';
 import SignaturePad from '@/components/SignaturePad';
 import { gap, msg, tr, trc } from '@/lib/form-i18n.mjs';
 import { useFormLang } from '@/lib/useFormLang';
+import { problem, unreachable } from '@/lib/net-error.mjs';
 
 // Saved in English; people see tr(value).
 const PIERCING_PLACEMENTS = [msg('Earlobe'), msg('Helix'), msg('Tragus'), msg('Conch'), msg('Daith'), msg('Rook'), msg('Industrial'), msg('Nostril'), msg('Septum'), msg('Eyebrow'), msg('Lip'), msg('Tongue'), msg('Navel'), msg('Nipple'), msg('Other')];
@@ -51,6 +52,7 @@ function IntakeInner({ mode, onStyle }) {
 
   const [studio, setStudio]   = useState(null);
   const [studioErr, setStudioErr] = useState('');
+  const [studioOffline, setStudioOffline] = useState(false);
   const [formConfig, setFormConfig] = useState(null); // null = loading
   const [session, setSession] = useState(undefined);
   // Guests book without an account; a signed-in session always takes precedence.
@@ -219,7 +221,7 @@ function IntakeInner({ mode, onStyle }) {
       onStyle?.(studioData?.form_style ?? null);
       setFormConfig(configData.fields ?? {});
       setConsentTemplates((consentData.templates ?? []).map(withAddressField));
-    }).catch(e => setStudioErr(e.message));
+    }).catch(e => { setStudioOffline(unreachable(e)); setStudioErr(e.message || 'Unable to load booking'); });
   }, [studioId]);
 
   // Whether the chosen artist can be booked straight into an open time here.
@@ -533,7 +535,7 @@ function IntakeInner({ mode, onStyle }) {
       setDone(true);
     } catch (err) {
       if (instantMode && err.status === 409) setInstantStart('');
-      setSubmitError(err.message);
+      setSubmitError(problem(err, 'Something went wrong. Please try again.'));
       setSubmitting(false);
       return;
     }
@@ -544,8 +546,15 @@ function IntakeInner({ mode, onStyle }) {
     window.location.assign(returnURL(window.location.href));
   }
 
-  if (!studioId) return <p style={s.msg}>{tr('Invalid link — no studio ID.')}</p>;
-  if (studioErr) return <p role="alert" style={{ ...s.msg, color: 'var(--color-danger)' }}>{studioErr}</p>;
+  if (!studioId) return <div style={s.card}><h1 style={s.successTitle}>{tr('Unable to load booking')}</h1><p style={s.successSub}>{tr('Invalid link — no studio ID.')}</p></div>;
+  // A server that can't be reached isn't a bad link: say so, with a way to try again.
+  if (studioErr) return (
+    <div style={s.card} role="alert">
+      <h1 style={s.successTitle}>{studioOffline ? tr('Something went wrong') : tr('Unable to load booking')}</h1>
+      <p style={s.successSub}>{studioOffline ? tr('Please check your connection and try again.') : tr(studioErr)}</p>
+      {studioOffline && <Button onClick={() => window.location.reload()}>{tr('Try again')}</Button>}
+    </div>
+  );
   if (!studio || formConfig === null) return <BrandLoader />;
   const blocker = studio && !done ? missingRequirement() : '';
 

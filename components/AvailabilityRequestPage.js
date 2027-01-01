@@ -11,6 +11,7 @@ import { getAvailabilityRequest, submitAvailability } from '@/lib/api';
 import { useFormLang } from '@/lib/useFormLang';
 import { tr } from '@/lib/form-i18n.mjs';
 import { formatAmount } from '@/lib/money.mjs';
+import { problem, unreachable } from '@/lib/net-error.mjs';
 
 const money = n => formatAmount(n);
 const length = mins => {
@@ -25,6 +26,7 @@ function Inner() {
   const token = params.get('t') ?? '';
   const [info, setInfo] = useState(null);
   const [loadError, setLoadError] = useState('');
+  const [loadOffline, setLoadOffline] = useState(false);
   const [availability, setAvailability] = useState([]);
   const [earliestDate, setEarliestDate] = useState('');
   const [sending, setSending] = useState(false);
@@ -39,7 +41,7 @@ function Inner() {
         setAvailability(Array.isArray(data.availability_windows) ? data.availability_windows : []);
         setEarliestDate(data.earliest_date ? String(data.earliest_date).slice(0, 10) : '');
       })
-      .catch(e => setLoadError(e.message));
+      .catch(e => { setLoadOffline(unreachable(e)); setLoadError(problem(e, 'Could not load the request')); });
   }, [bookingId, token]);
 
   async function send(e) {
@@ -49,11 +51,11 @@ function Inner() {
     try {
       await submitAvailability(bookingId, token, { availability_windows: availability, earliest_date: earliestDate });
       setSent(true);
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(problem(err, 'Something went wrong. Please try again.')); }
     finally { setSending(false); }
   }
 
-  if (loadError) return <div style={s.card}><h1 style={s.title}>{tr('This link doesn’t work')}</h1><p style={s.sub}>{tr(loadError)}</p></div>;
+  if (loadError) return <div style={s.card}><h1 style={s.title}>{loadOffline ? tr('Something went wrong') : tr('This link doesn’t work')}</h1><p style={s.sub}>{tr(loadError)}</p>{loadOffline && <Button onClick={() => window.location.reload()}>{tr('Try again')}</Button>}</div>;
   if (!info) return <p style={s.msg}>{tr('Loading…')}</p>;
 
   const first = (info.client_name || '').trim().split(' ')[0];

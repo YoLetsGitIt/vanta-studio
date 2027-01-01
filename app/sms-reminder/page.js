@@ -5,6 +5,7 @@ import { getSMSReminder, unsubscribeSMS } from '@/lib/api';
 import Button from '@/components/ui/Button';
 import { dateLocale, tr, zoneLabel } from '@/lib/form-i18n.mjs';
 import { useFormLang } from '@/lib/useFormLang';
+import { problem } from '@/lib/net-error.mjs';
 
 export default function SMSReminderPage() {
   useFormLang();
@@ -15,7 +16,7 @@ export default function SMSReminderPage() {
     const token = new URLSearchParams(window.location.search).get('t');
     if (!token) { setError(tr('This reminder link is incomplete.')); return; }
     let active = true;
-    getSMSReminder(token).then(value => { if (active) setData(value); }).catch(err => { if (active) setError(err.message); });
+    getSMSReminder(token).then(value => { if (active) setData(value); }).catch(err => { if (active) setError(problem(err, 'Could not load reminder')); });
     return () => { active = false; };
   }, []);
   async function stopSMS() {
@@ -23,7 +24,7 @@ export default function SMSReminderPage() {
     try {
       await unsubscribeSMS(data.appointment.unsubscribe_token);
       setData(value => ({ ...value, appointment: { ...value.appointment, opted_out: true } }));
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(problem(err, 'Something went wrong. Please try again.')); }
     finally { setSaving(false); }
   }
   const appointment = data?.appointment;

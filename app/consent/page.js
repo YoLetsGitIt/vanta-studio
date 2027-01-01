@@ -19,6 +19,7 @@ import AppPromo from '@/components/AppPromo';
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 import { tr } from '@/lib/form-i18n.mjs';
 import { trParts, useFormLang } from '@/lib/useFormLang';
+import { problem, unreachable } from '@/lib/net-error.mjs';
 
 // Server messages arrive lower-case with no full stop ("consent link is invalid or has expired").
 // Chinese/Japanese/Korean text is left as it is.
@@ -83,6 +84,7 @@ function ConsentForm({ onStyle }) {
   const [address, setAddress]     = useState(EMPTY_ADDRESS);
   const [info, setInfo]           = useState(null);
   const [loadErr, setLoadErr]     = useState('');
+  const [loadOffline, setLoadOffline] = useState(false);
   const [templateState, setTemplateState] = useState({});
   const [guardianFirst, setGuardianFirst] = useState('');
   const [guardianLast, setGuardianLast] = useState('');
@@ -151,7 +153,7 @@ function ConsentForm({ onStyle }) {
         onStyle?.(studio.form_style ?? studio.consent_style ?? null);
         setInfo({ studio_id: studioId, studio_name: studio.name, logo_url: studio.logo_url ?? '', templates: (tpl.templates ?? []).map(withAddressField) });
       })
-      .catch(() => setLoadErr(tr('This consent link is invalid.')));
+      .catch(e => { setLoadOffline(unreachable(e)); setLoadErr(unreachable(e) ? tr('Please check your connection and try again.') : tr('This consent link is invalid.')); });
   }, [studioId]);
 
   function setAnswer(templateId, fieldId, value) {
@@ -266,7 +268,7 @@ function ConsentForm({ onStyle }) {
       }
       setDone(true);
     } catch (e) {
-      setSubmitErr(e.message);
+      setSubmitErr(problem(e, 'Something went wrong. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -276,9 +278,11 @@ function ConsentForm({ onStyle }) {
     return (
       <div style={s.card}>
         <div aria-hidden="true" style={s.statusIcon}>✕</div>
-        <h1 style={s.heading}>{tr('Link unavailable')}</h1>
+        <h1 style={s.heading}>{loadOffline ? tr('Something went wrong') : tr('Link unavailable')}</h1>
         <p style={s.muted}>{tr(loadErr)}</p>
-        <p style={s.hint}>{tr('Ask your studio for their consent QR code again.')}</p>
+        {loadOffline
+          ? <button type="button" style={s.btn} onClick={() => window.location.reload()}>{tr('Try again')}</button>
+          : <p style={s.hint}>{tr('Ask your studio for their consent QR code again.')}</p>}
       </div>
     );
   }
