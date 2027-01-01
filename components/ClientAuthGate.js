@@ -9,6 +9,16 @@ import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 import { tr } from '@/lib/form-i18n.mjs';
 import { trParts, useFormLang } from '@/lib/useFormLang';
 
+// What to show when creating the account fails: the server's own words (plain text or
+// {"error": …}), but not its internal faults (5xx), which aren't written for clients.
+async function signupProblem(response) {
+  const text = (await response.text().catch(() => '')).trim();
+  let message = text;
+  try { message = JSON.parse(text)?.error || ''; } catch { /* plain text */ }
+  if (response.status >= 500) message = '';
+  return message || tr('Could not create your account. Please try again.');
+}
+
 
 // onGuest: when set (booking links), clients can continue without an account.
 // Guest is the main action; Apple/Google stay prominent; email sign-up is tucked away.
@@ -52,7 +62,7 @@ export default function ClientAuthGate({ studioId, studioName, logoUrl, purpose 
           setMode('signin');
           throw new Error(tr('You already have a Vanta account with this email. Sign in with your password.'));
         }
-        if (!created.ok) throw new Error((await created.text()).trim() || tr('Could not create your account. Please try again.'));
+        if (!created.ok) throw new Error(await signupProblem(created));
         const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         await supabase.auth.updateUser({ data: details }).catch(() => {});
