@@ -7,8 +7,19 @@
 // latest closing, closed days can't be picked, and each day stops at its own hours.
 import { useRef, useState } from 'react';
 import { WEEK_DAYS, formatTime, describeAvailability } from '@/lib/availability';
-import { tr } from '@/lib/form-i18n.mjs';
+import { dateLocale, gap, lang, tr } from '@/lib/form-i18n.mjs';
 import { trParts } from '@/lib/useFormLang';
+
+// Times in the client's language: English keeps "10am"; Korean, Chinese and Japanese use their own
+// 24-hour clock ("13시", "13時", "13:30"), short enough for the hour column.
+function clock(hhmm) {
+  if (!hhmm || lang() === 'en') return formatTime(hhmm);
+  const midnight = hhmm === '23:59';
+  const [h, m] = (midnight ? '23:00' : hhmm).split(':').map(Number);
+  const text = new Intl.DateTimeFormat(dateLocale(), { timeZone: 'UTC', hour: 'numeric', hourCycle: 'h23', ...(m ? { minute: '2-digit' } : {}) })
+    .format(new Date(Date.UTC(2000, 0, 1, h, m)));
+  return midnight ? text.replace('23', '24') : text;
+}
 
 const SLOT_MIN = 30;
 const SLOT_H = 15;
@@ -173,7 +184,7 @@ export default function WeeklyAvailabilityGrid({ value, onChange, hours, accent 
           {/* Hour labels */}
           <div style={{ ...g.timeCol, position: 'relative', height: GRID_H }} aria-hidden="true">
             {hourMarks.map(h => (
-              <span key={h} style={{ ...g.hourLabel, top: ((h * 60 - range.start) / SLOT_MIN) * SLOT_H - 5 }}>{formatTime(`${String(h).padStart(2, '0')}:00`)}</span>
+              <span key={h} style={{ ...g.hourLabel, top: ((h * 60 - range.start) / SLOT_MIN) * SLOT_H - 5 }}>{clock(`${String(h).padStart(2, '0')}:00`)}</span>
             ))}
           </div>
           {WEEK_DAYS.map(({ dow, long }) => {
@@ -217,16 +228,16 @@ export default function WeeklyAvailabilityGrid({ value, onChange, hours, accent 
           })}
         </div>
       </div>
-      <p style={g.hint}>{tr('Tap a block to remove it.')}{known && ` ${tr('Shaded times are outside the studio’s opening hours.')}`}</p>
+      <p style={g.hint}>{tr('Tap a block to remove it.')}{known && `${gap()}${tr('Shaded times are outside the studio’s opening hours.')}`}</p>
 
       {summary.length > 0 && (
         <ul aria-label={tr('Your selected times')} style={g.list}>
           {sorted.map(w => {
             const day = tr(WEEK_DAYS.find(d => d.dow === w.day_of_week)?.long);
-            const label = `${day} ${formatTime(w.start_time)} – ${formatTime(w.end_time)}`;
+            const label = `${day} ${clock(w.start_time)} – ${clock(w.end_time)}`;
             return (
               <li key={`${w.day_of_week}-${w.start_time}`} style={g.item}>
-                <span><span style={{ fontWeight: 600, color: 'var(--text)' }}>{day}</span> · {formatTime(w.start_time)} – {formatTime(w.end_time)}</span>
+                <span><span style={{ fontWeight: 600, color: 'var(--text)' }}>{day}</span> · {clock(w.start_time)} – {clock(w.end_time)}</span>
                 <button type="button" aria-label={tr('Remove {item}', { item: label })} onClick={() => remove(w)} style={g.remove}>✕</button>
               </li>
             );
