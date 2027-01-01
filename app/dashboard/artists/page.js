@@ -18,6 +18,7 @@ import { useLanguage } from '@/lib/i18n';
 import { showError, showFeedback } from '@/lib/feedback';
 import { piercingLabel } from '@/lib/appointmentTypes';
 import { openBookingPanel } from '@/components/GlobalBookingPanel';
+import { formatAmount } from '@/lib/money.mjs';
 
 
 function fmtHHMM(hhmm) {
@@ -359,7 +360,7 @@ function ArtistWeek({ artist, week, owed }) {
         {artist.acceptingBookings ? 'Taking bookings' : 'Paused'}
       </span>
       {owed != null && <span style={{ ...s.weekSub, color: owed > 0 ? 'var(--text)' : 'var(--text-muted)', fontWeight: owed > 0 ? 700 : 500 }}>
-        {owed > 0 ? `$${owed.toLocaleString('en-AU', { maximumFractionDigits: 2, minimumFractionDigits: owed % 1 ? 2 : 0 })} owed` : 'Nothing owed'}
+        {owed > 0 ? `${formatAmount(owed)} owed` : 'Nothing owed'}
       </span>}
     </div>
   );

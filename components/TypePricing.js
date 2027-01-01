@@ -8,8 +8,9 @@ import { useEffect, useState } from 'react';
 import { setBookingAppointmentType } from '@/lib/api';
 import { bookingKind, formatTypeLength, offeredBy, priceBasis, priceFor, useAppointmentTypes, useArtistRates } from '@/lib/appointmentTypes';
 import styles from './TypePricing.module.css';
+import { formatAmount } from '@/lib/money.mjs';
 
-const money = n => `$${Number(n).toLocaleString('en-AU', { maximumFractionDigits: 2 })}`;
+const money = n => formatAmount(n ?? 0);
 
 // Length choices, including the type's length when it isn't one of the usual ones.
 export function withLength(options, minutes) {

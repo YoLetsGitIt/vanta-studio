@@ -12,6 +12,7 @@ import { unusualSourceLabel } from '@/lib/bookingType';
 import { hasArtist } from '@/lib/format';
 import { useSideScroll } from '@/lib/useSideScroll';
 import { piercingLabel } from '@/lib/appointmentTypes';
+import { formatAmount } from '@/lib/money.mjs';
 
 export { usePhoneLayout } from '@/lib/usePhoneLayout';
 
@@ -141,7 +142,7 @@ function Row({ b, t, tab, selected, onSelect, label }) {
     b.body_location || null,
     hasArtist(b.artist_id) ? b.artist_name : t('bdp_artist_unspecified'),
   ].filter(Boolean).join(' · ');
-  const price = b.estimated_quote > 0 ? `$${Number(b.estimated_quote).toLocaleString()}` : null;
+  const price = b.estimated_quote > 0 ? formatAmount(b.estimated_quote) : null;
   const source = unusualSourceLabel(b.source);
   return (
     <button type="button" className={`studio-booking-row ${styles.row}`} data-phone-row data-booking-id={b.id} aria-expanded={selected} data-selected={selected || undefined} onClick={onSelect}>

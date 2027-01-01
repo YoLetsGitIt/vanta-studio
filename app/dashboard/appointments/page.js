@@ -24,6 +24,7 @@ import StatePanel from '@/components/ui/StatePanel';
 import { canCollectDeposits } from '@/lib/deposits';
 import BookingsPhoneList, { usePhoneLayout } from '@/components/BookingsPhoneList';
 import { piercingLabel } from '@/lib/appointmentTypes';
+import { formatAmount } from '@/lib/money.mjs';
 
 const STATUS_FILTERS = [
   // One word per thing: Request, To confirm, Waiting on client, Upcoming, To finish, Past.
@@ -589,7 +590,7 @@ function BookingRow({ booking: b, selected, onSelect, labelOverride }) {
   ].filter(Boolean);
 
   const sourceLabel = unusualSourceLabel(b.source);
-  const price = b.estimated_quote > 0 ? `$${Number(b.estimated_quote).toLocaleString()}` : null;
+  const price = b.estimated_quote > 0 ? formatAmount(b.estimated_quote) : null;
 
   const edge = selected ? 'var(--border-strong)' : 'var(--border)';
   return (

@@ -37,7 +37,8 @@ import ConsentSubmissionCard, { ConsentFlagNotice } from '@/components/ConsentSu
 import { describeAvailability } from '@/lib/availability';
 import panelLayout from '@/components/ui/DetailPanelLayout.module.css';
 import { createPortal } from 'react-dom';
-const paidMoney = n => `$${Number(n).toLocaleString('en-AU', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+import { formatAmount } from '@/lib/money.mjs';
+const paidMoney = n => formatAmount(n);
 
 
 // What the email provider says happened to the offer email.
@@ -1019,7 +1020,7 @@ export default function BookingDetailPanel({
         {isPhone && requestStage && tattooSection}
         {/* ── Payment and consent ── */}
         {(() => {
-          const money = n => `$${Number(n).toLocaleString('en-AU', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+          const money = n => formatAmount(n);
           // What's been paid and what's left, with one status for the deposit:
           //   no deposit · due · overdue (appointment passed) · link sent · link expired ·
           //   client says paid · paid, not confirmed · paid.

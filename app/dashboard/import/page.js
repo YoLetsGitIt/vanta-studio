@@ -16,6 +16,7 @@ import { importStudioData, getStudioArtists, getMyStudioAccount } from '@/lib/ap
 import { invalidatePrefix } from '@/lib/cache';
 import styles from './ImportPage.module.css';
 import DesktopOnly from '@/components/DesktopOnly';
+import { formatAmount } from '@/lib/money.mjs';
 
 const IMPORT_BACK = {
   clients: { href: '/dashboard/clients', label: 'Clients' },
@@ -539,7 +540,7 @@ function previewColumns(kind, timezone, artists) {
     { key: 'artist', label: 'Artist', render: p => artists.find(a => a.artistId === p.artist_id)?.name || 'Unassigned' },
     { key: 'duration', label: 'Minutes', render: p => p.duration_minutes ?? '—' },
     { key: 'status', label: 'Status', render: p => p.status },
-    { key: 'price',  label: 'Price',  render: p => p.price != null ? `$${p.price}` : '—' },
+    { key: 'price',  label: 'Price',  render: p => p.price != null ? formatAmount(p.price) : '—' },
     { key: 'design', label: 'Service', render: p => p.design_details || '—' },
   ];
 }

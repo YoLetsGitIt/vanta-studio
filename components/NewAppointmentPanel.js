@@ -18,6 +18,7 @@ import { formatTypeLength, offeredBy, priceBasis, priceFor, useAppointmentTypes,
 import Button, { CloseButton } from '@/components/ui/Button';
 import styles from './NewAppointmentPanel.module.css';
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
+import { formatAmount } from '@/lib/money.mjs';
 
 const DURATION_OPTIONS = [
   { label: '30 min',     value: 30 },
@@ -513,7 +514,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
     client: clientName ? [clientName, ageOf(clientMode === 'search' ? selectedClient?.dob : clientDob), clientMode === 'search' ? (selectedClient?.email || formatPhone(selectedClient?.phone)) : (clientEmail.trim() || formatPhone(clientPhone.trim()))].filter(Boolean).join(' · ') : null,
     appointment: [appointmentType && (isPiercing ? 'Piercing' : 'Tattoo'), artistName].filter(Boolean).join(' · ') || null,
     schedule: sectionDone.schedule ? [preset?.name, chosenDateTime?.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }), durationName, stationName].filter(Boolean).join(' · ') : null,
-    payment: depositMode ? [{ none: 'No deposit', later: stripeConnected ? 'Deposit to collect' : 'Deposit due later', paid: `Deposit paid${depositMethod ? ` by ${DEPOSIT_METHODS.find(m => m.value === depositMethod)?.phrase}` : ''}` }[depositMode] + (depositEnabled && deposit > 0 ? ` $${deposit.toFixed(2)}` : ''), quote > 0 ? `$${quote.toFixed(2)} quoted` : null].filter(Boolean).join(' · ') : null,
+    payment: depositMode ? [{ none: 'No deposit', later: stripeConnected ? 'Deposit to collect' : 'Deposit due later', paid: `Deposit paid${depositMethod ? ` by ${DEPOSIT_METHODS.find(m => m.value === depositMethod)?.phrase}` : ''}` }[depositMode] + (depositEnabled && deposit > 0 ? ` ${formatAmount(deposit, { short: false })}` : ''), quote > 0 ? `${formatAmount(quote, { short: false })} quoted` : null].filter(Boolean).join(' · ') : null,
   };
   const essentialsComplete = Boolean(clientName && artistId && bookingDate && startTime && durationMins && stationId && !artistConflict);
   // The station is picked automatically and the artist can come from the clicked slot, so
@@ -895,7 +896,7 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                       {presets.map(type => (
                         <button key={type.id} type="button" role="radio" aria-checked={presetId === type.id} onClick={() => pickPreset(type)} style={{ '--type-color': type.color }}>
                           <span className={styles.presetName}>{type.name}</span>
-                          <span className={styles.presetMeta}>{[formatTypeLength(type.duration_minutes), (() => { const p = artistId ? priceFor(type, artistRates[artistId], type.duration_minutes) : null; return p != null ? `$${p.toLocaleString('en-AU')}` : type.price_basis ? priceBasis(type.price_basis).short : type.price != null ? `$${Number(type.price).toLocaleString('en-AU')}` : null; })()].filter(Boolean).join(' · ')}</span>
+                          <span className={styles.presetMeta}>{[formatTypeLength(type.duration_minutes), (() => { const p = artistId ? priceFor(type, artistRates[artistId], type.duration_minutes) : null; return p != null ? formatAmount(p) : type.price_basis ? priceBasis(type.price_basis).short : type.price != null ? formatAmount(type.price) : null; })()].filter(Boolean).join(' · ')}</span>
                         </button>
                       ))}
                     </div>

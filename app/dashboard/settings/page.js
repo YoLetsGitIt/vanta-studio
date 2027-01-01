@@ -60,6 +60,12 @@ function defaultHours() {
   }));
 }
 
+// Every time zone the browser knows, for studios anywhere (after the common ones above).
+const LISTED_TIME_ZONES = new Set(['Australia/Sydney', 'Australia/Brisbane', 'Australia/Adelaide', 'Australia/Perth', 'Australia/Darwin', 'Australia/Hobart', 'Pacific/Auckland', 'Asia/Singapore', 'Asia/Tokyo', 'Asia/Seoul', 'Asia/Bangkok', 'Asia/Dubai', 'Europe/London', 'Europe/Paris', 'Europe/Helsinki', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Toronto', 'America/Vancouver', 'UTC']);
+const ALL_TIME_ZONES = (() => {
+  try { return Intl.supportedValuesOf('timeZone').filter(zone => !LISTED_TIME_ZONES.has(zone)); } catch { return []; }
+})();
+
 function formatCents(cents) {
   const dollars = (cents ?? 0) / 100;
   return dollars % 1 === 0 ? `$${dollars.toFixed(0)}` : `$${dollars.toFixed(2)}`;
@@ -1067,6 +1073,9 @@ export default function SettingsPage() {
                   <option value="America/Los_Angeles">Los Angeles (PST/PDT)</option>
                   <option value="America/Toronto">Toronto (EST/EDT)</option>
                   <option value="America/Vancouver">Vancouver (PST/PDT)</option>
+                </optgroup>
+                <optgroup label="All time zones">
+                  {ALL_TIME_ZONES.map(zone => <option key={zone} value={zone}>{zone.replace(/_/g, ' ').replace(/\//g, ' / ')}</option>)}
                 </optgroup>
                 <optgroup label="Other">
                   <option value="UTC">UTC</option>

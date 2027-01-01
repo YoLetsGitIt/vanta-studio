@@ -8,9 +8,10 @@ import { useRouter } from 'next/navigation';
 import { openBookingPanel } from '@/components/GlobalBookingPanel';
 import { PRACTICE_EVENT, PRACTICE_ID, STAGES, applyPractice, endPractice, practiceState, startPractice, updatePractice } from '@/lib/practice';
 import st from './PracticeCoach.module.css';
+import { formatAmount } from '@/lib/money.mjs';
 
 const when = iso => iso ? new Date(iso).toLocaleString('en-AU', { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : '';
-const money = n => `$${Number(n ?? 0).toFixed(2).replace(/\.00$/, '')}`;
+const money = n => formatAmount(n ?? 0);
 
 export default function PracticeCoach() {
   const router = useRouter();

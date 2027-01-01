@@ -10,8 +10,9 @@ import WeeklyAvailabilityGrid from '@/components/WeeklyAvailabilityGrid';
 import { getAvailabilityRequest, submitAvailability } from '@/lib/api';
 import { useFormLang } from '@/lib/useFormLang';
 import { tr } from '@/lib/form-i18n.mjs';
+import { formatAmount } from '@/lib/money.mjs';
 
-const money = n => `$${Number(n).toLocaleString('en-AU', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const money = n => formatAmount(n);
 const length = mins => {
   const h = Math.floor(mins / 60), m = mins % 60;
   // "3 h 30 min", as Studio writes a length everywhere.
