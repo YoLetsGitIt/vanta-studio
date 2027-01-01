@@ -70,12 +70,12 @@ export default function ClientAuthGate({ studioId, studioName, logoUrl, purpose 
       {logoUrl && <img src={logoUrl} alt={tr('{studio} logo', { studio: studioName })} style={{ maxHeight: 56, maxWidth: 200, objectFit: 'contain', alignSelf: 'flex-start' }} />}
       <p style={s.studioTag}>{studioName}</p>
       {onGuest ? <>
-        <h2 style={s.heading}>{purpose === 'booking' ? tr('Book with {studio}', { studio: studioName }) : tr('{studio} consent form', { studio: studioName })}</h2>
+        <h1 style={s.heading}>{purpose === 'booking' ? tr('Book with {studio}', { studio: studioName }) : tr('{studio} consent form', { studio: studioName })}</h1>
         <p style={s.muted}>{tr('No account needed. Continue as a guest, or sign in to save your details for next time.')}</p>
         <button type="button" disabled={busy} onClick={onGuest} style={{ ...s.btn, ...s.guestBtn, opacity: busy ? 0.6 : 1 }}>{tr('Continue as guest')}</button>
         <div style={s.divider}><span style={s.dividerLine} /><span>{tr('or sign in')}</span><span style={s.dividerLine} /></div>
       </> : <>
-        <h2 style={s.heading}>{mode === 'signup' ? tr('Create an account') : tr('Sign in')}</h2>
+        <h1 style={s.heading}>{mode === 'signup' ? tr('Create an account') : tr('Sign in')}</h1>
         <p style={s.muted}>
           {mode === 'signup'
             ? (purpose === 'booking' ? tr('{studio} needs you to create a Vanta account before requesting a booking.', { studio: studioName }) : tr('{studio} needs you to create a Vanta account before completing their consent form.', { studio: studioName }))
@@ -152,11 +152,11 @@ const s = {
   },
   muted: {
     margin: 0,
-    fontSize: '0.855rem', color: 'rgba(var(--ink-rgb), 0.5)', lineHeight: 1.6,
+    fontSize: '0.855rem', color: 'rgba(var(--ink-rgb), 0.62)', lineHeight: 1.6,
   },
   hint: {
     margin: 0,
-    fontSize: '0.78rem', color: 'rgba(var(--ink-rgb), 0.3)',
+    fontSize: '0.78rem', color: 'rgba(var(--ink-rgb), 0.62)',
   },
   form: {
     display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '0.5rem',
@@ -182,7 +182,7 @@ const s = {
   },
   divider: {
     display: 'flex', alignItems: 'center', gap: 12, marginTop: '0.5rem',
-    color: 'rgba(var(--ink-rgb), 0.45)', fontSize: '0.75rem',
+    color: 'rgba(var(--ink-rgb), 0.62)', fontSize: '0.75rem',
   },
   dividerLine: { flex: 1, height: 1, background: 'rgba(var(--ink-rgb), 0.12)' },
   linkBtn: {

@@ -52,7 +52,7 @@ function Inner() {
     finally { setSending(false); }
   }
 
-  if (loadError) return <div style={s.card}><p style={s.title}>{tr('This link doesn’t work')}</p><p style={s.sub}>{tr(loadError)}</p></div>;
+  if (loadError) return <div style={s.card}><h1 style={s.title}>{tr('This link doesn’t work')}</h1><p style={s.sub}>{tr(loadError)}</p></div>;
   if (!info) return <p style={s.msg}>{tr('Loading…')}</p>;
 
   const first = (info.client_name || '').trim().split(' ')[0];
@@ -125,11 +125,11 @@ function Inner() {
 export default function AvailabilityRequestPage() {
   useFormLang();
   return (
-    <div style={s.page} data-theme="light">
+    <main style={s.page} data-theme="light">
       <Suspense fallback={<p style={s.msg}>{tr('Loading…')}</p>}>
         <Inner />
       </Suspense>
-    </div>
+    </main>
   );
 }
 

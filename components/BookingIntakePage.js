@@ -553,29 +553,29 @@ function IntakeInner({ mode, onStyle }) {
     const zone = instantInfo?.timezone || studio.timezone;
     return (
       <div style={s.card} aria-live="polite">
-        {payment.state === 'checking' && <><h2 style={s.successTitle}>{payment.result === 'paid' ? tr('Confirming your booking…') : tr('One moment…')}</h2><p style={s.successSub}>{tr('This only takes a few seconds.')}</p></>}
+        {payment.state === 'checking' && <><h1 style={s.successTitle}>{payment.result === 'paid' ? tr('Confirming your booking…') : tr('One moment…')}</h1><p style={s.successSub}>{tr('This only takes a few seconds.')}</p></>}
         {payment.state === 'booked' && <>
           <div style={s.successIcon}>✓</div>
-          <h2 style={s.successTitle}>{tr('You’re booked in')}</h2>
+          <h1 style={s.successTitle}>{tr('You’re booked in')}</h1>
           <p style={s.successSub}>{payment.chosen_time && zone ? `${tr('{when} at {studio}.', { when: formatWhen(payment.chosen_time, zone), studio: studio.name })} ` : ''}{tr('Your deposit is paid and a confirmation is on its way to your email.')}</p>
         </>}
         {payment.state === 'waiting' && <>
           <div style={s.successIcon}>✓</div>
-          <h2 style={s.successTitle}>{tr('Payment received')}</h2>
+          <h1 style={s.successTitle}>{tr('Payment received')}</h1>
           <p style={s.successSub}>{tr('We’re confirming your booking now. You’ll get an email as soon as it’s done.')}</p>
         </>}
         {payment.state === 'processing' && <>
           <div style={s.successIcon}>✓</div>
-          <h2 style={s.successTitle}>{tr('Your bank payment is on its way')}</h2>
+          <h1 style={s.successTitle}>{tr('Your bank payment is on its way')}</h1>
           <p style={s.successSub}>{payment.chosen_time && zone ? `${tr('{when} at {studio} is held for you.', { when: formatWhen(payment.chosen_time, zone), studio: studio.name })} ` : `${tr('Your time is held for you.')} `}{tr('Bank payments can take a little while to arrive. You’ll get an email as soon as it has and you’re booked in.')}</p>
         </>}
         {payment.state === 'closed' && <>
-          <h2 style={s.successTitle}>{tr('This time is no longer held')}</h2>
+          <h1 style={s.successTitle}>{tr('This time is no longer held')}</h1>
           <p style={s.successSub}>{tr('The hold ran out before payment finished, so you haven’t been charged for it. Pick a time again to book.')}</p>
           <Button onClick={bookAgain}>{tr('Pick a time')}</Button>
         </>}
         {payment.state === 'released' && <>
-          <h2 style={s.successTitle}>{tr('Payment cancelled')}</h2>
+          <h1 style={s.successTitle}>{tr('Payment cancelled')}</h1>
           <p style={s.successSub}>{tr('You haven’t been charged and the time wasn’t booked. You can pick a time again whenever you’re ready.')}</p>
           <Button onClick={bookAgain}>{tr('Book again')}</Button>
         </>}
@@ -592,7 +592,7 @@ function IntakeInner({ mode, onStyle }) {
     return (
       <div style={s.card}>
         <div style={s.successIcon}>✓</div>
-        <h2 style={s.successTitle}>{tr('You\'re booked in!')}</h2>
+        <h1 style={s.successTitle}>{tr('You\'re booked in!')}</h1>
         <p style={s.successSub}>
           {artistBusy
             ? tr('{artist} is with another client right now and will see you when they’re done.', { artist: bookedArtist || tr('Your artist') })
@@ -607,7 +607,7 @@ function IntakeInner({ mode, onStyle }) {
     return (
       <div style={s.card}>
         <div style={s.successIcon}>✓</div>
-        <h2 style={s.successTitle}>{tr('You\'re on the list!')}</h2>
+        <h1 style={s.successTitle}>{tr('You\'re on the list!')}</h1>
         <p style={s.successSub}>{tr('Your booking request has been sent to {studio}. They’ll confirm your spot shortly.', { studio: studio.name })}</p>
       </div>
     );
@@ -776,7 +776,7 @@ function IntakeInner({ mode, onStyle }) {
                           padding: '0.55rem 0.75rem', border: 'none', cursor: 'pointer',
                           fontSize: '0.82rem', fontWeight: 600, fontFamily: 'inherit',
                           background: sizeUnit === u ? 'rgba(var(--ink-rgb), 0.15)' : 'transparent',
-                          color: sizeUnit === u ? 'var(--text)' : 'rgba(var(--ink-rgb), 0.4)',
+                          color: sizeUnit === u ? 'var(--text)' : 'rgba(var(--ink-rgb), 0.62)',
                         }}
                       >
                         {u}
@@ -804,7 +804,7 @@ function IntakeInner({ mode, onStyle }) {
                         border: `1px solid ${active ? 'rgba(var(--ink-rgb), 0.45)' : 'rgba(var(--ink-rgb), 0.1)'}`,
                         borderRadius: 8,
                         background: active ? 'rgba(var(--ink-rgb), 0.13)' : 'rgba(var(--ink-rgb), 0.05)',
-                        color: active ? 'var(--text)' : 'rgba(var(--ink-rgb), 0.55)',
+                        color: active ? 'var(--text)' : 'rgba(var(--ink-rgb), 0.62)',
                         fontSize: '0.85rem',
                         fontWeight: active ? 600 : 500,
                         cursor: 'pointer',
@@ -1055,7 +1055,7 @@ function ConsentFormField({ field, value, onChange }) {
                   padding: '0.45rem 1.2rem', borderRadius: 8,
                   border: `1px solid ${value === opt ? 'var(--cf-accent)' : 'rgba(var(--ink-rgb), 0.12)'}`,
                   background: value === opt ? 'var(--cf-accent-soft)' : 'rgba(var(--ink-rgb), 0.04)',
-                  color: value === opt ? 'var(--cf-accent)' : 'rgba(var(--ink-rgb), 0.5)',
+                  color: value === opt ? 'var(--cf-accent)' : 'rgba(var(--ink-rgb), 0.62)',
                   fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                 }}>{tr(opt)}</button>
             ))}
@@ -1236,11 +1236,11 @@ export default function BookingIntakePage({ mode = 'booking' }) {
   // The studio's form colours, once its details load.
   const [style, setStyle] = useState(null);
   return (
-    <div data-theme={formThemeMode(style)} style={{ ...s.page, ...formTheme(style, { card: '#ffffff', page: '#f6f5f2' }) }}>
+    <main data-theme={formThemeMode(style)} style={{ ...s.page, ...formTheme(style, { card: '#ffffff', page: '#f6f5f2' }) }}>
       <Suspense fallback={<BrandLoader />}>
         <IntakeInner mode={mode} onStyle={setStyle} />
       </Suspense>
-    </div>
+    </main>
   );
 }
 

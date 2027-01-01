@@ -268,7 +268,7 @@ function ConsentForm({ onStyle }) {
     return (
       <div style={s.card}>
         <div style={s.statusIcon}>✕</div>
-        <h2 style={s.heading}>{tr('Link unavailable')}</h2>
+        <h1 style={s.heading}>{tr('Link unavailable')}</h1>
         <p style={s.muted}>{tr(loadErr)}</p>
         <p style={s.hint}>{tr('Ask your studio for their consent QR code again.')}</p>
       </div>
@@ -279,7 +279,7 @@ function ConsentForm({ onStyle }) {
     return (
       <div style={s.card}>
         <div style={{ ...s.statusIcon, color: 'var(--color-success)' }}>✓</div>
-        <h2 style={s.heading}>{tr('Consent recorded')}</h2>
+        <h1 style={s.heading}>{tr('Consent recorded')}</h1>
         <p style={s.muted}>
           {trParts('Your consent has been recorded for {studio}.', { studio: <strong style={{ color: 'var(--text)' }}>{info.studio_name}</strong> })}
         </p>
@@ -303,7 +303,7 @@ function ConsentForm({ onStyle }) {
     <div style={s.card}>
       {info.logo_url && <img src={info.logo_url} alt={`${info.studio_name} logo`} style={{ maxHeight: 56, maxWidth: 200, objectFit: 'contain', display: 'block', marginBottom: '0.6rem' }} />}
       <p style={s.studioTag}>{info.studio_name}</p>
-      <h2 style={s.heading}>{tr('Consent form')}</h2>
+      <h1 style={s.heading}>{tr('Consent form')}</h1>
 
       <form onSubmit={handleSubmit} style={s.form}>
         {session ? <ClientAccountActions email={session.user?.email} /> : (
@@ -399,7 +399,7 @@ function ConsentForm({ onStyle }) {
               {isMinor && t.requires_minor_guardian && (
                 <div style={s.guardianBox}>
                   <p style={s.guardianTitle}>{tr('Parent / Guardian Consent Required')}</p>
-                  <p style={{ fontSize: '0.8rem', color: 'rgba(var(--ink-rgb), 0.55)', margin: '0 0 0.75rem', lineHeight: 1.55 }}>
+                  <p style={{ fontSize: '0.8rem', color: 'rgba(var(--ink-rgb), 0.62)', margin: '0 0 0.75rem', lineHeight: 1.55 }}>
                     {tr('The client is under 18. A parent or legal guardian must give their name and a photo of their ID, and sign below.')}
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
@@ -501,7 +501,7 @@ function ConsentFormField({ field, value, onChange }) {
                   padding: '0.4rem 1.1rem', borderRadius: 8, cursor: 'pointer',
                   border: `1px solid ${value === opt ? 'var(--cf-accent)' : 'rgba(var(--ink-rgb), 0.12)'}`,
                   background: value === opt ? 'var(--cf-accent-soft)' : 'rgba(var(--ink-rgb), 0.04)',
-                  color: value === opt ? 'var(--cf-accent)' : 'rgba(var(--ink-rgb), 0.45)',
+                  color: value === opt ? 'var(--cf-accent)' : 'rgba(var(--ink-rgb), 0.62)',
                   fontSize: '0.82rem', fontWeight: 600, fontFamily: 'inherit',
                 }}>{tr(opt)}</button>
             ))}
@@ -552,11 +552,11 @@ export default function ConsentPage() {
 
   const [style, setStyle] = useState(null);
   return (
-    <div data-theme={formThemeMode(style)} style={{ ...s.page, ...consentTheme(style) }}>
+    <main data-theme={formThemeMode(style)} style={{ ...s.page, ...consentTheme(style) }}>
       <Suspense fallback={<BrandLoader />}>
         <ConsentForm onStyle={setStyle} />
       </Suspense>
-    </div>
+    </main>
   );
 }
 
@@ -572,7 +572,7 @@ function ConsentSignaturePad({ onCapture }) {
       ariaLabel={tr('Draw your signature')}
       hint={tr('Draw your signature above')}
       clearText={tr('Clear')}
-      styles={{ wrap: s.sigWrap, canvas: s.sigCanvas, footer: s.sigFooter, hint: { fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.45)' }, clear: s.sigClear }}
+      styles={{ wrap: s.sigWrap, canvas: s.sigCanvas, footer: s.sigFooter, hint: { fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.62)' }, clear: s.sigClear }}
     />
   );
 }
@@ -609,17 +609,17 @@ const s = {
   },
   muted: {
     margin: 0,
-    fontSize: '0.855rem', color: 'rgba(var(--ink-rgb), 0.5)', lineHeight: 1.6,
+    fontSize: '0.855rem', color: 'rgba(var(--ink-rgb), 0.62)', lineHeight: 1.6,
   },
   hint: {
     margin: 0,
-    fontSize: '0.78rem', color: 'rgba(var(--ink-rgb), 0.3)',
+    fontSize: '0.78rem', color: 'rgba(var(--ink-rgb), 0.62)',
   },
   form: {
     display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '0.5rem',
   },
   label: {
-    fontSize: '0.77rem', fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.45)',
+    fontSize: '0.77rem', fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.62)',
     margin: 0,
   },
   input: {
@@ -674,7 +674,7 @@ const s = {
   },
   sigClear: {
     background: 'none', border: 'none', padding: '0.2rem 0.4rem',
-    fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.35)',
+    fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.62)',
     cursor: 'pointer', fontFamily: 'inherit',
   },
   guardianBox: {
@@ -698,6 +698,6 @@ const s = {
     margin: 0, fontSize: '0.8rem', color: 'var(--color-danger)',
   },
   expiry: {
-    margin: 0, fontSize: '0.7rem', color: 'rgba(var(--ink-rgb), 0.2)', textAlign: 'center',
+    margin: 0, fontSize: '0.7rem', color: 'rgba(var(--ink-rgb), 0.62)', textAlign: 'center',
   },
 };
