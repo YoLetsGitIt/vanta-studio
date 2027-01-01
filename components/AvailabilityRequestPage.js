@@ -59,7 +59,7 @@ function Inner() {
   const first = (info.client_name || '').trim().split(' ')[0];
   const header = (
     <div style={s.header}>
-      {info.studio_logo && <img src={info.studio_logo} alt={`${info.studio_name} logo`} style={s.logo} />}
+      {info.studio_logo && <img src={info.studio_logo} alt={tr('{studio} logo', { studio: info.studio_name })} style={s.logo} />}
       <span style={s.label}>{tr('Your booking request')}</span>
       <h1 style={s.studio}>{info.studio_name}</h1>
     </div>
