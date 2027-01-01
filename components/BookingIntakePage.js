@@ -546,6 +546,20 @@ function IntakeInner({ mode, onStyle }) {
     window.location.assign(returnURL(window.location.href));
   }
 
+  // After sending (or coming back from paying), focus moves to the result's heading so screen
+  // readers announce it: the form it replaced is gone.
+  useEffect(() => {
+    if (!done && !payment) return undefined;
+    const frame = requestAnimationFrame(() => {
+      const heading = document.querySelector('main h1');
+      if (!heading) return;
+      heading.setAttribute('tabindex', '-1');
+      heading.style.outline = 'none';
+      heading.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [done, payment]);
+
   if (!studioId) return <div style={s.card}><h1 style={s.successTitle}>{tr('Unable to load booking')}</h1><p style={s.successSub}>{tr('Invalid link — no studio ID.')}</p></div>;
   // A server that can't be reached isn't a bad link: say so, with a way to try again.
   if (studioErr) return (
