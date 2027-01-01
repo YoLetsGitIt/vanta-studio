@@ -7,7 +7,7 @@ import { addMonths, lastMonth, loadMonth, monthGrid, monthLabel, monthName, mont
 import { lang, tr, trn } from '@/lib/form-i18n.mjs';
 
 // Monday first. Korean and Chinese show one-character day names (월 화 수 / 一 二 三).
-const WEEKDAYS = { en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], ko: ['월', '화', '수', '목', '금', '토', '일'], zh: ['一', '二', '三', '四', '五', '六', '日'] };
+const WEEKDAYS = { en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], ko: ['월', '화', '수', '목', '금', '토', '일'], zh: ['一', '二', '三', '四', '五', '六', '日'], ja: ['月', '火', '水', '木', '金', '土', '日'] };
 
 // Instant booking on the studio's booking form: pick one of the studio's appointment
 // types, then a day on the month calendar, then one of the artist's open times that
@@ -125,7 +125,7 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
             </span>
           </div>
           <div>
-            <div style={st.weekdays} aria-hidden="true">{WEEKDAYS[lang()].map((w, i) => <span key={i}>{w}</span>)}</div>
+            <div style={st.weekdays} aria-hidden="true">{(WEEKDAYS[lang()] || WEEKDAYS.en).map((w, i) => <span key={i}>{w}</span>)}</div>
             <div role="group" aria-label={monthLabel(month)} aria-busy={loading} style={st.monthGrid}>
               {monthGrid(month).flat().map((date, i) => {
                 if (!date) return <span key={`blank-${i}`} />;

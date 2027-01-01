@@ -25,7 +25,7 @@ import { getStudioPublic, createWalkIn, createGuestStudioBooking, createWalkInBo
 import { COUNTRIES, detectCountry } from '@/lib/phoneCountries';
 import { formTheme, formThemeMode } from '@/lib/formTheme';
 import SignaturePad from '@/components/SignaturePad';
-import { msg, tr, trc } from '@/lib/form-i18n.mjs';
+import { gap, msg, tr, trc } from '@/lib/form-i18n.mjs';
 import { useFormLang } from '@/lib/useFormLang';
 
 // Saved in English; people see tr(value).
@@ -557,7 +557,7 @@ function IntakeInner({ mode, onStyle }) {
         {payment.state === 'booked' && <>
           <div aria-hidden="true" style={s.successIcon}>✓</div>
           <h1 style={s.successTitle}>{tr('You’re booked in')}</h1>
-          <p style={s.successSub}>{payment.chosen_time && zone ? `${tr('{when} at {studio}.', { when: formatWhen(payment.chosen_time, zone), studio: studio.name })} ` : ''}{tr('Your deposit is paid and a confirmation is on its way to your email.')}</p>
+          <p style={s.successSub}>{payment.chosen_time && zone ? `${tr('{when} at {studio}.', { when: formatWhen(payment.chosen_time, zone), studio: studio.name })}${gap()}` : ''}{tr('Your deposit is paid and a confirmation is on its way to your email.')}</p>
         </>}
         {payment.state === 'waiting' && <>
           <div aria-hidden="true" style={s.successIcon}>✓</div>
@@ -567,7 +567,7 @@ function IntakeInner({ mode, onStyle }) {
         {payment.state === 'processing' && <>
           <div aria-hidden="true" style={s.successIcon}>✓</div>
           <h1 style={s.successTitle}>{tr('Your bank payment is on its way')}</h1>
-          <p style={s.successSub}>{payment.chosen_time && zone ? `${tr('{when} at {studio} is held for you.', { when: formatWhen(payment.chosen_time, zone), studio: studio.name })} ` : `${tr('Your time is held for you.')} `}{tr('Bank payments can take a little while to arrive. You’ll get an email as soon as it has and you’re booked in.')}</p>
+          <p style={s.successSub}>{payment.chosen_time && zone ? `${tr('{when} at {studio} is held for you.', { when: formatWhen(payment.chosen_time, zone), studio: studio.name })}${gap()}` : `${tr('Your time is held for you.')}${gap()}`}{tr('Bank payments can take a little while to arrive. You’ll get an email as soon as it has and you’re booked in.')}</p>
         </>}
         {payment.state === 'closed' && <>
           <h1 style={s.successTitle}>{tr('This time is no longer held')}</h1>
@@ -870,7 +870,7 @@ function IntakeInner({ mode, onStyle }) {
                 />
               </Field>
               <p style={s.sectionHint}>
-                {tr('Which hours usually suit you each week?')}{' '}
+                {tr('Which hours usually suit you each week?')}{gap()}
                 {availabilityForArtist ? tr('Required, so your artist can send you times.') : field('availability_windows').required ? tr('Required.') : tr('Optional.')}
               </p>
               <WeeklyAvailabilityGrid value={availability} onChange={setAvailability} hours={studioHours} />
