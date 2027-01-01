@@ -950,7 +950,7 @@ function IntakeInner({ mode, onStyle }) {
                         style={{ accentColor: 'var(--cf-accent)', flexShrink: 0, marginTop: 2 }}
                       />
                       <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-                        {tr('I have read and agreed to the above')} <span style={{ color: 'var(--color-danger)' }}>*</span>
+                        {tr('I have read and agreed to the above')}{'\u00a0'}<span style={{ color: 'var(--color-danger)' }}>*</span>
                       </span>
                     </label>
 
@@ -970,12 +970,12 @@ function IntakeInner({ mode, onStyle }) {
                           )}
                           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                             <div>
-                              <label htmlFor={`guardian-name-${t.id}`} style={s.label}>{tr('Parent first name')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
+                              <label htmlFor={`guardian-name-${t.id}`} style={s.label}>{tr('Parent first name')}{'\u00a0'}<span style={{ color: 'var(--color-danger)' }}>*</span></label>
                               <input id={`guardian-name-${t.id}`} style={s.input} type="text" value={guardianFirst} required autoComplete="off"
                                 onChange={e => setGuardianFirst(e.target.value)} />
                             </div>
                             <div>
-                              <label htmlFor={`guardian-last-name-${t.id}`} style={s.label}>{tr('Parent last name')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
+                              <label htmlFor={`guardian-last-name-${t.id}`} style={s.label}>{tr('Parent last name')}{'\u00a0'}<span style={{ color: 'var(--color-danger)' }}>*</span></label>
                               <input id={`guardian-last-name-${t.id}`} style={s.input} type="text" value={guardianLast} required autoComplete="off"
                                 onChange={e => setGuardianLast(e.target.value)} />
                             </div>
@@ -984,7 +984,7 @@ function IntakeInner({ mode, onStyle }) {
                             <PhotoIdField label={tr('Parent photo ID')} hint={tr('A clear photo of the parent or guardian’s driver’s licence, passport or other photo ID. Only the studio can see it.')} required value={guardianId} onChange={setGuardianId} labelStyle={s.label} />
                           </div>
                           <div data-need={`guardian-sign-${t.id}`}>
-                            <label style={s.label}>{tr('Parent signature')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
+                            <label style={s.label}>{tr('Parent signature')}{'\u00a0'}<span style={{ color: 'var(--color-danger)' }}>*</span></label>
                             <IntakeSignaturePad label={tr('Parent signature')} onCapture={blob => setTemplateGuardianSigBlob(t.id, blob)} />
                           </div>
                         </div>
@@ -993,7 +993,7 @@ function IntakeInner({ mode, onStyle }) {
 
                     {t.requires_signature && (
                       <div data-need={`sign-${t.id}`}>
-                        <label style={s.label}>{isMinor ? tr('Client signature') : tr('Signature')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
+                        <label style={s.label}>{isMinor ? tr('Client signature') : tr('Signature')}{'\u00a0'}<span style={{ color: 'var(--color-danger)' }}>*</span></label>
                         <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 0 0.4rem', lineHeight: 1.5 }}>{tr('By signing, I agree that my electronic signature is legally binding and I consent to sign this form electronically.')}</p>
                         <IntakeSignaturePad label={isMinor ? tr('Client signature') : tr('Signature')} onCapture={blob => setTemplateSigBlob(t.id, blob)} />
                       </div>
@@ -1125,7 +1125,7 @@ function IntakeSignaturePad({ onCapture, label = tr('Client signature') }) {
 }
 
 function Required() {
-  return <span aria-hidden="true" style={{ color: 'var(--color-danger)', marginLeft: 3 }}>*</span>;
+  return <span aria-hidden="true" style={{ color: 'var(--color-danger)', marginLeft: 3 }}>{'\u2060'}*</span>;
 }
 
 // Walk-ins pick their artist from a custom dropdown, not a native <select>: on some
