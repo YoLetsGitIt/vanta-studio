@@ -7,7 +7,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
 const email = 'alexandra.montgomery@example.test';
 const template = { id: 'tmpl-1', name: 'Tattoo consent', updated_at: '2026-01-01T00:00:00Z', fields: [{ id: 'f_well', type: 'yesno', label: 'Are you feeling well today?' }, { id: 'f_meds', type: 'text', label: 'Medications' }] };
 // Signed with no booking, so it carries no client_email from a booking join.
-const sub = { id: 'sub-1', template_id: 'tmpl-1', template_name: 'Tattoo consent', signer_name: 'Alexandra Montgomery-Williams', submitted_at: '2026-11-03T05:00:00Z', answers: { f_well: 'Yes', f_meds: 'None', __agreed__: 'true' }, client_signature_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' };
+const sub = { id: 'sub-1', template_id: 'tmpl-1', template_name: 'Tattoo consent', signer_name: 'Alexandra Montgomery-Williams', submitted_at: `${new Date().getFullYear()}-01-01T05:00:00Z`, answers: { f_well: 'Yes', f_meds: 'None', __agreed__: 'true' }, client_signature_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' };
 (async () => {
   const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {
@@ -30,7 +30,8 @@ const sub = { id: 'sub-1', template_id: 'tmpl-1', template_name: 'Tattoo consent
       assert.ok(await panel.getByText('Consented', { exact: true }).count() >= 1);
       assert.equal(await panel.getByRole('button', { name: 'Send link' }).count(), 0, 'no send link for a consented client');
       // Each signed form is one row (name and signing date); answers show once opened.
-      await panel.getByText(/Signed 3 Nov(?! 20)/).waitFor();
+      // Signed this year (dated 1 January so it stays this year whenever the test runs), so no year is shown.
+      await panel.getByText(/Signed 1 Jan(?! 20)/).waitFor();
       assert.equal(await panel.getByText('Are you feeling well today?', { exact: true }).count(), 0, 'answers hidden until opened');
       await panel.getByRole('button', { name: /Tattoo consent/ }).first().click();
       // The completed form, with the form's own question labels.
