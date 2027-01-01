@@ -921,5 +921,10 @@ textarea {
   html[data-public-form] textarea { font-size: 16px !important; }
 }
 /* Tick boxes on client forms are big enough to tap. */
+/* Client forms: a very long studio or artist name with no spaces breaks onto the next line
+   instead of pushing the page sideways. Ordinary words never break. */
+html[data-public-form] main { overflow-wrap: anywhere; }
+/* Korean breaks lines at spaces, not in the middle of a word (자동으로, not 자 / 동으로). */
+html[data-public-form]:lang(ko) main { word-break: keep-all; }
 html[data-public-form] input[type="checkbox"],
 html[data-public-form] input[type="radio"] { min-width: 18px; min-height: 18px; }
