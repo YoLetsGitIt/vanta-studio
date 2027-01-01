@@ -55,7 +55,7 @@ const s = {
   wrap: { display: 'grid', gap: 6 },
   label: { fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)' },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
-  chip: { minHeight: 36, padding: '6px 12px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--bg-input)', color: 'var(--text)', font: 'inherit', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' },
+  chip: { minHeight: 36, padding: '6px 12px', borderRadius: 999, borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--border)', background: 'var(--bg-input)', color: 'var(--text)', font: 'inherit', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' },
   on: { background: 'var(--accent)', color: 'var(--accent-contrast)', borderColor: 'var(--accent)' },
   more: { minHeight: 36, padding: '6px 10px', border: 0, background: 'none', color: 'var(--text-muted)', font: 'inherit', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3 },
 };

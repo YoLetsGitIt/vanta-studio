@@ -76,13 +76,13 @@ export default function ChangeArtistModal({ booking, onClose, onChanged }) {
 
 const s = {
   list: { display: 'flex', flexDirection: 'column', gap: '0.4rem' },
-  row: { display: 'flex', alignItems: 'center', gap: '0.7rem', width: '100%', minHeight: 48, padding: '0.5rem 0.75rem', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg-base)', color: 'var(--text)', font: 'inherit', textAlign: 'left', cursor: 'pointer' },
+  row: { display: 'flex', alignItems: 'center', gap: '0.7rem', width: '100%', minHeight: 48, padding: '0.5rem 0.75rem', borderRadius: 10, borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--border)', background: 'var(--bg-base)', color: 'var(--text)', font: 'inherit', textAlign: 'left', cursor: 'pointer' },
   rowOn: { borderColor: 'var(--accent)', background: 'var(--accent-tint)' },
   rowOff: { opacity: 0.55, cursor: 'not-allowed' },
   avatar: { width: 30, height: 30, borderRadius: '50%', flexShrink: 0, objectFit: 'cover', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-chip)', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-dim)' },
   name: { flex: 1, minWidth: 0, fontSize: '0.95rem', fontWeight: 600 },
   note: { fontSize: '0.8rem', color: 'var(--text-muted)' },
-  radio: { width: 16, height: 16, borderRadius: '50%', border: '2px solid var(--text-ghost)', flexShrink: 0 },
+  radio: { width: 16, height: 16, borderRadius: '50%', borderWidth: '2px', borderStyle: 'solid', borderColor: 'var(--text-ghost)', flexShrink: 0 },
   radioOn: { borderColor: 'var(--accent)', background: 'var(--accent)', boxShadow: 'inset 0 0 0 3px var(--bg-card)' },
   empty: { margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' },
   label: { display: 'block', margin: '1rem 0 0.35rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text)' },

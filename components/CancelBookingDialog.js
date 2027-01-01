@@ -101,6 +101,6 @@ const st = {
   list: { margin: '0 0 16px', padding: '0 0 0 1.1em', display: 'grid', gap: 6 },
   item: { fontSize: 14, lineHeight: 1.5, color: 'var(--text-secondary)' },
   reasons: { display: 'flex', flexWrap: 'wrap', gap: 6, margin: '0 0 12px' },
-  reason: { minHeight: 36, padding: '0 12px', borderRadius: 999, border: '1px solid var(--border-strong)', background: 'transparent', color: 'var(--text-secondary)', font: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer', touchAction: 'manipulation' },
+  reason: { minHeight: 36, padding: '0 12px', borderRadius: 999, borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--border-strong)', background: 'transparent', color: 'var(--text-secondary)', font: 'inherit', fontSize: 13, fontWeight: 500, cursor: 'pointer', touchAction: 'manipulation' },
   reasonOn: { background: 'var(--text)', color: 'var(--bg-base)', borderColor: 'var(--text)' },
 };

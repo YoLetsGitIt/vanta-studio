@@ -89,11 +89,11 @@ const m = {
   group: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
   option: {
     display: 'flex', alignItems: 'center', gap: '0.75rem', width: '100%', minHeight: 48,
-    padding: '0.75rem 1rem', borderRadius: 12, border: '1px solid var(--border)',
+    padding: '0.75rem 1rem', borderRadius: 12, borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--border)',
     background: 'var(--bg-input)', color: 'var(--text)', fontSize: '1rem', fontWeight: 600,
     fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer',
   },
   optionOn: { borderColor: 'var(--accent)', boxShadow: 'inset 0 0 0 1px var(--accent)' },
-  dot: { width: 18, height: 18, borderRadius: '50%', border: '2px solid var(--text-muted)', flexShrink: 0, boxSizing: 'border-box' },
+  dot: { width: 18, height: 18, borderRadius: '50%', borderWidth: '2px', borderStyle: 'solid', borderColor: 'var(--text-muted)', flexShrink: 0, boxSizing: 'border-box' },
   dotOn: { borderColor: 'var(--accent)', borderWidth: 5 },
 };

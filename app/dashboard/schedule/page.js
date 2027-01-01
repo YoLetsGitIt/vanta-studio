@@ -1738,7 +1738,7 @@ const s = {
   todayBtn: {
     marginRight: '0.5rem',
     background: 'transparent',
-    border: '1px solid var(--border-strong)',
+    borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--border-strong)',
     borderRadius: 8,
     color: 'var(--text)',
     fontSize: '0.82rem',
