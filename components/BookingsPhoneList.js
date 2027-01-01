@@ -83,7 +83,7 @@ export default function BookingsPhoneList({
           {filters.map(f => {
             const on = activeFilter === f.value;
             return (
-              <button key={f.value} type="button" role="tab" aria-selected={on} aria-pressed={on} className={styles.tab} onClick={() => onFilter(f.value)}>
+              <button key={f.value} type="button" role="tab" aria-selected={on} className={styles.tab} onClick={() => onFilter(f.value)}>
                 {f.label ?? t(f.tKey)}
                 {counts[f.value] ? <> <span className={styles.tabCount}>{counts[f.value]}</span></> : null}
               </button>

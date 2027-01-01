@@ -996,7 +996,6 @@ export default function SettingsPage() {
                   key={tb.id}
                   role="tab"
                   aria-selected={tab === tb.id}
-                  aria-pressed={tab === tb.id}
                   title={tb.hint}
                   data-tour-settings-tab={tb.id}
                   onMouseDown={e => e.preventDefault()}
