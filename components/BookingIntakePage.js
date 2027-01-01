@@ -1271,7 +1271,7 @@ export default function BookingIntakePage({ mode = 'booking' }) {
 
 const s = {
   page: {
-    minHeight: '100vh',
+    minHeight: '100dvh', // the visible height on phones, so a short form doesn't scroll under the browser bar
     background: 'var(--cf-page)',
     display: 'flex',
     alignItems: 'flex-start',

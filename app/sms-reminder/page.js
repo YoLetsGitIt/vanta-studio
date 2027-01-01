@@ -61,7 +61,7 @@ export default function SMSReminderPage() {
 
 // The same card as the other client pages (booking link, consent, availability).
 const s = {
-  page: { minHeight: '100vh', background: 'var(--bg-base)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '2rem 1rem 4rem', fontFamily: 'var(--font-body, system-ui, sans-serif)' },
+  page: { minHeight: '100dvh', background: 'var(--bg-base)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '2rem 1rem 4rem', fontFamily: 'var(--font-body, system-ui, sans-serif)' },
   card: { width: '100%', maxWidth: 520, background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 16, padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', boxSizing: 'border-box', color: 'var(--text)' },
   title: { fontSize: '1.5rem', fontWeight: 700, margin: 0, letterSpacing: '-0.02em', lineHeight: 1.25 },
   subtitle: { fontSize: '1.05rem', fontWeight: 700, margin: 0 },
