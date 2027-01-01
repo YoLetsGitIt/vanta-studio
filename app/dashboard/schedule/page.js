@@ -782,7 +782,10 @@ function DayView({ date, showAll, setShowAll }) {
                     key={b.bookingId}
                     className="studio-day-block"
                     data-booking-id={b.bookingId}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => actions.openDetail(b)}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); actions.openDetail(b); } }}
                     style={{
                       ...s.block, top, height, zIndex: 1,
                       left: `calc(4px + (100% - 8px) * ${b.lane} / ${b.lanes})`,
