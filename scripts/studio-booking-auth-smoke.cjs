@@ -243,7 +243,10 @@ async function signIn(page) {
       }
       assert.equal(await nameValue(page), details.missing.includes('Full name') ? '' : details.name);
       assert.equal(await (await page.locator('select[autocomplete^="bday-"]').evaluateAll(s => s.map(x => x.value)).then(([d, m, y]) => d && m && y ? `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : '')), details.missing.includes('Date of birth') ? '' : '1990-01-01');
-      assert.equal(await page.locator('input[type="tel"]').inputValue(), details.missing.includes('Phone') ? '' : details.phone.startsWith('+61') ? '400123456' : details.phone);
+      // A saved number shows as its country and the local number (every country is listed).
+      const saved = details.missing.includes('Phone') ? null : { '+61': 'AU', '+93': 'AF' }[details.phone.slice(0, 3)];
+      assert.equal(await page.locator('input[type="tel"]').inputValue(), saved ? details.phone.slice(3) : '');
+      if (saved) assert.equal(await page.getByRole('combobox', { name: 'Phone country code' }).inputValue(), saved);
       assert.equal(await page.locator('input[type="email"]').inputValue(), user.email);
       if (details.missing.includes('Full name')) await fillName(page, details.name);
       if (details.missing.includes('Date of birth')) await fillDob(page, '1990-01-01');
