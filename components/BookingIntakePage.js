@@ -555,17 +555,17 @@ function IntakeInner({ mode, onStyle }) {
       <div style={s.card} aria-live="polite">
         {payment.state === 'checking' && <><h1 style={s.successTitle}>{payment.result === 'paid' ? tr('Confirming your booking…') : tr('One moment…')}</h1><p style={s.successSub}>{tr('This only takes a few seconds.')}</p></>}
         {payment.state === 'booked' && <>
-          <div style={s.successIcon}>✓</div>
+          <div aria-hidden="true" style={s.successIcon}>✓</div>
           <h1 style={s.successTitle}>{tr('You’re booked in')}</h1>
           <p style={s.successSub}>{payment.chosen_time && zone ? `${tr('{when} at {studio}.', { when: formatWhen(payment.chosen_time, zone), studio: studio.name })} ` : ''}{tr('Your deposit is paid and a confirmation is on its way to your email.')}</p>
         </>}
         {payment.state === 'waiting' && <>
-          <div style={s.successIcon}>✓</div>
+          <div aria-hidden="true" style={s.successIcon}>✓</div>
           <h1 style={s.successTitle}>{tr('Payment received')}</h1>
           <p style={s.successSub}>{tr('We’re confirming your booking now. You’ll get an email as soon as it’s done.')}</p>
         </>}
         {payment.state === 'processing' && <>
-          <div style={s.successIcon}>✓</div>
+          <div aria-hidden="true" style={s.successIcon}>✓</div>
           <h1 style={s.successTitle}>{tr('Your bank payment is on its way')}</h1>
           <p style={s.successSub}>{payment.chosen_time && zone ? `${tr('{when} at {studio} is held for you.', { when: formatWhen(payment.chosen_time, zone), studio: studio.name })} ` : `${tr('Your time is held for you.')} `}{tr('Bank payments can take a little while to arrive. You’ll get an email as soon as it has and you’re booked in.')}</p>
         </>}
@@ -591,7 +591,7 @@ function IntakeInner({ mode, onStyle }) {
   if (done && walkIn) {
     return (
       <div style={s.card}>
-        <div style={s.successIcon}>✓</div>
+        <div aria-hidden="true" style={s.successIcon}>✓</div>
         <h1 style={s.successTitle}>{tr('You\'re booked in!')}</h1>
         <p style={s.successSub}>
           {artistBusy
@@ -606,7 +606,7 @@ function IntakeInner({ mode, onStyle }) {
   if (done) {
     return (
       <div style={s.card}>
-        <div style={s.successIcon}>✓</div>
+        <div aria-hidden="true" style={s.successIcon}>✓</div>
         <h1 style={s.successTitle}>{tr('You\'re on the list!')}</h1>
         <p style={s.successSub}>{tr('Your booking request has been sent to {studio}. They’ll confirm your spot shortly.', { studio: studio.name })}</p>
       </div>
@@ -888,7 +888,7 @@ function IntakeInner({ mode, onStyle }) {
                   {photoPreviews.map((url, i) => (
                     <div key={i} style={s.photoThumb}>
                       <img src={url} alt="" style={s.thumbImg} />
-                      <button type="button" aria-label={tr('Remove reference photo {n}', { n: i + 1 })} style={s.thumbRemove} onClick={() => removePhoto(i)}>✕</button>
+                      <button type="button" aria-label={tr('Remove reference photo {n}', { n: i + 1 })} style={s.thumbRemove} onClick={() => removePhoto(i)}><span aria-hidden="true" style={s.thumbRemoveDot}>✕</span></button>
                     </div>
                   ))}
                 </div>
@@ -972,7 +972,7 @@ function IntakeInner({ mode, onStyle }) {
                       <div data-need={`sign-${t.id}`}>
                         <label style={s.label}>{isMinor ? tr('Client signature') : tr('Signature')} <span style={{ color: 'var(--color-danger)' }}>*</span></label>
                         <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0 0 0.4rem', lineHeight: 1.5 }}>{tr('By signing, I agree that my electronic signature is legally binding and I consent to sign this form electronically.')}</p>
-                        <IntakeSignaturePad onCapture={blob => setTemplateSigBlob(t.id, blob)} />
+                        <IntakeSignaturePad label={isMinor ? tr('Client signature') : tr('Signature')} onCapture={blob => setTemplateSigBlob(t.id, blob)} />
                       </div>
                     )}
                   </Section>
@@ -1094,7 +1094,7 @@ function IntakeSignaturePad({ onCapture, label = tr('Client signature') }) {
       ariaLabel={tr('{label}: draw using a pointer or touch', { label })}
       hint={tr('Draw your signature above')}
       clearText={tr('Clear')}
-      clearAriaLabel={`Clear ${label.toLowerCase()}`}
+      clearAriaLabel={tr('Clear {label}', { label: label.toLowerCase() })}
       ink={c => getComputedStyle(c).getPropertyValue('--cf-accent').trim() || '#d5d0c7'}
       styles={{ wrap: s.sigWrap, canvas: s.sigCanvas, footer: s.sigFooter, hint: s.sigHint, clear: s.sigClear }}
     />
@@ -1368,7 +1368,9 @@ const s = {
   photoGrid: { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' },
   photoThumb: { position: 'relative', width: 72, height: 72, borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(var(--ink-rgb), 0.1)' },
   thumbImg: { width: '100%', height: '100%', objectFit: 'cover' },
-  thumbRemove: { position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: '50%', background: 'rgba(0,0,0,0.65)', border: 'none', color: '#fff', fontSize: '0.65rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 },
+  // A 26px tap area in the corner around the same 18px dot.
+  thumbRemove: { position: 'absolute', top: 0, right: 0, width: 26, height: 26, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 },
+  thumbRemoveDot: { width: 18, height: 18, borderRadius: '50%', background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   nameRow: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.9rem' },
   blocker: {
     display: 'flex', alignItems: 'flex-start', gap: '0.6rem', padding: '0.75rem 0.85rem', borderRadius: 12,

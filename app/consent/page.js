@@ -267,7 +267,7 @@ function ConsentForm({ onStyle }) {
   if (loadErr) {
     return (
       <div style={s.card}>
-        <div style={s.statusIcon}>✕</div>
+        <div aria-hidden="true" style={s.statusIcon}>✕</div>
         <h1 style={s.heading}>{tr('Link unavailable')}</h1>
         <p style={s.muted}>{tr(loadErr)}</p>
         <p style={s.hint}>{tr('Ask your studio for their consent QR code again.')}</p>
@@ -278,7 +278,7 @@ function ConsentForm({ onStyle }) {
   if (done && info) {
     return (
       <div style={s.card}>
-        <div style={{ ...s.statusIcon, color: 'var(--color-success)' }}>✓</div>
+        <div aria-hidden="true" style={{ ...s.statusIcon, color: 'var(--color-success)' }}>✓</div>
         <h1 style={s.heading}>{tr('Consent recorded')}</h1>
         <p style={s.muted}>
           {trParts('Your consent has been recorded for {studio}.', { studio: <strong style={{ color: 'var(--text)' }}>{info.studio_name}</strong> })}
