@@ -1,8 +1,8 @@
 'use client';
 
-// One search box for clients and bookings, from anywhere in Studio: ⌘K (Ctrl+K), or the
-// magnifier on a phone. Type a name, email or phone; pick a client to open them, or a
-// booking to open its panel.
+// One search box for clients and bookings, from anywhere in Studio on a computer: ⌘K
+// (Ctrl+K). Type a name, email or phone; pick a client to open them, or a booking to open
+// its panel.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getStudioClients, listStudioBookings } from '@/lib/api';
@@ -10,9 +10,6 @@ import { openBookingPanel } from '@/components/GlobalBookingPanel';
 import { displayStatusOf, statusColors, statusLabel } from '@/lib/status';
 import { formatPhone } from '@/lib/format';
 import styles from './GlobalSearch.module.css';
-
-export const OPEN_SEARCH_EVENT = 'vanta:open-search';
-export const openSearch = () => window.dispatchEvent(new Event(OPEN_SEARCH_EVENT));
 
 function when(b) {
   const at = b.chosen_time || b.proposed_time_primary;
@@ -32,15 +29,13 @@ export default function GlobalSearch() {
   const inputRef = useRef(null);
   const dialogRef = useRef(null);
 
-  // ⌘K / Ctrl+K anywhere; the sidebar button and the phone magnifier send OPEN_SEARCH_EVENT.
+  // ⌘K / Ctrl+K anywhere.
   useEffect(() => {
     const onKey = e => {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setOpen(v => !v); }
     };
-    const onOpen = () => setOpen(true);
     window.addEventListener('keydown', onKey);
-    window.addEventListener(OPEN_SEARCH_EVENT, onOpen);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener(OPEN_SEARCH_EVENT, onOpen); };
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   useEffect(() => {

@@ -113,17 +113,20 @@ const confirmed = [
       await nb.getByText(/Mia Carter/).first().waitFor();
       if (shots) await page.screenshot({ path: `${shots}/dtf-book-again-${width}.png` });
 
-      // ── One search box: Ctrl+K, type, Enter opens the client.
+      // ── Search on a computer: Ctrl+K, type, Enter opens the client. Phones have no search.
       await page.goto(`${base}/dashboard/schedule`, { waitUntil: 'networkidle' });
-      if (phone) await page.getByRole('button', { name: 'Search clients and bookings' }).click();
-      else await page.keyboard.press('Control+k');
-      const search = page.getByRole('dialog', { name: 'Search clients and bookings' });
-      await search.waitFor();
-      await search.getByRole('combobox').fill('mia');
-      await search.getByRole('option', { name: /Mia Carter/ }).first().waitFor();
-      if (shots) await page.screenshot({ path: `${shots}/dtf-search-${width}.png` });
-      await search.getByRole('combobox').press('Enter');
-      await page.waitForURL(/\/dashboard\/clients\?client=client-mia/);
+      if (phone) {
+        assert.equal(await page.getByRole('button', { name: 'Search clients and bookings' }).count(), 0, 'no search on a phone');
+      } else {
+        await page.keyboard.press('Control+k');
+        const search = page.getByRole('dialog', { name: 'Search clients and bookings' });
+        await search.waitFor();
+        await search.getByRole('combobox').fill('mia');
+        await search.getByRole('option', { name: /Mia Carter/ }).first().waitFor();
+        if (shots) await page.screenshot({ path: `${shots}/dtf-search-${width}.png` });
+        await search.getByRole('combobox').press('Enter');
+        await page.waitForURL(/\/dashboard\/clients\?client=client-mia/);
+      }
 
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'No sideways scroll');
       assert.deepEqual(errors, []);

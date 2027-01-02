@@ -55,51 +55,24 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       await page.getByRole('radio', { name: 'Send deposit link' }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'No sideways scroll');
 
-      // The computer sidebar is the calendar and Needs action, as before 25 December: no New
-      // booking, Walk-in now or Search there (New booking is a free time on the schedule).
+      // As before 25 December: the computer sidebar has no New booking, Walk-in now or search
+      // box (New booking is a free time on the schedule). On a phone the top bar has + New and
+      // no search, and More has Needs action and the menu, with no desk buttons.
       await page.goto(`${base}/dashboard/clients`, { waitUntil: 'networkidle' });
       if (width >= 800) {
         const sidebar = page.locator('.studio-dashboard-sidebar');
         await sidebar.getByRole('link', { name: 'Schedule' }).first().waitFor();
         assert.equal(await sidebar.getByRole('button', { name: /^(New booking|Walk-in now|Search)/ }).count(), 0, 'sidebar has no desk buttons or search box');
-        assert.deepEqual(errors, []);
-        console.log(`PASS new booking at the desk ${width}px`);
-        await context.close();
-        continue;
+      } else {
+        const header = page.locator('.studio-mobile-header');
+        await header.getByRole('button', { name: 'New booking', exact: true }).waitFor();
+        assert.equal(await header.getByRole('button', { name: /Search/ }).count(), 0, 'no search in the phone top bar');
+        await page.getByRole('button', { name: /More/ }).last().click();
+        const more = page.getByRole('dialog', { name: 'More', exact: true });
+        await more.getByRole('link', { name: 'Artists' }).first().waitFor();
+        assert.equal(await more.getByRole('button', { name: /^(New booking|Walk-in now)$/ }).count(), 0, 'no desk buttons in More');
       }
-
-      // Walk-in now: on a phone, from the More sheet, started in one step, then a QR for the
-      // client to sign the consent form on their phone. The client is found in the client
-      // list, or added new.
-      let walkInBody = null;
-      await context.route(/\/studio\/me\/bookings\/walkin-now$/, r => { walkInBody = r.request().postDataJSON(); return r.fulfill({ status: 201, json: { id: 'w1', artist_id: 'artist-2', artist_name: 'Jamie Lee', consent_url: 'https://vanta.tattoo/consent?token=abc' } }); });
-      await page.getByRole('button', { name: /More/ }).last().click();
-      await page.getByRole('button', { name: 'Walk-in now' }).first().click();
-      const dlg = page.getByRole('dialog', { name: 'Walk-in now' });
-      // Someone new: typed into the client search, then added with what was typed as their name.
-      await dlg.getByLabel('Client', { exact: true }).fill('Zoe Walk');
-      await dlg.getByRole('button', { name: '+ Add “Zoe Walk” as a new client' }).click();
-      assert.equal(await dlg.getByLabel('Client name').inputValue(), 'Zoe Walk');
-      await dlg.getByLabel('Email').fill('zoe@example.test');
-      await dlg.getByRole('combobox', { name: 'Phone country code' }).waitFor();
-      await dlg.getByRole('button', { name: 'Start walk-in' }).click();
-      const done = page.getByRole('dialog', { name: 'Walk-in started' });
-      await done.getByText(/Zoe is in with Jamie Lee from now/).waitFor();
-      await done.getByRole('img', { name: 'QR code for the consent form' }).waitFor();
-      assert.deepEqual({ name: walkInBody.name, email: walkInBody.email, artist: walkInBody.artist_id }, { name: 'Zoe Walk', email: 'zoe@example.test', artist: '' });
-      await done.getByRole('button', { name: 'Done' }).click();
-
-      // A regular: found in the client list, and their details come with them.
-      await page.getByRole('button', { name: /More/ }).last().click();
-      await page.getByRole('button', { name: 'Walk-in now' }).first().click();
-      await dlg.getByLabel('Client', { exact: true }).fill('alexandra');
-      await dlg.getByRole('button', { name: /^Alexandra Montgomery-Williams/ }).click();
-      await dlg.getByText('alexandra.montgomery@example.test · 0412 345 678').waitFor();
-      assert.equal(await dlg.getByLabel('Email').count(), 0, 'their email is already on file');
-      await dlg.getByRole('button', { name: 'Start walk-in' }).click();
-      await done.getByText(/Alexandra is in with Jamie Lee from now/).waitFor();
-      assert.deepEqual({ name: walkInBody.name, email: walkInBody.email, phone: walkInBody.phone }, { name: 'Alexandra Montgomery-Williams', email: 'alexandra.montgomery@example.test', phone: '+61412345678' });
-      await done.getByRole('button', { name: 'Done' }).click();
+      assert.equal(await page.getByRole('button', { name: 'Walk-in now' }).count(), 0, 'no Walk-in now anywhere');
       assert.deepEqual(errors, []);
       console.log(`PASS new booking at the desk ${width}px`);
       await context.close();

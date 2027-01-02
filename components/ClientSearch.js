@@ -1,8 +1,8 @@
 'use client';
 
 // One box to find a client: type a name, email or phone, pick a match, or add what was typed
-// as a new client. New booking and Walk-in now both use it. The query is the parent's
-// (so it can clear it); matches come from the studio's client list.
+// as a new client, in New booking. The query is the parent's (so it can clear it); matches
+// come from the studio's client list.
 import { useId, useMemo, useState } from 'react';
 import { formatPhone, ageFromDob } from '@/lib/format';
 
