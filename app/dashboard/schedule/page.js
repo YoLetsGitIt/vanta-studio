@@ -1252,7 +1252,7 @@ function useWeekEntries(date, refreshKey, enabled = true) {
 
 const dayKeyOf = e => localDateKey(new Date(e.chosenTime));
 
-// An empty week says what to do: New booking (the same as the ＋ and the sidebar button).
+// An empty week says what to do: New booking (the same as a free time, or the phone's ＋).
 function EmptyWeekNote({ date }) {
   const { t } = useLanguage();
   const [refreshKey, setRefreshKey] = useState(0);

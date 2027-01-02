@@ -1,8 +1,8 @@
 'use client';
 
-// One search box for clients and bookings, from anywhere in Studio: ⌘K (Ctrl+K), the
-// Search button in the sidebar, or the magnifier on a phone. Type a name, email or phone;
-// pick a client to open them, or a booking to open its panel.
+// One search box for clients and bookings, from anywhere in Studio: ⌘K (Ctrl+K), or the
+// magnifier on a phone. Type a name, email or phone; pick a client to open them, or a
+// booking to open its panel.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getStudioClients, listStudioBookings } from '@/lib/api';
@@ -139,18 +139,5 @@ export default function GlobalSearch() {
         <p className={styles.keys} aria-hidden="true">↑ ↓ to move · Enter to open · Esc to close</p>
       </div>
     </dialog>
-  );
-}
-
-/** The sidebar's Search button (⌘K on a Mac, Ctrl K elsewhere). */
-export function SearchTrigger() {
-  const [mac, setMac] = useState(true);
-  useEffect(() => { setMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '')); }, []);
-  return (
-    <button type="button" className={styles.trigger} onClick={openSearch} aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'}>
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-      <span>Search</span>
-      <kbd aria-hidden="true">{mac ? '⌘K' : 'Ctrl K'}</kbd>
-    </button>
   );
 }

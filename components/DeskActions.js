@@ -1,8 +1,9 @@
 'use client';
 
-// The two things a front desk does most, on every screen: New booking, and Walk-in now
-// (the client, found in the client list or added, an artist or whoever is free, started now
-// and open-ended; the client then signs the consent form on their phone from a QR code).
+// New booking and Walk-in now in the phone's More sheet. Walk-in now: the client, found in
+// the client list or added, an artist or whoever is free, started now and open-ended; the
+// client then signs the consent form on their phone from a QR code. (Computers don't show
+// these in the sidebar: New booking is the + on the schedule there.)
 import { useEffect, useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import Dialog from '@/components/ui/Dialog';
@@ -17,11 +18,10 @@ import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 import { showFeedback } from '@/lib/feedback';
 import { ATTENTION_CHANGED_EVENT } from '@/components/GlobalBookingPanel';
 
-export default function DeskActions({ onDone, compact = false }) {
+export default function DeskActions({ onDone }) {
   const [walkIn, setWalkIn] = useState(false);
   return (
-    // The sidebar is narrow: one above the other there; side by side in the phone's More sheet.
-    <div className="studio-desk-actions" style={{ display: 'grid', gridTemplateColumns: compact ? '1fr 1fr' : '1fr', gap: 6, padding: compact ? 0 : '0 0.75rem' }}>
+    <div className="studio-desk-actions" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
       <button type="button" className="studio-button studio-button--sm" style={{ whiteSpace: 'nowrap' }} data-guide="new-booking-desk"
         onClick={() => { onDone?.(); window.dispatchEvent(new CustomEvent('vanta:open-new-appointment', { detail: {} })); }}>
         New booking

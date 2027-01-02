@@ -55,13 +55,25 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       await page.getByRole('radio', { name: 'Send deposit link' }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'No sideways scroll');
 
-      // Walk-in now: from the sidebar (computer) or the More sheet (phone), started in one step,
-      // then a QR for the client to sign the consent form on their phone. The client is found
-      // in the client list, or added new.
+      // The computer sidebar is the calendar and Needs action, as before 25 December: no New
+      // booking, Walk-in now or Search there (New booking is a free time on the schedule).
+      await page.goto(`${base}/dashboard/clients`, { waitUntil: 'networkidle' });
+      if (width >= 800) {
+        const sidebar = page.locator('.studio-dashboard-sidebar');
+        await sidebar.getByRole('link', { name: 'Schedule' }).first().waitFor();
+        assert.equal(await sidebar.getByRole('button', { name: /^(New booking|Walk-in now|Search)/ }).count(), 0, 'sidebar has no desk buttons or search box');
+        assert.deepEqual(errors, []);
+        console.log(`PASS new booking at the desk ${width}px`);
+        await context.close();
+        continue;
+      }
+
+      // Walk-in now: on a phone, from the More sheet, started in one step, then a QR for the
+      // client to sign the consent form on their phone. The client is found in the client
+      // list, or added new.
       let walkInBody = null;
       await context.route(/\/studio\/me\/bookings\/walkin-now$/, r => { walkInBody = r.request().postDataJSON(); return r.fulfill({ status: 201, json: { id: 'w1', artist_id: 'artist-2', artist_name: 'Jamie Lee', consent_url: 'https://vanta.tattoo/consent?token=abc' } }); });
-      await page.goto(`${base}/dashboard/clients`, { waitUntil: 'networkidle' });
-      if (width < 800) await page.getByRole('button', { name: /More/ }).last().click();
+      await page.getByRole('button', { name: /More/ }).last().click();
       await page.getByRole('button', { name: 'Walk-in now' }).first().click();
       const dlg = page.getByRole('dialog', { name: 'Walk-in now' });
       // Someone new: typed into the client search, then added with what was typed as their name.
@@ -78,7 +90,7 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       await done.getByRole('button', { name: 'Done' }).click();
 
       // A regular: found in the client list, and their details come with them.
-      if (width < 800) await page.getByRole('button', { name: /More/ }).last().click();
+      await page.getByRole('button', { name: /More/ }).last().click();
       await page.getByRole('button', { name: 'Walk-in now' }).first().click();
       await dlg.getByLabel('Client', { exact: true }).fill('alexandra');
       await dlg.getByRole('button', { name: /^Alexandra Montgomery-Williams/ }).click();

@@ -26,13 +26,3 @@
   .dialog { width: calc(100vw - 16px); margin-top: calc(8px + env(safe-area-inset-top, 0px)); max-height: calc(100dvh - 32px); }
   .keys { display: none; }
 }
-
-/* The sidebar's search button, looking like the box it opens. */
-.trigger {
-  display: flex; align-items: center; gap: 0.5rem; width: calc(100% - 1.5rem); margin: 0 0.75rem 0.5rem; min-height: 36px; padding: 0 0.7rem;
-  border: 1px solid var(--border-strong); border-radius: 8px; background: transparent; color: var(--text-muted);
-  font: inherit; font-size: 0.82rem; text-align: left; cursor: pointer;
-}
-.trigger span { flex: 1; }
-.trigger kbd { font: inherit; font-size: 0.72rem; color: var(--text-muted); padding: 0.05rem 0.35rem; border: 1px solid var(--border); border-radius: 5px; }
-@media (hover: hover) and (pointer: fine) { .trigger:hover { color: var(--text); border-color: var(--text-muted); } }
