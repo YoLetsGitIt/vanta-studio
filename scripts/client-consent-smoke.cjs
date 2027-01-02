@@ -1,13 +1,14 @@
-// Clients → a client who signed through the studio's "Send link" shows as Consented,
-// and the studio can read the completed form from the client panel. All requests mocked.
+// Clients → a client who signed the form for today's booking shows as Consented (consent is
+// per booking), and the studio can read the completed form from the client panel. All
+// requests mocked.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 const { setup } = require('./polish-fixtures.cjs');
 const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
 const email = 'alexandra.montgomery@example.test';
 const template = { id: 'tmpl-1', name: 'Tattoo consent', updated_at: '2026-01-01T00:00:00Z', fields: [{ id: 'f_well', type: 'yesno', label: 'Are you feeling well today?' }, { id: 'f_meds', type: 'text', label: 'Medications' }] };
-// Signed with no booking, so it carries no client_email from a booking join.
-const sub = { id: 'sub-1', template_id: 'tmpl-1', template_name: 'Tattoo consent', signer_name: 'Alexandra Montgomery-Williams', submitted_at: `${new Date().getFullYear()}-01-01T05:00:00Z`, answers: { f_well: 'Yes', f_meds: 'None', __agreed__: 'true' }, client_signature_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' };
+// Signed from the link for today's booking (the fixture's booking-1).
+const sub = { id: 'sub-1', booking_id: 'booking-1', template_id: 'tmpl-1', template_name: 'Tattoo consent', signer_name: 'Alexandra Montgomery-Williams', submitted_at: `${new Date().getFullYear()}-01-01T05:00:00Z`, answers: { f_well: 'Yes', f_meds: 'None', __agreed__: 'true' }, client_signature_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' };
 (async () => {
   const browser = await chromium.launch(process.env.STUDIO_CHROMIUM_EXECUTABLE ? { executablePath: process.env.STUDIO_CHROMIUM_EXECUTABLE } : {});
   try {

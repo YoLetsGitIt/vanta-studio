@@ -31,6 +31,8 @@ import ClientFormUpdates from '@/components/ClientFormUpdates';
 import panelLayout from '@/components/ui/DetailPanelLayout.module.css';
 import { sessionKindLabel } from '@/lib/appointmentTypes';
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
+import { bookingConsentState, consentBookingOf } from '@/lib/bookingConsent.mjs';
+import { useConsentDelivery } from '@/lib/consentDelivery';
 
 const CLIENTS_PER_PAGE = 25;
 
@@ -101,6 +103,7 @@ function ClientsInner() {
   const panelDelay = selected ? `-${Date.now() - panelOpenedAt.current}ms` : undefined;
   const [consents, setConsents] = useState({});
   const [consentVersion, setConsentVersion] = useState('1');
+  const consentDelivery = useConsentDelivery(); // 'auto' | 'manual' | 'in_studio'
   const [consentTemplates, setConsentTemplates] = useState([]);
   const [marketingOverrides, setMarketingOverrides] = useState({});
   const [submissionsByEmail, setSubmissionsByEmail] = useState({});
@@ -140,6 +143,10 @@ function ClientsInner() {
         sessionCount: Number(contact.session_count ?? contact.booking_count ?? 0),
         nextBooking: contact.next_booking ?? null,
         lastVisit: contact.last_visit ?? null,
+        // The next booking's consent (one under way today counts); an older backend sends
+        // none, and then the old client-level chip shows.
+        consentKnown: contact.consent_booking !== undefined,
+        consentBooking: contact.consent_booking ?? null,
         age: ageFromDob(contact.dob),
         imported: contact.source === 'import' || contact.source === 'imported',
         contactId: contact.id,
@@ -219,6 +226,8 @@ function ClientsInner() {
       setConsents(current => ({ ...current, ...(data.consents ?? {}) }));
       setConsentVersion(data.current_version ?? '1');
     }).catch(showError);
+    // Each row's chip comes with the list now; the forms were only for the old chip.
+    if (paginatedClients.every(client => client.consentKnown)) return;
     getBatchClientConsentSubmissions(emails).then(data => {
       const map = {};
       for (const sub of (data.submissions ?? [])) {
@@ -250,8 +259,8 @@ function ClientsInner() {
   //   a.click();
   // }
 
-  const handleSendConsentLink = useCallback(async (email, templateId, dob) => {
-    return generateConsentLink(email, templateId, dob);
+  const handleSendConsentLink = useCallback(async (email, templateId, dob, bookingId) => {
+    return generateConsentLink(email, templateId, dob, { bookingId });
   }, []);
 
   return (
@@ -352,7 +361,9 @@ function ClientsInner() {
                     <span style={s.clientName}>{client.name}</span>
                     {client.age != null && <span style={s.clientAge}>{client.age} yrs</span>}
                     {client.age != null && client.age < 18 && <span style={{ ...s.badge, ...s.badgeYellow }}>Under 18</span>}
-                    <ConsentBadge status={consentStatus} comingUp={comingUp} />
+                    {client.consentKnown
+                      ? <BookingConsentChip booking={client.consentBooking} delivery={consentDelivery} />
+                      : <ConsentBadge status={consentStatus} comingUp={comingUp} />}
                     <MarketingBadge marketing={marketingFor(client)} />
                     {client.imported && <span style={{ ...s.badge, ...s.badgeGrey }}>{t('clients_imported')}</span>}
                   </div>
@@ -437,8 +448,9 @@ function ClientsInner() {
             panelDelay={panelDelay}
             onClose={() => setSelected(null)}
             consentTemplates={consentTemplates}
+            listConsentBooking={clients.find(c => c.id === selected)?.consentBooking ?? null}
+            consentDelivery={consentDelivery}
             legacyConsent={selectedClient.email ? consents[selectedClient.email] : null}
-            consentVersion={consentVersion}
             onSendConsentLink={handleSendConsentLink}
             onContactSaved={updated => {
               setSelectedClient(current => ({ ...current, ...updated }));
@@ -488,6 +500,29 @@ function ConsentBadge({ status, comingUp }) {
   if (!comingUp) return null;
   if (status === 'outdated') return <span style={{ ...s.badge, ...s.badgeYellow }}>{t('clients_outdated')}</span>;
   return <span style={{ ...s.badge, ...s.badgeRed }}>{t('clients_no_consent')}</span>;
+}
+
+// The next booking's consent (see lib/bookingConsent.mjs): green once signed, red only on the
+// day, amber once a form is out, grey before that (or "Signs in studio" where clients sign on
+// the studio's device), and no chip when no form is due.
+const CONSENT_CHIPS = {
+  signed: { key: 'clients_consented', tone: 'badgeGreen', pill: 'success' },
+  due: { key: 'clients_no_consent', tone: 'badgeRed', pill: 'danger' },
+  sent: { key: 'clients_consent_sent', tone: 'badgeYellow', pill: 'warning' },
+  later: { key: 'clients_consent_not_yet', tone: 'badgeGrey' },
+  inStudio: { key: 'clients_consent_in_studio', tone: 'badgeGrey' },
+};
+
+function consentChipFor(state, delivery) {
+  if (!state) return null;
+  return CONSENT_CHIPS[state === 'later' && delivery === 'in_studio' ? 'inStudio' : state];
+}
+
+function BookingConsentChip({ booking, delivery }) {
+  const { t } = useLanguage();
+  const chip = consentChipFor(bookingConsentState(booking), delivery);
+  if (!chip) return null;
+  return <span style={{ ...s.badge, ...s[chip.tone] }}>{t(chip.key)}</span>;
 }
 
 function MarketingBadge({ marketing }) {
@@ -567,11 +602,13 @@ function ContactEditor({ client, onSave, onCancel }) {
   );
 }
 
-function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDelay, onClose, consentTemplates = [], legacyConsent = null, consentVersion, onSendConsentLink, onContactSaved }) {
+function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDelay, onClose, consentTemplates = [], listConsentBooking = null, consentDelivery = 'auto', legacyConsent = null, onSendConsentLink, onContactSaved }) {
   const { t } = useLanguage();
   const [linkGeneratingId, setLinkGeneratingId] = useState(null);
   const [linkSentId,       setLinkSentId]       = useState(null);
+  const [sentHere,         setSentHere]         = useState({}); // booking id → when a link went out from this panel
   const [submissions,      setSubmissions]      = useState([]);
+  const [submissionsReady, setSubmissionsReady] = useState(false);
   const [notes,       setNotes]       = useState(null); // null = loading
   const [noteInput,   setNoteInput]   = useState('');
   const [noteAdding,  setNoteAdding]  = useState(false);
@@ -613,11 +650,13 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
   }, [client.email]);
 
   useEffect(() => {
-    if (!client.email) { setSubmissions([]); return; }
+    if (!client.email) { setSubmissions([]); setSubmissionsReady(true); return; }
     setSubmissions([]);
+    setSubmissionsReady(false);
     getClientConsentSubmissions(client.email)
       .then(d => setSubmissions(d.submissions ?? []))
-      .catch(() => setSubmissions([]));
+      .catch(() => setSubmissions([]))
+      .finally(() => setSubmissionsReady(true));
   }, [client.email]);
 
   async function handleAddNote() {
@@ -673,12 +712,16 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
     (a, b) => new Date(bookingDate(b)) - new Date(bookingDate(a)),
   );
 
-  async function handleSendLink(templateId) {
+  // The link is for the next booking, so the form signed from it counts for that booking.
+  async function handleSendLink(templateId, bookingId) {
     if (!client.email) return;
     setLinkGeneratingId(templateId);
     try {
-      const sent = await onSendConsentLink(client.email, templateId, client.dob || undefined);
-      if (sent?.emailed !== false) setLinkSentId(templateId);
+      const sent = await onSendConsentLink(client.email, templateId, client.dob || undefined, bookingId);
+      if (sent?.emailed !== false) {
+        setLinkSentId(templateId);
+        setSentHere(current => ({ ...current, [bookingId]: new Date().toISOString() }));
+      }
       setTimeout(() => setLinkSentId(null), 3000);
     } catch (e) {
       showError(e);
@@ -687,17 +730,22 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
     }
   }
 
-  // Same rule as the client list, so the row and this panel always agree.
-  const consentState = consentTemplates.length === 0 && submissions.length === 0 && !legacyConsent ? null
-    : getConsentStatus(legacyConsent, consentVersion, submissions, consentTemplates);
   const now = new Date();
   const gone = b => ['cancelled', 'deposit_expired', 'rejected', 'completed'].includes(b.status) || b.outcome;
   // The next booking still to come (with a time).
   const nextBooking = [...client.bookings].filter(b => b.chosen_time && new Date(b.chosen_time) > now && !gone(b))
     .sort((a, b) => new Date(a.chosen_time) - new Date(b.chosen_time))[0] ?? null;
-  // Red only with a booking to come; otherwise "No form yet" in grey.
-  const consentTone = { current: 'success', outdated: nextBooking ? 'warning' : null, none: nextBooking ? 'danger' : null }[consentState];
-  const consentLabelText = { current: 'Consented', outdated: 'Consent outdated', none: nextBooking ? 'Not consented' : 'No form yet' }[consentState];
+  // Consent is per booking: the pill and the link are for the next booking (one under way
+  // today counts), the same rule as the list's chip. Forms from earlier visits are listed
+  // below but don't count for it.
+  const consentBooking = consentBookingOf(client.bookings, now);
+  const fromList = listConsentBooking && consentBooking && listConsentBooking.id === consentBooking.id ? listConsentBooking : null;
+  const consentNow = consentBooking && submissionsReady ? bookingConsentState({
+    ...consentBooking,
+    signed: Boolean(fromList?.signed) || submissions.some(sub => sub.booking_id === consentBooking.id),
+    sent_at: sentHere[consentBooking.id] ?? fromList?.sent_at ?? null,
+  }, now) : null;
+  const consentChip = consentChipFor(consentNow, consentDelivery);
   const router = useRouter();
   const spent = client.bookings.filter(b => b.outcome === 'completed').reduce((n, b) => n + (Number(b.final_price) || 0), 0);
   const noShows = client.bookings.filter(b => b.outcome === 'no_show').length;
@@ -811,20 +859,20 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
         </Section>
         )}
 
-        {/* ── Consent: status, then the signed forms (newest first, each opens in a window) ── */}
-        {(consentState || submissions.length > 0) && (() => {
+        {/* ── Consent: the next booking's, then the signed forms (newest first, each opens in a window) ── */}
+        {(consentChip || submissions.length > 0 || legacyConsent?.agreed_at) && (() => {
           const sorted = [...submissions].sort((x, y) => new Date(y.submitted_at || 0) - new Date(x.submitted_at || 0));
           const shown = showOlderForms ? sorted : sorted.slice(0, 1);
           const template = consentTemplates[0];
-          const needsForm = Boolean(template && client.email && (consentState === 'none' || consentState === 'outdated'));
+          const unsigned = ['due', 'sent', 'later'].includes(consentNow);
+          const needsForm = Boolean(template && client.email && unsigned);
           const who = (client.name ?? '').trim().split(/\s+/)[0] || 'This client';
+          const forWhen = consentNow === 'due' ? 'today’s session' : shortDay(consentBooking?.chosen_time);
           return (
-            <Section title="Consent" aside={consentState && <Pill tone={consentTone ?? undefined}>{consentLabelText}</Pill>}>
-              {needsForm && (
+            <Section title="Consent" aside={consentChip && <Pill tone={consentChip.pill}>{t(consentChip.key)}</Pill>}>
+              {unsigned && (
                 <p style={{ ...detailStyles.hint, margin: 0, lineHeight: 1.45 }}>
-                  {consentState === 'outdated'
-                    ? `${who} signed an older version of your form.${nextBooking ? ` Send the current one before ${shortDay(nextBooking.chosen_time)}.` : ''}`
-                    : nextBooking ? `${who} hasn’t signed a consent form for ${shortDay(nextBooking.chosen_time)} yet.` : `${who} hasn’t signed a consent form. They’ll need one before their next booking.`}
+                  {consentNow === 'due' ? `${who} hasn’t signed a consent form for today’s session.` : `${who} hasn’t signed a consent form for ${forWhen} yet.`}
                 </p>
               )}
               <ConsentFlagNotice submissions={submissions} />
@@ -840,9 +888,9 @@ function ClientDetail({ client, marketing, onMarketingChange, clientKey, panelDe
                     </button>
                   ) : <span />}
                   {needsForm && (
-                    <Button variant="secondary" size="sm" onClick={() => handleSendLink(template.id)}
+                    <Button variant="secondary" size="sm" onClick={() => handleSendLink(template.id, consentBooking.id)}
                       loading={linkGeneratingId === template.id} loadingLabel="Sending…" disabled={linkSentId === template.id}>
-                      {linkSentId === template.id ? 'Link sent ✓' : 'Send consent link'}
+                      {linkSentId === template.id ? 'Link sent ✓' : consentNow === 'sent' ? 'Send it again' : 'Send consent link'}
                     </Button>
                   )}
                 </div>

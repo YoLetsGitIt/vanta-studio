@@ -1,6 +1,7 @@
 // Clients: the panel's numbers are Next booking, Last visit, Total spent and No-shows;
-// "Not consented" is red only with a booking to come (else grey "No form yet", and no chip
-// in the list); emailing a campaign is a small Email button that opens a dialog.
+// consent follows the next booking, so days ahead it's a grey "Not signed yet" in the panel
+// and the list (never red), and with nothing booked there's no consent chip at all;
+// emailing a campaign is a small Email button that opens a dialog.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 const { setup } = require('./polish-fixtures.cjs');
@@ -22,7 +23,8 @@ const template = { id: 'tmpl-1', name: 'Tattoo consent', updated_at: '2026-01-01
         mk('b3', -5, { outcome: 'no_show', status: 'confirmed' }),
         ...(upcoming ? [mk('b4', 9, { status: 'confirmed' })] : []),
       ];
-      const client = { id: 'client-9', name: 'Mia Chen', email: 'mia@example.test', booking_count: bookings.length, last_booking: bookings.at(-1).chosen_time };
+      const client = { id: 'client-9', name: 'Mia Chen', email: 'mia@example.test', booking_count: bookings.length, last_booking: bookings.at(-1).chosen_time,
+        consent_booking: upcoming ? { id: 'b4', status: 'confirmed', source: 'studio', chosen_time: day(9), signed: false, sent_at: null } : null };
       await context.route('**/studio/me/consent-templates', r => r.fulfill({ json: { templates: [template] } }));
       await context.route(/\/studio\/me\/clients(\?|$)/, r => r.fulfill({ json: { clients: [client] } }));
       await context.route(/\/studio\/me\/clients\/client-9(\?|$)/, r => r.fulfill({ json: { client, bookings } }));
@@ -40,14 +42,16 @@ const template = { id: 'tmpl-1', name: 'Tattoo consent', updated_at: '2026-01-01
       assert.equal(await panel.locator('dt', { hasText: /^Age$/ }).count(), 0, 'age is in Contact, not the numbers');
       assert.equal(await panel.locator('dt', { hasText: /^Completed$/ }).count(), 0);
 
-      // Consent: red with a booking coming, grey otherwise; the list chip only when it matters.
+      // Consent: the next booking's, grey days ahead (red is for the day itself); nothing
+      // to show with nothing booked.
       if (upcoming) {
-        await panel.getByText('Not consented', { exact: true }).waitFor();
-        assert.equal(await page.locator('.studio-client-row').getByText('Not consented', { exact: true }).count(), 1);
+        await panel.getByText('Not signed yet', { exact: true }).waitFor();
+        assert.equal(await page.locator('.studio-client-row').getByText('Not signed yet', { exact: true }).count(), 1);
       } else {
-        await panel.getByText('No form yet', { exact: true }).waitFor();
-        assert.equal(await page.getByText('Not consented', { exact: true }).count(), 0, 'no red without a booking to come');
+        await panel.getByText('Last visit', { exact: true }).waitFor();
+        assert.equal(await page.getByText('Not signed yet', { exact: true }).count(), 0, 'no consent chip with nothing booked');
       }
+      assert.equal(await page.getByText('Not consented', { exact: true }).count(), 0, 'not red days ahead');
 
       // Email: no campaign box in the panel; the button opens it.
       assert.equal(await panel.getByText('Send an email').count(), 0);
