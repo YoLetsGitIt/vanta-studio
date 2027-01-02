@@ -33,6 +33,17 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       assert.equal(await page.locator('#new-appointment-last-name').inputValue(), 'Carter');
       await page.locator('#new-appointment-email').fill('mia@example.test');
 
+      // Adding a new client says so, with Search existing clients beside it (no arrow link),
+      // and there's no SMS tickbox: reminders are on by default.
+      await page.getByText('New client', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('checkbox', { name: /SMS reminder/ }).count(), 0, 'No SMS tickbox');
+      assert.equal(await page.getByText(/permission to send one SMS/).count(), 0, 'No SMS permission line');
+      await page.getByRole('button', { name: 'Search existing clients', exact: true }).click();
+      await page.getByRole('searchbox', { name: 'Search existing clients' }).fill('Mia Carter');
+      await page.getByRole('button', { name: 'Add “Mia Carter” as a new client' }).click();
+      assert.equal(await page.locator('#new-appointment-email').inputValue(), '', 'Searching again starts the new client afresh');
+      await page.locator('#new-appointment-email').fill('mia@example.test');
+
       // Every artist tattoos: no Tattoo / Piercing question.
       const openStep = async name => { const b = page.getByRole('button', { name: `Open ${name}` }); if (await b.count() && await b.getAttribute('aria-expanded') === 'false') await b.click(); };
       await openStep('Session');

@@ -65,6 +65,8 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3060';
    await week.locator('[data-booking-id="created"]').waitFor();
    assert.equal(created.chosen_time,'2026-11-12T03:30:00.000Z');
    assert.equal(created.artist_id,'artist-1');assert.equal(created.source,'studio');
+   // SMS reminders are on by default (the server texts a mobile unless the client said no): no tickbox, no old field.
+   assert.equal(created.reminder_opt_in,true);assert.equal('sms_reminder_opt_in' in created,false);
    await page.getByRole('button',{name:'Dismiss message'}).click();
    // Generic quick-add must not retain the selected calendar slot or artist.
    await page.evaluate(()=>window.dispatchEvent(new Event('vanta:open-new-appointment')));

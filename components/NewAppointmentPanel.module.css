@@ -65,20 +65,6 @@
   border-color: var(--accent) !important;
 }
 
-.smsConsent {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding-top: 3px;
-  color: var(--text-dim);
-  font-size: 12px;
-  line-height: 1.6;
-  cursor: pointer;
-}
-
-.smsConsent input { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; }
-.consentHint { color: var(--text-secondary); }
-
 .additionalDetails {
   padding: 0 18px;
   border: 1px solid var(--border);

@@ -194,7 +194,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   const savingRef = useRef(false);
 
   // ── Client
-  const [smsOptIn, setSMSOptIn] = useState(false);
   const [clientMode, setClientMode] = useState('search');
   const [clientSearch, setClientSearch] = useState('');
   const [selectedClient, setSelectedClient] = useState(null);
@@ -323,7 +322,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   }
 
   function pickClient(c) {
-    setSMSOptIn(false);
     const parts = c.name.trim().split(/\s+/);
     setFirstName(parts[0] || '');
     setLastName(parts.slice(1).join(' '));
@@ -338,7 +336,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   }
 
   function clearSelectedClient() {
-    setSMSOptIn(false);
     setSelectedClient(null);
     setFirstName(''); setLastName(''); setClientEmail(''); setClientPhone(''); setClientDob('');
     setClientSearch('');
@@ -625,7 +622,9 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
       if (!isPiercing && size.trim()) { body.size = size.trim(); body.size_unit = sizeUnit; }
       if (clientEmail.trim()) body.requester_email = clientEmail.trim();
       if (clientPhone.trim()) body.requester_phone = clientPhone.trim();
-      body.sms_reminder_opt_in = clientMode === 'manual' && smsOptIn && !!clientPhone.trim();
+      // SMS reminders are on by default: the server texts a mobile number unless the client
+      // said no to texts on a form (a landline just gets no text).
+      body.reminder_opt_in = true;
       if (clientDob.trim()) body.dob = clientDob.trim();
       if (stationId) body.station_id = stationId;
       if (fp > 0) body.estimated_quote = fp;
@@ -758,9 +757,14 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                   )
                 ) : (
                   <>
-                    <button type="button" style={{ ...bd.linkBtn, justifySelf: 'start' }} onClick={() => { setClientMode('search'); setFirstName(''); setLastName(''); setClientEmail(''); setClientPhone(''); }}>
-                      ← Search existing clients
-                    </button>
+                    <div style={bd.modeRow}>
+                      <span style={bd.modeTitle}>{t('nap_new_client')}</span>
+                      <button type="button" className="studio-button studio-button--secondary studio-button--sm" style={bd.modeButton}
+                        onClick={() => { setClientMode('search'); setFirstName(''); setLastName(''); setClientEmail(''); setClientPhone(''); }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                        {t('nap_search_existing')}
+                      </button>
+                    </div>
                     <div className={styles.fieldRow}>
                       <div style={bd.field}>
                         <label htmlFor="new-appointment-first-name" style={bd.label}>{t('nap_first_name')}</label>
@@ -804,18 +808,13 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                           inputStyle={bd.input} selectStyle={{ ...bd.select, width: 'auto' }} className="" selectClassName=""
                           invalid={phoneInvalid}
                           id="new-appointment-phone" value={clientPhone}
-                          onChange={next => { setClientPhone(next); setSMSOptIn(false); }}
+                          onChange={setClientPhone}
                         />
                       </div>
                     </div>
                   </>
                 )}
 
-                {clientMode === 'manual' && <label className={styles.smsConsent}>
-                  <input type="checkbox" checked={smsOptIn} disabled={!clientPhone.trim() || saving}
-                    onChange={e => setSMSOptIn(e.target.checked)} style={{ accentColor: 'var(--accent)' }} />
-                  <span>I have the client’s permission to send one SMS reminder for this booking. <span className={styles.consentHint}>Included at no extra charge.</span></span>
-                </label>}
               </FormSection>
 
               <FormSection id="appointment-section-title" step="appointment" title={t('nap_appointment')} state={stepState('appointment')} done={sectionDone.appointment} summary={stepSummary.appointment} missing={foldTriedFor('appointment')} expanded={isOpen('appointment')} onToggle={() => toggleStep('appointment')} onTyping={trackTyping} onPicked={setPickedStep}>
@@ -1133,10 +1132,10 @@ const bd = {
     cursor: 'pointer',
   },
   checkbox: { width: 16, height: 16, accentColor: 'var(--accent)', cursor: 'pointer' },
-  linkBtn: {
-    background: 'none', border: 'none',
-    color: 'var(--accent)', fontSize: '0.8rem', cursor: 'pointer', padding: 0,
-  },
+  // Adding a new client: says so, with the way back to the search beside it.
+  modeRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem 0.75rem', flexWrap: 'wrap' },
+  modeTitle: { fontSize: '0.9rem', fontWeight: 600, color: 'var(--text)' },
+  modeButton: { display: 'inline-flex', alignItems: 'center', gap: '0.4rem', whiteSpace: 'nowrap' },
   errorText: { margin: '0.5rem 0 0', fontSize: '0.8rem', color: '#ff6b6b' },
   disabledReason: { marginTop: '0.45rem', textAlign: 'center', color: 'var(--text-ghost)', fontSize: '0.73rem' },
 
