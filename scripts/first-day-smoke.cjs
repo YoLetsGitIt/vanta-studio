@@ -74,6 +74,8 @@ const added = {
       dialog = page.getByRole('dialog', { name: 'Add an artist' });
       await dialog.getByLabel('Name', { exact: true }).fill('Mia Chen');
       await dialog.getByLabel('Email', { exact: true }).fill('mia@example.com');
+      // A number with its country code (chosen, so the test machine's time zone doesn't matter).
+      await dialog.getByRole('combobox', { name: 'Phone country code' }).selectOption('AU');
       await dialog.getByLabel(/Mobile/).fill('0412 345 678');
       await dialog.getByRole('button', { name: 'Both' }).click();
       assert.equal(await dialog.getByRole('checkbox', { name: /Email them your studio code/ }).isChecked(), true, 'The invite is on by default');
@@ -82,7 +84,7 @@ const added = {
       await page.waitForURL(/\/dashboard\/artists\?id=link-new/);
       const sent = posts.filter(([kind]) => kind !== 'artist' || posts.indexOf(posts.find(p => p[1].email === 'mia@example.com')) >= 0);
       assert.deepEqual(posts.find(([kind, body]) => kind === 'artist' && body.email === 'mia@example.com')[1],
-        { name: 'Mia Chen', email: 'mia@example.com', phone: '0412 345 678', service_type: 'both' });
+        { name: 'Mia Chen', email: 'mia@example.com', phone: '+61412345678', service_type: 'both' });
       assert.ok(sent.some(([kind, body]) => kind === 'invite' && body.email === 'mia@example.com'), 'The studio code is emailed to them');
 
       // Their page: bookable now, not on Vanta yet, with the two things to do about it.
@@ -111,10 +113,11 @@ const added = {
       await addClient.getByLabel('Name', { exact: true }).fill('Rae Lin');
       await addClient.getByRole('button', { name: 'Add client' }).click();
       await addClient.getByText('Add an email or a mobile number').waitFor();
-      await addClient.getByLabel('Mobile').fill('0400 000 111');
+      await addClient.getByRole('combobox', { name: 'Phone country code' }).selectOption('NZ');
+      await addClient.getByLabel('Mobile').fill('021 000 111');
       await addClient.getByRole('button', { name: 'Add client' }).click();
       await addClient.waitFor({ state: 'hidden' });
-      assert.deepEqual(posts.find(([kind]) => kind === 'client')[1], { name: 'Rae Lin', email: '', phone: '0400 000 111' });
+      assert.deepEqual(posts.find(([kind]) => kind === 'client')[1], { name: 'Rae Lin', email: '', phone: '+6421000111' });
 
       // ── Schedule: an empty week offers New booking.
       // A computer: a line above the calendar. A phone's List view has its own empty day.

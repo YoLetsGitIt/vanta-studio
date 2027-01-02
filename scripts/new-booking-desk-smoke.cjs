@@ -56,20 +56,37 @@ const base = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3019';
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'No sideways scroll');
 
       // Walk-in now: from the sidebar (computer) or the More sheet (phone), started in one step,
-      // then a QR for the client to sign the consent form on their phone.
+      // then a QR for the client to sign the consent form on their phone. The client is found
+      // in the client list, or added new.
       let walkInBody = null;
       await context.route(/\/studio\/me\/bookings\/walkin-now$/, r => { walkInBody = r.request().postDataJSON(); return r.fulfill({ status: 201, json: { id: 'w1', artist_id: 'artist-2', artist_name: 'Jamie Lee', consent_url: 'https://vanta.tattoo/consent?token=abc' } }); });
       await page.goto(`${base}/dashboard/clients`, { waitUntil: 'networkidle' });
       if (width < 800) await page.getByRole('button', { name: /More/ }).last().click();
       await page.getByRole('button', { name: 'Walk-in now' }).first().click();
       const dlg = page.getByRole('dialog', { name: 'Walk-in now' });
-      await dlg.getByLabel('Client name').fill('Zoe Walk');
+      // Someone new: typed into the client search, then added with what was typed as their name.
+      await dlg.getByLabel('Client', { exact: true }).fill('Zoe Walk');
+      await dlg.getByRole('button', { name: '+ Add “Zoe Walk” as a new client' }).click();
+      assert.equal(await dlg.getByLabel('Client name').inputValue(), 'Zoe Walk');
       await dlg.getByLabel('Email').fill('zoe@example.test');
+      await dlg.getByRole('combobox', { name: 'Phone country code' }).waitFor();
       await dlg.getByRole('button', { name: 'Start walk-in' }).click();
       const done = page.getByRole('dialog', { name: 'Walk-in started' });
       await done.getByText(/Zoe is in with Jamie Lee from now/).waitFor();
       await done.getByRole('img', { name: 'QR code for the consent form' }).waitFor();
       assert.deepEqual({ name: walkInBody.name, email: walkInBody.email, artist: walkInBody.artist_id }, { name: 'Zoe Walk', email: 'zoe@example.test', artist: '' });
+      await done.getByRole('button', { name: 'Done' }).click();
+
+      // A regular: found in the client list, and their details come with them.
+      if (width < 800) await page.getByRole('button', { name: /More/ }).last().click();
+      await page.getByRole('button', { name: 'Walk-in now' }).first().click();
+      await dlg.getByLabel('Client', { exact: true }).fill('alexandra');
+      await dlg.getByRole('button', { name: /^Alexandra Montgomery-Williams/ }).click();
+      await dlg.getByText('alexandra.montgomery@example.test · 0412 345 678').waitFor();
+      assert.equal(await dlg.getByLabel('Email').count(), 0, 'their email is already on file');
+      await dlg.getByRole('button', { name: 'Start walk-in' }).click();
+      await done.getByText(/Alexandra is in with Jamie Lee from now/).waitFor();
+      assert.deepEqual({ name: walkInBody.name, email: walkInBody.email, phone: walkInBody.phone }, { name: 'Alexandra Montgomery-Williams', email: 'alexandra.montgomery@example.test', phone: '+61412345678' });
       await done.getByRole('button', { name: 'Done' }).click();
       assert.deepEqual(errors, []);
       console.log(`PASS new booking at the desk ${width}px`);

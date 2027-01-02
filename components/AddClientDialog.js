@@ -4,6 +4,7 @@
 // list (same email or mobile), that client is opened instead of making a second one.
 import { useId, useState } from 'react';
 import Dialog from '@/components/ui/Dialog';
+import PhoneInput from '@/components/ui/PhoneInput';
 import { ensureStudioClient } from '@/lib/api';
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 import { tr } from '@/lib/form-i18n.mjs';
@@ -64,7 +65,7 @@ export default function AddClientDialog({ onClose, onSaved }) {
         </div>
         <div className="studio-field">
           <label htmlFor={`${id}-phone`} className="studio-field-label">Mobile</label>
-          <input id={`${id}-phone`} className="studio-control" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="off" />
+          <PhoneInput id={`${id}-phone`} value={phone} onChange={setPhone} />
         </div>
         {error && <div role="alert" className={styles.error}><p>{error}</p></div>}
       </form>

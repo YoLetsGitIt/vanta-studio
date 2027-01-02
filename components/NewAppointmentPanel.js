@@ -5,6 +5,8 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { createManualBooking, generateConsentLink, getStudioSchedule, getArtistWorkSchedule } from '@/lib/api';
 import FreeTimes from '@/components/FreeTimes';
+import ClientSearch from '@/components/ClientSearch';
+import PhoneInput from '@/components/ui/PhoneInput';
 import { artistHoursWarning, studioHoursWarning } from '@/lib/off-hours.mjs';
 import { useStationAvailability } from '@/lib/useStationAvailability';
 import { useNewAppointmentData } from '@/lib/useNewAppointmentData';
@@ -195,7 +197,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
   const [smsOptIn, setSMSOptIn] = useState(false);
   const [clientMode, setClientMode] = useState('search');
   const [clientSearch, setClientSearch] = useState('');
-  const [showDropdown, setShowDropdown] = useState(false);
   const [selectedClient, setSelectedClient] = useState(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -311,22 +312,10 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
     if (options.length === 0) setStationId('');
   }, [availableStations]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const filteredClients = useMemo(() => {
-    const q = clientSearch.toLowerCase();
-    if (!q) return [];
-    return pastClients.filter(c =>
-      (c.name || '').toLowerCase().includes(q) ||
-      (c.email || '').toLowerCase().includes(q) ||
-      (c.phone || '').includes(q)
-    ).slice(0, 6);
-  }, [clientSearch, pastClients]);
-
   // "Add 'Mia Carter' as a new client": what was typed fills in their name (or email or phone).
-  function addFromSearch() {
-    const typed = clientSearch.trim();
+  function addFromSearch(typed) {
     setSelectedClient(null);
     setClientMode('manual');
-    setShowDropdown(false);
     if (typed.includes('@')) { setClientEmail(typed); return; }
     if (/^[+\d][\d\s()-]{5,}$/.test(typed)) { setClientPhone(typed); return; }
     const [first, ...rest] = typed.split(/\s+/);
@@ -342,7 +331,6 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
     setClientPhone(c.phone || '');
     setClientDob(c.dob || '');
     setClientSearch('');
-    setShowDropdown(false);
     setSelectedClient(c);
     // Choosing a client finishes this step, so fold it even if it was opened by hand.
     setTypingStep(current => (current === 'client' ? null : current));
@@ -392,7 +380,8 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
     ? (selectedClient?.name || '')
     : [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
   const emailInvalid = !!clientEmail.trim() && !validEmail(clientEmail);
-  const phoneInvalid = !!clientPhone.trim() && clientPhone.replace(/\D/g, '').length < 7;
+  // With its country code ("+61412345678"): a code and at least seven digits.
+  const phoneInvalid = !!clientPhone.trim() && clientPhone.replace(/\D/g, '').length < 8;
   const quote = Number(finalPrice || 0);
   const deposit = Number(depositAmount || 0);
   const depositEnabled = depositMode === 'later' || depositMode === 'paid';
@@ -764,37 +753,8 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                     )}
                     </div>
                   ) : (
-                    <div style={{ position: 'relative' }} onBlur={event => {
-                      if (!event.currentTarget.contains(event.relatedTarget)) setShowDropdown(false);
-                    }}>
-                      <input
-                        style={bd.input}
-                        type="search"
-                        aria-label="Search existing clients"
-                        aria-expanded={showDropdown && (filteredClients.length > 0 || Boolean(clientSearch.trim()))}
-                        aria-controls="new-appointment-client-results"
-                        placeholder={t('clients_search')}
-                        value={clientSearch}
-                        onChange={e => { setClientSearch(e.target.value); setShowDropdown(true); }}
-                        onFocus={() => setShowDropdown(true)}
-                        autoComplete="off"
-                      />
-                      {showDropdown && (filteredClients.length > 0 || clientSearch.trim()) && (
-                        <div id="new-appointment-client-results" role="group" aria-label="Matching clients" style={bd.dropdown}>
-                          {filteredClients.map((c, i) => (
-                            <button key={c.id ?? c.email ?? `${c.name}-${i}`} type="button" style={bd.dropdownItem} onClick={() => pickClient(c)}>
-                              <span style={bd.dropdownName}>{c.name}</span>
-                              <span style={bd.dropdownSub}>{[c.email, formatPhone(c.phone), ageOf(c.dob)].filter(Boolean).join(' · ')}</span>
-                            </button>
-                          ))}
-                          {clientSearch.trim() && (
-                            <button type="button" style={{ ...bd.dropdownItem, fontWeight: 600 }} onClick={addFromSearch}>
-                              <span style={bd.dropdownName}>+ Add “{clientSearch.trim()}” as a new client</span>
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                    <ClientSearch clients={pastClients} query={clientSearch} onQueryChange={setClientSearch}
+                      onPick={pickClient} onAddNew={addFromSearch} placeholder={t('clients_search')} inputStyle={bd.input} />
                   )
                 ) : (
                   <>
@@ -840,13 +800,11 @@ export default function NewAppointmentPanel({ open, onClose, onCreated, initialS
                       </div>
                       <div style={bd.field}>
                         <label htmlFor="new-appointment-phone" style={bd.label}>{t('sched_phone')}</label>
-                        <input
-                          style={bd.input}
-                          type="tel"
-                          aria-invalid={phoneInvalid}
+                        <PhoneInput
+                          inputStyle={bd.input} selectStyle={{ ...bd.select, width: 'auto' }} className="" selectClassName=""
+                          invalid={phoneInvalid}
                           id="new-appointment-phone" value={clientPhone}
-                          onChange={e => { setClientPhone(e.target.value); setSMSOptIn(false); }}
-                          placeholder="0412 345 678"
+                          onChange={next => { setClientPhone(next); setSMSOptIn(false); }}
                         />
                       </div>
                     </div>
@@ -1134,20 +1092,6 @@ const bd = {
     fontSize: '0.875rem', color: 'var(--text)',
     width: '100%', boxSizing: 'border-box', colorScheme: 'inherit', cursor: 'pointer',
   },
-  dropdown: {
-    position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50,
-    background: 'var(--bg-modal)', border: '1px solid var(--border)',
-    borderRadius: 8, overflow: 'hidden', marginTop: 4,
-    boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
-  },
-  dropdownItem: {
-    display: 'flex', flexDirection: 'column', gap: 2,
-    width: '100%', textAlign: 'left', background: 'none', border: 'none',
-    padding: '0.65rem 0.85rem', cursor: 'pointer',
-    borderBottom: '1px solid var(--border-faint)',
-  },
-  dropdownName: { fontSize: '0.875rem', color: 'var(--text)', fontWeight: 500 },
-  dropdownSub: { fontSize: '0.75rem', color: 'var(--text-faint)' },
   noResults: {
     fontSize: '0.8rem', color: 'var(--text-secondary)',
     paddingTop: '0.35rem',

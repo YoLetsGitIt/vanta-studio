@@ -9,6 +9,7 @@ import { getStudioPublic, getStudioConsentTemplates } from '@/lib/api';
 import { formTheme, formThemeMode } from '@/lib/formTheme';
 import SignaturePad from '@/components/SignaturePad';
 import DateOfBirthInput from '@/components/ui/DateOfBirthInput';
+import PhoneInput from '@/components/ui/PhoneInput';
 import ClientAccountActions from '@/components/ClientAccountActions';
 import ClientAuthGate from '@/components/ClientAuthGate';
 import PhotoIdField from '@/components/PhotoIdField';
@@ -343,7 +344,10 @@ function ConsentForm({ onStyle }) {
             </div>
             <div>
               <label htmlFor="consent-phone" style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Phone number')}{'\u00a0'}<span style={{ color: 'var(--color-danger)' }}>*</span></label>
-              <input id="consent-phone" style={s.input} type="tel" required autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder={tr('Your phone number')} />
+              <PhoneInput id="consent-phone" className="" selectClassName="" inputStyle={s.input}
+                selectStyle={{ ...s.input, width: 'auto', paddingRight: '1.8rem', cursor: 'pointer' }}
+                required autoComplete="tel-national" value={phone} onChange={setPhone}
+                placeholder={tr('Your phone number')} countryLabel={tr('Phone country code')} />
             </div>
           </div>
         </div>

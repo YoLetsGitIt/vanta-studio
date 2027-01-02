@@ -5,6 +5,7 @@
 // its bookings and hours, becomes theirs. Also edits those details until they join.
 import { useId, useState } from 'react';
 import Dialog from '@/components/ui/Dialog';
+import PhoneInput from '@/components/ui/PhoneInput';
 import { addStudioArtist, inviteArtist, updateAddedArtist } from '@/lib/api';
 import { validEmail, EMAIL_ERROR } from '@/lib/email.mjs';
 import { tr } from '@/lib/form-i18n.mjs';
@@ -112,7 +113,7 @@ export default function AddArtistDialog({ artist = null, onClose, onSaved }) {
           </div>
           <div className="studio-field">
             <label htmlFor={`${id}-phone`} className="studio-field-label">Mobile <span className={styles.optional}>(optional)</span></label>
-            <input id={`${id}-phone`} className="studio-control" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="off" />
+            <PhoneInput id={`${id}-phone`} value={phone} onChange={setPhone} />
           </div>
           {!editing && (
             <div className="studio-field" role="group" aria-labelledby={`${id}-service`}>
