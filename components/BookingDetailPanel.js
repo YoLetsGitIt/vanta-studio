@@ -863,9 +863,13 @@ export default function BookingDetailPanel({
 
       <div className={`studio-bdp-body ${panelLayout.body}`} style={p.body}>
         {walkIn && status !== 'completed' && <FirstTip id="first-walkin" />}
+        {/* A request leads with the tattoo: what the client asked for is what the studio
+            prices and offers times for. Its time card, still empty, comes after it. */}
+        {requestStage && tattooSection}
         {/* ── When / who summary ── */}
         <div className="studio-bdp-hero" style={p.hero}>
-          {heroCaption !== 'Appointment' && <span style={p.heroCaption}>{heroCaption}</span>}
+          {/* A request with no time yet says so in one line (it used to be a caption over a dash). */}
+          {heroCaption !== 'Appointment' && (offeredTimes || heroTime) && <span style={p.heroCaption}>{heroCaption}</span>}
           {offeredTimes ? (
             <ol aria-label="Offered times" style={{ margin: '0.25rem 0', padding: 0, listStyle: 'none', display: 'grid', gap: '0.35rem' }}>
               {offeredTimes.map((time, i) => (
@@ -899,7 +903,7 @@ export default function BookingDetailPanel({
               </div>
             );
           })() : (
-            <span style={p.heroTime}>—</span>
+            <span style={p.heroDate}>{heroCaption}</span>
           )}
           {offeredTimes && (currentOffer?.email_error ? (
             <span role="alert" style={p.heroNote}>
@@ -938,7 +942,7 @@ export default function BookingDetailPanel({
               ) : (
                 <span style={{ ...p.heroArtist, color: 'var(--text-muted)', fontWeight: 500 }}>{t('bdp_artist_unspecified')}</span>
               )}
-              {stationName && <span style={p.heroStation}>{stationName}</span>}
+              {stationName && !requestStage && <span style={p.heroStation}>{stationName}</span>}
               {/* The booking type sits with who and where (phones: the Session row). */}
               {!isPhone && typeChip}
             </div>
@@ -1017,7 +1021,6 @@ export default function BookingDetailPanel({
           )}
         </div>
 
-        {isPhone && requestStage && tattooSection}
         {/* ── Payment and consent ── */}
         {(() => {
           const money = n => formatAmount(n);
@@ -1235,12 +1238,15 @@ export default function BookingDetailPanel({
                       <span style={{ ...p.factValue, fontWeight: 600 }}>{aftercareSold}</span>
                     </div>
                   )}
+                  {/* A request has no deposit decided yet: nothing to say until times are offered. */}
+                  {(hasDeposit || !requestStage) && (
                   <div className={`studio-summary-row${hasDeposit ? '' : ' studio-pay-none'}`} style={p.summaryRow}>
                     <span style={p.factLabel}>{t('bdp_deposit')}</span>
                     {hasDeposit
                       ? <span style={{ ...p.factValue, fontWeight: 600, ...(paid ? {} : { color: 'var(--text-dim)' }) }}>{depositAmount != null ? money(depositAmount) : '—'}</span>
                       : <span style={p.summaryMuted}>None</span>}
                   </div>
+                  )}
                   {balance != null && (
                     <div style={{ ...p.summaryRow, ...p.payBalance }}>
                       <span style={p.factLabel}>Left to pay on the day</span>
@@ -1442,7 +1448,7 @@ export default function BookingDetailPanel({
 
         {/* ── Tattoo ── On phones it's on the first screen: for a request, above the price
             (it's what the studio replies to); once booked, under the summary. */}
-        {!(isPhone && requestStage) && tattooSection}
+        {!requestStage && tattooSection}
 
         {/* ── Station picker ── */}
         {stationStep && (
@@ -1953,7 +1959,7 @@ const p = {
   typeChip: { position: 'relative', cursor: 'pointer', color: 'var(--text-dim)' },
   // The real select covers the chip, so it opens the native picker.
   typeSelect: { position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', width: '100%', height: '100%', fontSize: 16 },
-  heroCaption: { fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' },
+  heroCaption: { fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' },
   heroTime: { fontSize: '1.5rem', fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.02em', lineHeight: 1.2 },
   heroMeta: { fontSize: '0.9rem', color: 'var(--text-dim)' },
   contact: { display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginTop: '-0.25rem', minWidth: 0 },

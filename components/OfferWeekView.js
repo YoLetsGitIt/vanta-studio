@@ -5,6 +5,8 @@
 // when the artist is busy (bookings here solid, elsewhere and Google Calendar hatched)
 // and the times being offered (numbered). Tap a free spot to offer that time, tap an
 // option to remove it. With a mouse, drag an option to another time or day.
+// single: one time being set, not options (Edit booking): it shows its time, not a number,
+// and tapping a free spot moves it there.
 import { useEffect, useRef, useState } from 'react';
 import { formatTime } from '@/lib/availability';
 import { overlapSpans } from '@/lib/artist-days.mjs';
@@ -24,7 +26,7 @@ export function mondayOf(date) {
   return d;
 }
 
-export default function OfferWeekView({ weekStart, onWeekChange, clientWindows = [], artistHours = [], artistHoursFor, busy = [], options = [], duration = 60, onPick, onMove, onRemove, canPick = true, findShared, artistName = 'The artist', clientName = 'the client' }) {
+export default function OfferWeekView({ weekStart, onWeekChange, clientWindows = [], artistHours = [], artistHoursFor, busy = [], options = [], duration = 60, onPick, onMove, onRemove, canPick = true, findShared, artistName = 'The artist', clientName = 'the client', single = false }) {
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(weekStart); d.setDate(d.getDate() + i); return d; });
   // The artist's hours on each date shown (day offs and other studios applied when the
   // caller knows them; otherwise the weekly hours).
@@ -212,14 +214,15 @@ export default function OfferWeekView({ weekStart, onWeekChange, clientWindows =
                     // Inside the aria-hidden calendar, so out of the tab order: the option
                     // fields below have the same Remove buttons for keyboards and screen readers.
                     <button key={`o${o.n}`} type="button" tabIndex={-1} className="offer-week-option" data-dragging={o.dragging || undefined}
-                      title={[`Option ${o.n}: ${formatTime(o.time)}`, onRemove && 'click to remove', onMove && 'drag to move'].filter(Boolean).join(' · ')}
+                      title={[single ? `New time: ${formatTime(o.time)}` : `Option ${o.n}: ${formatTime(o.time)}`, onRemove && 'click to remove', onMove && 'drag to move'].filter(Boolean).join(' · ')}
                       onPointerDown={event => startDrag(event, o.i, sm)}
                       onClick={event => {
                         event.stopPropagation();
                         if (!justDragged.current && onRemove) onRemove(o.i);
                       }}
                       style={{ ...w.option, top: y(sm), height: Math.max(SLOT_H, y(sm + duration) - y(sm)), cursor: onMove ? (o.dragging ? 'grabbing' : 'grab') : onRemove ? 'pointer' : 'default', ...(o.dragging ? w.dragging : {}) }}>
-                      <span className="offer-week-option-n">{o.n}</span>
+                      {/* A single time has nothing to remove, so hovering keeps its time showing. */}
+                      <span className={single ? 'offer-week-option-time' : 'offer-week-option-n'}>{single ? (o.dragging ? '' : formatTime(o.time)) : o.n}</span>
                       {onRemove && !o.dragging && <span className="offer-week-option-x" aria-hidden="true">×</span>}
                       {o.dragging && <small style={w.dragTime}>{formatTime(o.time)}</small>}
                     </button>
@@ -237,13 +240,13 @@ export default function OfferWeekView({ weekStart, onWeekChange, clientWindows =
         {clientWindows.length > 0 && <span style={w.key}><i style={{ ...w.swatch, ...w.both, position: 'static' }} />Both free</span>}
         <span style={w.key}><i style={{ ...w.swatch, ...w.booked, position: 'static' }} />Booked</span>
         <span style={w.key}><i style={{ ...w.swatch, ...w.busy, position: 'static' }} />Busy</span>
-        <span style={w.key}><i style={{ ...w.swatch, ...w.option, position: 'static' }} />Your options</span>
+        <span style={w.key}><i style={{ ...w.swatch, ...w.option, position: 'static' }} />{single ? 'New time' : 'Your options'}</span>
       </div>
       {notice && <p role="status" style={w.notice}>{notice}</p>}
       <p style={w.hint}>
-        {canPick ? 'Tap a free spot to add it as an option.' : 'Tap an option to remove it, then pick another time.'}
-        {canPick && onRemove && options.some(o => o.date && o.time) && ' Tap an option to remove it.'}
-        {onMove && <span className="offer-week-drag-hint"> Drag an option to move it.</span>}
+        {single ? 'Tap a free spot to move it there.' : canPick ? 'Tap a free spot to add it as an option.' : 'Tap an option to remove it, then pick another time.'}
+        {!single && canPick && onRemove && options.some(o => o.date && o.time) && ' Tap an option to remove it.'}
+        {onMove && <span className="offer-week-drag-hint">{single ? ' Or drag it.' : ' Drag an option to move it.'}</span>}
       </p>
     </section>
   );

@@ -105,6 +105,8 @@ const pending = { id: 'req-1', requester_name: 'Minseo Park', requester_email: '
       // The week calendar shows the options and lets you tap a free spot to add one.
       const week = dialog.getByRole('region', { name: 'Week view' });
       await week.waitFor();
+      // What's offered sits above the calendar: the price beside the artist and length.
+      assert.ok((await dialog.getByLabel('Price', { exact: true }).boundingBox()).y < (await week.boundingBox()).y, 'The price is above the calendar');
       const firstDay = (new Date(`${firstDate}T00:00:00`).getDay() + 6) % 7; // Mon = 0
       // The artist's hours are shaded per date, like the app: Mon and Wed, and the extra
       // Thursday from the override. Tuesday is dimmed. Mon and Wed are "both free".

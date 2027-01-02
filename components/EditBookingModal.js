@@ -2,7 +2,9 @@
 
 // "Edit booking": change a booked appointment's date, time, length, artist and station
 // in one save. The server refuses a double-booked artist or a station that's taken.
-// When the time moves on an upcoming booking, the studio can email the client.
+// When the time moves on an upcoming booking, the studio can email the client. The new
+// time can be picked on the same week calendar as Offer times: the artist's hours and
+// when they're busy (this booking aside); tap a free spot or drag the booking.
 import { useEffect, useMemo, useState } from 'react';
 import { bookingActions } from '@/lib/bookingActions';
 import { getStations, getStudioArtists } from '@/lib/api';
@@ -14,11 +16,14 @@ import Button from '@/components/ui/Button';
 import Field, { Input, Select, Textarea } from '@/components/ui/Field';
 import { lengthLabel, withLength } from '@/components/TypePricing';
 import { defaultSessionMinutes } from '@/lib/bookingType';
+import OfferWeekView, { mondayOf } from '@/components/OfferWeekView';
+import { useArtistWeek } from '@/lib/useArtistWeek';
 
 const pad = n => String(n).padStart(2, '0');
 const DURATIONS = [30, 60, 90, 120, 180, 240, 300, 360, 480, 600];
 const NO_ARTISTS = [];
 const idOf = artist => String(artist.artistId ?? artist.artist_id ?? artist.id);
+const pair = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-3)' };
 
 export default function EditBookingModal({ booking, artists: givenArtists = NO_ARTISTS, onClose, onSaved }) {
   const start = new Date(booking.chosen_time);
@@ -47,6 +52,16 @@ export default function EditBookingModal({ booking, artists: givenArtists = NO_A
   useEffect(() => {
     getStations().then(d => { const all = d.stations ?? []; setCached('stations:all', all); setStations(all); }).catch(() => {});
   }, []);
+
+  // The week shown: the booking's, then the week of any date picked or typed.
+  const [weekStart, setWeekStart] = useState(() => mondayOf(new Date(`${startDate}T00:00:00`)));
+  const { artistHours, artistHoursFor, busy } = useArtistWeek({ artistId, studioId: booking.studio_id ?? '', weekStart, excludeBookingId: booking.id });
+  const artistName = artists.find(a => idOf(a) === artistId)?.name || booking.artist_name || 'The artist';
+  function changeDate(value) {
+    setDate(value);
+    if (value) setWeekStart(mondayOf(new Date(`${value}T00:00:00`)));
+  }
+  function moveTo(nextDate, nextTime) { setDate(nextDate); setTime(nextTime); }
 
   const at = date && time ? new Date(`${date}T${time}:00`) : null;
   const atISO = at && !Number.isNaN(at.getTime()) ? at.toISOString() : '';
@@ -83,7 +98,7 @@ export default function EditBookingModal({ booking, artists: givenArtists = NO_A
   }
 
   return (
-    <Dialog title="Edit booking" maxWidth={460} onClose={onClose} dismissDisabled={saving}
+    <Dialog title="Edit booking" maxWidth={artistId ? 680 : 460} onClose={onClose} dismissDisabled={saving}
       description={`${booking.requester_name || 'This booking'}. The artist and station can’t be double-booked.`}
       footer={<>
         <Button variant="secondary" onClick={onClose} disabled={saving}>Cancel</Button>
@@ -91,26 +106,43 @@ export default function EditBookingModal({ booking, artists: givenArtists = NO_A
       </>}>
       <form onSubmit={e => { e.preventDefault(); save(); }}>
         <fieldset disabled={saving} style={{ display: 'grid', gap: 'var(--space-4)', margin: 0, padding: 0, border: 0, minWidth: 0 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 'var(--space-3)' }}>
+          {/* Who and how long first: they decide the free times on the calendar. */}
+          <div style={pair}>
+            <Field label="Artist" required>
+              <Select value={artistId} onChange={e => setArtistId(e.target.value)}>
+                {!artistId && <option value="">Choose an artist</option>}
+                {artistId && !artists.some(a => idOf(a) === artistId) && <option value={artistId}>{booking.artist_name || 'Current artist'}</option>}
+                {artists.map(a => <option key={idOf(a)} value={idOf(a)}>{a.name}</option>)}
+              </Select>
+            </Field>
+            <Field label="Length" required>
+              <Select value={duration} onChange={e => setDuration(Number(e.target.value))}>
+                {withLength(DURATIONS, duration).map(m => <option key={m} value={m}>{lengthLabel(m)}</option>)}
+              </Select>
+            </Field>
+          </div>
+          {artistId && (
+            <OfferWeekView single
+              weekStart={weekStart}
+              onWeekChange={setWeekStart}
+              artistHours={artistHours ?? []}
+              artistHoursFor={artistHoursFor}
+              busy={busy ?? []}
+              artistName={artistName.split(' ')[0]}
+              options={[{ date, time }]}
+              duration={duration}
+              onPick={moveTo}
+              onMove={(_, nextDate, nextTime) => moveTo(nextDate, nextTime)}
+            />
+          )}
+          <div style={pair}>
             <Field label="Date" required>
-              <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+              <Input type="date" value={date} onChange={e => changeDate(e.target.value)} />
             </Field>
             <Field label="Start time" required>
               <Input type="time" step="900" value={time} onChange={e => setTime(e.target.value)} />
             </Field>
           </div>
-          <Field label="Length" required>
-            <Select value={duration} onChange={e => setDuration(Number(e.target.value))}>
-              {withLength(DURATIONS, duration).map(m => <option key={m} value={m}>{lengthLabel(m)}</option>)}
-            </Select>
-          </Field>
-          <Field label="Artist" required>
-            <Select value={artistId} onChange={e => setArtistId(e.target.value)}>
-              {!artistId && <option value="">Choose an artist</option>}
-              {artistId && !artists.some(a => idOf(a) === artistId) && <option value={artistId}>{booking.artist_name || 'Current artist'}</option>}
-              {artists.map(a => <option key={idOf(a)} value={idOf(a)}>{a.name}</option>)}
-            </Select>
-          </Field>
           {(stations.length > 0 || stationId) && (
             <Field label="Station" error={stationTaken ? 'Taken at this time. Choose another station or time.' : undefined}>
               <Select value={stationId} onChange={e => setStationId(e.target.value)} invalid={stationTaken}>

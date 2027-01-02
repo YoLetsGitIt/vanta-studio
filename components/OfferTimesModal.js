@@ -8,14 +8,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { bookingActions } from '@/lib/bookingActions';
 import { hasArtist } from '@/lib/format';
-import { getStudioArtists, checkOfferTimes, getArtistWorkSchedule, getStudioScheduleRange, getArtistBusy, offerRescheduleTimes } from '@/lib/api';
+import { getStudioArtists, checkOfferTimes, getArtistBusy, offerRescheduleTimes } from '@/lib/api';
+import { useArtistWeek } from '@/lib/useArtistWeek';
 import { describeAvailability, formatTime } from '@/lib/availability';
 import { showError } from '@/lib/feedback';
 import Dialog from '@/components/ui/Dialog';
 import Button from '@/components/ui/Button';
 import Field, { Input, Select } from '@/components/ui/Field';
 import OfferWeekView, { mondayOf } from '@/components/OfferWeekView';
-import { artistHoursOn, overlapSpans } from '@/lib/artist-days.mjs';
+import { overlapSpans } from '@/lib/artist-days.mjs';
 import { TypeChips, lengthLabel, useTypePricing, withLength } from '@/components/TypePricing';
 import { suggestOpenTimes } from '@/lib/suggestTimes.mjs';
 
@@ -94,61 +95,10 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
     if (dep) { setDeposit(true); setDepositAmount(String(dep)); }
   }, [booking, offer]);
 
-  // The chosen artist's weekly hours at this studio and their bookings over the next
-  // four weeks, shown beside the client's availability. null = loading.
-  const [artistHours, setArtistHours] = useState(null);
-  // The full weekly schedule (every studio) and date overrides (days off, changed hours,
-  // a day at another studio) for the next six months: the calendar shows the artist's
-  // hours here on each actual date.
-  const [artistWeek, setArtistWeek] = useState({ schedule: [], overrides: [] });
-  const [artistBookings, setArtistBookings] = useState(null);
+  // The chosen artist's hours at this studio (weekly, and on each date) and when they're busy
+  // in the week shown, beside the client's availability. null = loading.
   const studioId = booking?.studio_id ?? '';
-  useEffect(() => {
-    if (!artistId) { setArtistHours(null); setArtistWeek({ schedule: [], overrides: [] }); return undefined; }
-    let active = true;
-    const from = new Date(), to = new Date(); to.setDate(to.getDate() + 183);
-    getArtistWorkSchedule(artistId, toDate(from), toDate(to))
-      .then(d => {
-        if (!active) return;
-        const rows = (d.schedule ?? []).filter(r => !studioId || !r.studio_id || r.studio_id === studioId);
-        setArtistHours(rows.map(r => ({ day_of_week: r.day_of_week, start_time: String(r.start_time).slice(0, 5), end_time: String(r.end_time).slice(0, 5) })));
-        setArtistWeek({ schedule: d.schedule ?? [], overrides: d.overrides ?? [] });
-      })
-      .catch(() => { if (active) { setArtistHours([]); setArtistWeek({ schedule: [], overrides: [] }); } });
-    return () => { active = false; };
-  }, [artistId, studioId]);
-  // The artist's hours at this studio on a date, as windows for that day.
-  const artistHoursFor = date => {
-    if (!date) return [];
-    const dow = new Date(`${date}T00:00:00`).getDay();
-    return artistHoursOn(artistWeek.schedule, artistWeek.overrides, studioId, date).map(h => ({ day_of_week: dow, ...h }));
-  };
-  // When the artist is busy that week: bookings here ("Booked"), and bookings at other
-  // studios or Google Calendar events ("Busy", time only). [{ start, end, here, kind, id }]
-  useEffect(() => {
-    if (!artistId) { setArtistBookings(null); return undefined; }
-    let active = true;
-    setArtistBookings(null);
-    const to = new Date(weekStart); to.setDate(to.getDate() + 7);
-    const sorted = list => list.sort((a, b) => new Date(a.start) - new Date(b.start));
-    getArtistBusy(artistId, weekStart.toISOString(), to.toISOString(), booking?.id)
-      .then(d => {
-        if (!active) return;
-        setArtistBookings(sorted((d.busy ?? []).map((b, i) => ({ start: b.start, end: b.end, here: !!b.here, kind: b.kind || 'booking', id: b.booking_id || `busy-${i}` }))));
-      })
-      // An older server without the busy times: this studio's bookings only.
-      .catch(() => {
-        const last = new Date(weekStart); last.setDate(last.getDate() + 6);
-        return getStudioScheduleRange(toDate(weekStart), toDate(last)).then(d => {
-          if (!active) return;
-          setArtistBookings(sorted((d.entries ?? [])
-            .filter(e => String(e.artistId) === String(artistId) && e.chosenTime && e.bookingId !== booking?.id && e.status !== 'cancelled')
-            .map(e => ({ start: e.chosenTime, end: new Date(new Date(e.chosenTime).getTime() + (e.durationMins ?? 60) * 60000).toISOString(), here: true, kind: 'booking', id: e.bookingId }))));
-        });
-      })
-      .catch(() => { if (active) setArtistBookings([]); });
-    return () => { active = false; };
-  }, [artistId, booking?.id, weekStart.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { artistHours, artistWeek, artistHoursFor, busy: artistBookings } = useArtistWeek({ artistId, studioId, weekStart, excludeBookingId: booking?.id });
 
   // The artist's busy times over the next six weeks, for suggesting open times. null = loading.
   const [rangeBusy, setRangeBusy] = useState(null);
@@ -329,8 +279,10 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
       )}
     >
       <fieldset disabled={saving} style={{ display: 'grid', gap: 'var(--space-4)', margin: 0, padding: 0, border: 0, minWidth: 0 }}>
-        {/* The length sets how big each option is on the calendar, so it sits up here. */}
-        <div style={o.pair}>
+        {/* What's offered first: the artist, the length (it sets how big each option is on the
+            calendar) and the price, then the deposit, all above the calendar. The price used to
+            sit below it, out of view. */}
+        <div style={reschedule ? o.pair : o.trio}>
           <Field label="Artist" required>
             <Select value={artistId} onChange={e => setArtistId(e.target.value)} aria-label="Artist" disabled={reschedule}>
               <option value="">Choose an artist</option>
@@ -346,8 +298,28 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
               {withLength(DURATIONS, duration).map(m => <option key={m} value={m}>{lengthLabel(m)}</option>)}
             </Select>
           </Field>
+          {!reschedule && (
+            <Field label="Price" hint={pricing.hint || 'Shown to the client as an estimate.'}>
+              <Input type="number" inputMode="decimal" min="0" step="0.01" value={quote} onChange={e => { setQuote(e.target.value); pricing.quoteTyped(); }} placeholder="e.g. 350" aria-label="Price" />
+            </Field>
+          )}
         </div>
         {!reschedule && <TypeChips pricing={pricing} />}
+        {!reschedule && (depositsReady ? (
+          <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minHeight: 44, cursor: 'pointer', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+              <input type="checkbox" checked={deposit} onChange={e => setDeposit(e.target.checked)} style={{ accentColor: 'var(--accent)', width: 18, height: 18 }} />
+              Require a deposit to lock it in
+            </label>
+            {deposit && (
+              <Field label="Deposit amount ($)" hint={depositInvalid && quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the price.' : 'After choosing a time the client pays this to confirm.'}>
+                <Input type="number" inputMode="decimal" min="0" step="0.01" value={depositAmount} onChange={e => setDepositAmount(e.target.value)} placeholder="0.00" aria-label="Deposit amount" />
+              </Field>
+            )}
+          </div>
+        ) : (
+          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-ghost)' }}>To ask for a deposit, add Stripe, PayID or bank transfer in Settings → Payments.</p>
+        ))}
         {artistId ? (
           <OfferWeekView
             weekStart={weekStart}
@@ -430,26 +402,6 @@ export default function OfferTimesModal({ booking, offer = null, artists: givenA
           )}
         </div>
 
-        {!reschedule && (<>
-        <Field label="Price" hint={pricing.hint || 'Shown to the client as an estimate.'}>
-          <Input type="number" inputMode="decimal" min="0" step="0.01" value={quote} onChange={e => { setQuote(e.target.value); pricing.quoteTyped(); }} placeholder="e.g. 350" aria-label="Price" />
-        </Field>
-        {depositsReady ? (
-          <>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minHeight: 44, cursor: 'pointer', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-              <input type="checkbox" checked={deposit} onChange={e => setDeposit(e.target.checked)} style={{ accentColor: 'var(--accent)', width: 18, height: 18 }} />
-              Require a deposit to lock it in
-            </label>
-            {deposit && (
-              <Field label="Deposit amount ($)" hint={depositInvalid && quoteNum > 0 && depositNum > quoteNum ? 'The deposit can’t be more than the price.' : 'After choosing a time the client pays this to confirm.'}>
-                <Input type="number" inputMode="decimal" min="0" step="0.01" value={depositAmount} onChange={e => setDepositAmount(e.target.value)} placeholder="0.00" aria-label="Deposit amount" />
-              </Field>
-            )}
-          </>
-        ) : (
-          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-ghost)' }}>To ask for a deposit, add Stripe, PayID or bank transfer in Settings → Payments.</p>
-        )}
-        </>)}
       </fieldset>
       {blocker && <p role="status" style={{ margin: 'var(--space-3) 0 0', color: 'var(--color-warning, #e0a84f)', fontSize: '0.875rem' }}>{blocker}</p>}
       {errorMessage && <p role="alert" style={{ margin: 'var(--space-3) 0 0', color: 'var(--color-danger)', fontSize: '0.875rem' }}>{errorMessage}</p>}
@@ -463,6 +415,7 @@ const o = {
   availabilityTitle: { fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginBottom: 2 },
   availabilityRow: { lineHeight: 1.5 },
   pair: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--space-3)' },
+  trio: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--space-3)', alignItems: 'start' },
   option: { display: 'grid', gap: 6 },
   optionRow: { display: 'grid', gridTemplateColumns: '26px minmax(0, 1.3fr) minmax(0, 1fr) 36px', alignItems: 'center', gap: 'var(--space-2, 8px)' },
   badge: { width: 26, height: 26, borderRadius: 6, display: 'grid', placeItems: 'center', background: 'var(--accent)', color: 'var(--accent-contrast)', fontSize: '0.8rem', fontWeight: 800 },
