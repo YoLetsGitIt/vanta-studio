@@ -249,7 +249,7 @@ function ImportPage() {
           <div className={styles.uploadLayout}>
             <section className={styles.uploadCard} aria-labelledby="csv-upload-title">
               <div className={styles.cardHeading}><h2 id="csv-upload-title">Bring your records across</h2><p>Upload your client list or bookings, one file at a time.</p></div>
-              <div className={styles.sources} aria-label="Supported CSV sources">{['Acuity', 'Jotform', 'Square', 'Fresha', 'Other CSV'].map(source => <span key={source}>{source}</span>)}</div>
+              <div className={styles.sources} aria-label="Supported CSV sources">{['Acuity', 'Jotform', 'Google Forms', 'Square', 'Fresha', 'Other CSV'].map(source => <span key={source}>{source}</span>)}</div>
               <button
                 type="button"
                 className={styles.dropZone}
@@ -280,6 +280,7 @@ function ImportPage() {
           </div>
           <div className={styles.notes}>
             <section><h3>Using Jotform?</h3><p>Choose the submissions CSV. You can match custom question headings in the next step. Submission dates aren&apos;t booking dates.</p></section>
+            <section><h3>Using Google Forms?</h3><p>Open the form&apos;s Responses, view them in Sheets, then choose File → Download → Comma-separated values. Your questions become the column headings; the Timestamp isn&apos;t a booking date.</p></section>
             <section><h3>Keep these records handy</h3><p>Signed forms, uploaded files, deposits, payments and balances aren&apos;t transferred by this tool. Keep the original records accessible.</p></section>
           </div>
           </>

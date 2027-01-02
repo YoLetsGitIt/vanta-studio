@@ -123,3 +123,17 @@ test('semicolon and tab exports (Excel with a decimal comma) read like comma fil
   assert.equal(detectDelimiter('Name,Price;note\n'), ',', 'commas win when the header has any');
   assert.equal(detectDelimiter('Name\n'), ',', 'one column: commas');
 });
+
+test('Google Forms responses: found by their Timestamp column, questions matched, the timestamp left out', () => {
+  const headers = ['Timestamp', 'Email address', 'What is your full name?', 'Phone number', 'Date of birth', 'Any other comments?'];
+  assert.equal(suggestPreset(headers), 'googleforms');
+  assert.equal(suggestKind(headers), 'clients');
+  const mapping = suggestMapping(headers, 'clients', 'googleforms');
+  assert.equal(mapping.email, 'Email address');
+  assert.equal(mapping.name, 'What is your full name?');
+  assert.equal(mapping.phone, 'Phone number');
+  assert.equal(mapping.dob, 'Date of birth');
+  assert.equal(mapping.notes, 'Any other comments?');
+  assert.ok(!Object.values(mapping).includes('Timestamp'), 'the timestamp is not a client field');
+  assert.ok(!Object.values(suggestMapping([...headers, 'Preferred date'], 'appointments', 'googleforms')).includes('Timestamp'), 'nor a booking date');
+});

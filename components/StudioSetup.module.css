@@ -39,6 +39,10 @@
 
 .stepBody { display: flex; flex-direction: column; gap: var(--space-4); align-items: flex-start; animation: stepIn 220ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 .stepBody > * { max-width: 100%; }
+/* Forms and settings shown inside a step (address and logo; who confirms, booking types) use the step's width. */
+.detailsForm { align-self: stretch; display: grid; gap: var(--space-5, 1.25rem); }
+.inlineSettings { align-self: stretch; display: grid; gap: var(--space-4); }
+.optional { font-weight: 400; color: var(--text-muted); }
 @keyframes stepIn { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .stepBody { animation: stepFade 160ms ease both; } @keyframes stepFade { from { opacity: 0; } } }
 .stepHead { display: flex; flex-direction: column; gap: .4rem; }

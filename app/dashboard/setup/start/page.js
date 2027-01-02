@@ -5,16 +5,21 @@
 // is in the address (?step=hours) so a trip to Settings and back lands where you were.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { getArtistInvites, getStudioArtists, getStudioHours, getStudioOnboarding, startStripeOnboarding, updateStudioHours } from '@/lib/api';
+import { getArtistInvites, getMyStudioAccount, getStudioArtists, getStudioHours, getStudioOnboarding, startStripeOnboarding, updateStudioHours, updateStudioProfile } from '@/lib/api';
 import { clearSetupReturn, rememberSetupReturn } from '@/lib/studioSetup';
 import ReadyCheck, { CopyButton } from '@/components/ReadyCheck';
 import InviteArtistsDialog from '@/components/InviteArtistsDialog';
 import AddArtistDialog from '@/components/AddArtistDialog';
+import AddressAutocomplete from '@/components/AddressAutocomplete';
+import StudioLogoUpload from '@/components/StudioLogoUpload';
+import BookingManagementSettings from '@/components/BookingManagementSettings';
+import AppointmentTypesSettings from '@/components/AppointmentTypesSettings';
 import st from '@/components/StudioSetup.module.css';
 
 const SOURCES = [
   { id: 'acuity', label: 'Acuity Scheduling', how: 'In Acuity, export your client list (and bookings, if you want past bookings) as a CSV.' },
   { id: 'jotform', label: 'Jotform', how: 'In Jotform, open your consent or booking form’s submissions and download them as a CSV.' },
+  { id: 'google', label: 'Google Forms', how: 'In Google Forms, open Responses and choose View in Sheets (or Link to Sheets). In the sheet, choose File → Download → Comma-separated values (.csv).' },
   { id: 'square', label: 'Square or Fresha', how: 'Export your customer list from your Square or Fresha dashboard as a CSV.' },
   { id: 'csv', label: 'A spreadsheet', how: 'Save your spreadsheet as a CSV file: one row per client, with columns like name, email and phone.' },
   { id: 'fresh', label: 'Starting fresh', how: '' },
@@ -93,7 +98,7 @@ export default function GuidedSetup() {
       <div className={st.stepBody} key={current}>
         {current === 'welcome' && <Welcome source={source} onChoose={chooseSource} onNext={next} />}
         {current === 'import' && <ImportStep source={source} facts={facts} onAway={away} onBack={back} onNext={next} />}
-        {current === 'details' && <DetailsStep facts={facts} onAway={away} onBack={back} onNext={next} />}
+        {current === 'details' && <DetailsStep onBack={back} onNext={next} />}
         {current === 'hours' && <HoursStep onBack={back} onNext={next} />}
         {current === 'artists' && <ArtistsStep facts={facts} onAway={away} onBack={back} onNext={next} onRefresh={refresh} />}
         {current === 'bookings' && <BookingsStep facts={facts} onAway={away} onBack={back} onNext={next} />}
@@ -114,13 +119,13 @@ function StepHead({ eyebrow, title, lead }) {
   );
 }
 
-function Nav({ onBack, onNext, nextLabel = 'Continue', busy = false, skip }) {
+function Nav({ onBack, onNext, nextLabel = 'Continue', busy = false, disabled = false, skip }) {
   return (
     <div className={st.nav}>
       {onBack ? <button type="button" className="studio-button studio-button--ghost" onClick={onBack}>Back</button> : <span />}
       <div className={st.navRight}>
         {skip && <button type="button" className="studio-button studio-button--ghost" onClick={skip.onClick}>{skip.label}</button>}
-        <button type="button" className="studio-button" onClick={onNext} disabled={busy}>{busy ? 'Saving…' : nextLabel}</button>
+        <button type="button" className="studio-button" onClick={onNext} disabled={busy || disabled}>{busy ? 'Saving…' : nextLabel}</button>
       </div>
     </div>
   );
@@ -144,7 +149,8 @@ function Welcome({ source, onChoose, onNext }) {
           </label>
         ))}
       </fieldset>
-      <Nav onNext={onNext} nextLabel={source ? 'Continue' : 'Skip this question'} />
+      {/* Continue is the filled button; skipping the question is the quiet one beside it. */}
+      <Nav onNext={onNext} disabled={!source} skip={source ? null : { label: 'Skip this question', onClick: onNext }} />
     </>
   );
 }
@@ -167,19 +173,60 @@ function ImportStep({ source, facts, onAway, onBack, onNext }) {
   );
 }
 
-function DetailsStep({ facts, onAway, onBack, onNext }) {
+// The address and logo, entered here (they used to open Settings → Studio). The address
+// comes from Apple Maps search, with its map position, as in Settings.
+function DetailsStep({ onBack, onNext }) {
+  const [studio, setStudio] = useState(null); // { name, address }
+  const [address, setAddress] = useState('');
+  const [coords, setCoords] = useState({ lat: null, lng: null });
+  const [logoUrl, setLogoUrl] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    getMyStudioAccount()
+      .then(account => {
+        const saved = account.studio?.addressString ?? '';
+        setStudio({ name: account.studio?.name ?? '', address: saved });
+        setAddress(saved);
+        setLogoUrl(account.studio?.logo_url ?? '');
+      })
+      .catch(() => setStudio({ name: '', address: '' }));
+  }, []);
+
+  const changed = studio && address.trim() !== studio.address;
+  async function save() {
+    if (!changed) { onNext(); return; }
+    if (!studio.name) { setError('Your studio details couldn’t be loaded. Add the address in Settings → Studio.'); return; }
+    setSaving(true); setError('');
+    try {
+      await updateStudioProfile(studio.name, address.trim(), undefined, undefined, undefined, undefined, undefined, undefined, coords.lat, coords.lng);
+      onNext();
+    } catch (e) { setError(e.message || 'Couldn’t save the address. Please try again.'); }
+    finally { setSaving(false); }
+  }
+
   return (
     <>
       <StepHead eyebrow="Studio details" title="Where are you?"
         lead="Your address and logo show on your booking link, consent forms and emails. Clients use the address to find you." />
-      <ul className={st.facts}>
-        <li data-done={facts?.address_set || undefined}>{facts?.address_set ? 'Address added' : 'No address yet'}</li>
-        <li data-done={facts?.logo_set || undefined}>{facts?.logo_set ? 'Logo added' : 'No logo yet (optional)'}</li>
-      </ul>
-      <Link className="studio-button studio-button--secondary" href="/dashboard/settings?tab=studio" onClick={onAway}>
-        {facts?.address_set ? 'Review studio details' : 'Add address and logo'}
-      </Link>
-      <Nav onBack={onBack} onNext={onNext} />
+      {!studio ? <div className={st.skeleton} /> : (
+        <div className={st.detailsForm}>
+          <div className="studio-field">
+            <label className="studio-field-label" htmlFor="setup-address">Studio address</label>
+            <AddressAutocomplete id="setup-address" className="studio-control" value={address}
+              onChange={value => { setAddress(value); setCoords({ lat: null, lng: null }); setError(''); }}
+              onSelect={(value, lat, lng) => { setAddress(value); setCoords({ lat, lng }); }} />
+            <p className="studio-field-hint">Start typing and choose your address from the list.</p>
+          </div>
+          <div className="studio-field">
+            <span className="studio-field-label">Logo <span className={st.optional}>(optional)</span></span>
+            <StudioLogoUpload logoUrl={logoUrl} studioName={studio.name} onChange={setLogoUrl} />
+          </div>
+        </div>
+      )}
+      {error && <p role="alert" className={st.error}>{error}</p>}
+      <Nav onBack={onBack} onNext={save} nextLabel={changed ? 'Save and continue' : 'Continue'} busy={saving || !studio} />
     </>
   );
 }
@@ -292,27 +339,36 @@ function ArtistsStep({ facts, onAway, onBack, onNext, onRefresh }) {
   );
 }
 
+// Who confirms times and the booking types are set right here (each used to be a trip to
+// Settings and back). Only the consent form builder, which needs Settings' full editor,
+// still opens there: one trip, and Back to setup returns to this step.
+const SETTINGS_LOOK = {
+  card: { display: 'flex', flexDirection: 'column', gap: '1rem', minWidth: 0, background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16, padding: '1.25rem 1.35rem' },
+  sectionTitle: { fontSize: '1.05rem', fontWeight: 700, color: 'var(--text)', margin: '0 0 0.1rem' },
+  sectionDesc: { fontSize: '0.9rem', color: 'var(--text-dim)', margin: 0, lineHeight: 1.55 },
+  loadingDot: { width: 8, height: 8, borderRadius: '50%', background: 'var(--border)', margin: '2rem auto' },
+  errorText: { fontSize: '0.85rem', color: 'var(--color-danger)', margin: 0 },
+  // Booking types' title is hidden in Settings (the tab names it); here it's the card's title.
+  visuallyHidden: { fontSize: '1.05rem', fontWeight: 700, color: 'var(--text)', margin: '0 0 0.1rem' },
+};
+
 function BookingsStep({ facts, onAway, onBack, onNext }) {
-  const items = [
-    { title: 'Booking types', body: 'What you offer, how long it takes and what it costs, like “Small tattoo, 2h” or “Lobe piercing”. Artists can add their own.', href: '/dashboard/settings?tab=types', status: facts?.appointment_types ? `${facts.appointment_types} set up` : '' },
-    { title: 'Who confirms & booking form', body: 'Who confirms times (the studio or the artist) and the questions on your booking form. Deposits are under Payments.', href: '/dashboard/settings?tab=requests', status: '' },
-    { title: 'Consent form', body: 'The form clients sign before their booking. Start from a template and change what you need.', href: '/dashboard/settings?tab=consent', status: facts?.consent_forms ? `${facts.consent_forms} ${facts.consent_forms === 1 ? 'form' : 'forms'}` : '' },
-  ];
+  const consentCount = facts?.consent_forms ?? 0;
   return (
     <>
       <StepHead eyebrow="Bookings" title="Decide how bookings work"
-        lead="Each of these opens in Settings. When you’re done, use Back to setup at the bottom of the screen." />
-      <ul className={st.tasks}>
-        {items.map(item => (
-          <li key={item.title} className={st.task}>
-            <div className={st.taskCopy}>
-              <strong>{item.title}{item.status && <span className={st.taskStatus}>✓ {item.status}</span>}</strong>
-              <span>{item.body}</span>
-            </div>
-            <Link className="studio-button studio-button--secondary studio-button--sm" href={item.href} onClick={onAway}>{item.status ? 'Review' : 'Set up'}</Link>
-          </li>
-        ))}
-      </ul>
+        lead="Who replies to requests, what you offer, and the form clients sign. You can change any of it later in Settings." />
+      <div className={st.inlineSettings}>
+        <BookingManagementSettings styles={SETTINGS_LOOK} />
+        <AppointmentTypesSettings styles={SETTINGS_LOOK} />
+        <section className={st.task} aria-labelledby="setup-consent-title">
+          <div className={st.taskCopy}>
+            <strong id="setup-consent-title">Consent form{consentCount > 0 && <span className={st.taskStatus}>✓ {consentCount} {consentCount === 1 ? 'form' : 'forms'}</span>}</strong>
+            <span>The form clients sign before their booking. It’s built in Settings, where you see it as clients will; Back to setup brings you here.</span>
+          </div>
+          <Link className="studio-button studio-button--secondary studio-button--sm" href="/dashboard/settings?tab=consent" onClick={onAway}>{consentCount > 0 ? 'Review form' : 'Build your form'}</Link>
+        </section>
+      </div>
       <Nav onBack={onBack} onNext={onNext} />
     </>
   );
