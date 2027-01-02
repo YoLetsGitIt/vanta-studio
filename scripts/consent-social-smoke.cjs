@@ -164,7 +164,9 @@ async function open(browser, { width = 390, signedIn = false, newProfile = false
         return input.offsetHeight === name.offsetHeight && own.font === other.font && own.border === other.border;
       });
       assert(matchingDateStyle, 'Date field matches the name field on mobile and desktop');
-      assert.equal(await phone.inputValue(), '+61412345678');
+      // The saved number shows as its country code and the local number.
+      assert.equal(await page.getByRole('combobox', { name: 'Phone country code' }).inputValue(), 'AU');
+      assert.equal(await phone.inputValue(), '412345678');
       assert.equal(await email.inputValue(), user.email);
       assert(await email.evaluate(input => input.readOnly));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
